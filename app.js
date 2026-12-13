@@ -23,6 +23,17 @@ var ELS = [
   {c:'#0F172A', f:'#0F172A', t:'#EEF1F8', bd:'#D6DCE9'}
 ];
 var BR_MAIN = [9,5,0,1,4,2,3,5,6,7,4,8];
+var STEM_EMO = ['🌳','🌿','☀️','🕯️','⛰️','🌾','⚔️','💎','🌊','💧'];
+var STEM_WORD= ['큰나무','넝쿨풀','햇살','촛불','큰산','밭','칼','보석','큰물','이슬'];
+var EL_EMO   = ['🌳','🔥','⛰️','⚔️','💧'];
+
+/* 본문 꾸밈: **핑크 볼드** / ==형광 하이라이트== (전부 이스케이프 후 적용) */
+function rich(s){
+  var t=esc(s);
+  t=t.replace(/\*\*([^*]+)\*\*/g,'<b class="em">$1</b>');
+  t=t.replace(/==([^=]+)==/g,'<mark class="hlt">$1</mark>');
+  return t;
+}
 
 /* ---------------- 원국 컨텍스트 ---------------- */
 function buildCtx(input, R){
@@ -129,8 +140,8 @@ function pillarHTML(ctx){
     h+='<div class="pz'+(isDay?' me':'')+'" style="background:'+es.t+';border-color:'+(isDay?'#111111':es.bd)+'">'+
         '<span class="pz-lb">'+c.lb+'</span>'+
         '<span class="pz-god">'+god+'</span>'+
-        '<span class="pz-han" style="color:'+es.c+'">'+S.STEM_HAN[st]+S.BR_HAN[br]+'</span>'+
-        '<span class="pz-ko">'+S.STEM_KO[st]+S.BR_KO[br]+' · '+S.BR_ANIMAL[br]+'</span>'+
+        '<span class="pz-han" style="color:'+es.c+'">'+S.STEM_KO[st]+S.BR_KO[br]+'</span>'+
+        '<span class="pz-ko">'+STEM_EMO[st]+' '+STEM_WORD[st]+' · '+S.BR_ANIMAL[br]+'</span>'+
       '</div>';
   });
   return h;
@@ -141,7 +152,7 @@ function barsHTML(ctx){
   for(var i=0;i<5;i++){
     var es=ELS[i];
     h+='<div class="bar-row">'+
-        '<span class="bar-dot" style="background:'+es.t+';color:'+es.c+'">'+S.EL_HAN[i]+'</span>'+
+        '<span class="bar-dot" style="background:'+es.t+';color:'+es.c+'">'+EL_EMO[i]+'</span>'+
         '<span class="bar-lb">'+S.EL_KO[i]+'</span>'+
         '<span class="bar-track"><span class="bar-fill" style="width:'+Math.max(2,pct[i])+'%;background:'+es.f+'"></span></span>'+
         '<span class="bar-v">'+pct[i]+'%</span>'+
@@ -177,7 +188,7 @@ function renderResult(ctx, fromHistory){
       '<span class="media-tag">'+esc(a.zoo)+'</span>'+
     '</div>'+
     '<div class="tk-body">'+
-      '<div class="tk-code" style="color:'+ELS[a.el].c+'">'+S.STEM_HAN[R.dStem]+' '+S.EL_HAN[R.dayEl]+' · '+a.ko+'</div>'+
+      '<div class="tk-code" style="color:'+ELS[a.el].c+'">'+STEM_EMO[R.dStem]+' '+a.ko+' · '+STEM_WORD[R.dStem]+'</div>'+
       '<h2 class="tk-name">'+esc(a.name)+'</h2>'+
       '<div class="tk-kw">'+a.kw.map(function(k){return '<span>#'+k+'</span>';}).join('')+'</div>'+
       '<p class="tk-meta tk-watch">'+esc(ctx.name)+'님의 본캐 · '+esc(a.watch)+'</p>'+
@@ -408,47 +419,48 @@ function openMenu(m,ctx,partner){
 
 function leadHTML(lines){
   if(!lines||!lines.length) return '';
-  return '<div class="lead">'+lines.map(function(l){return '<p>'+esc(l)+'</p>';}).join('')+'</div>';
+  return '<div class="lead">'+lines.map(function(l){return '<p>'+rich(l)+'</p>';}).join('')+'</div>';
 }
 function cardsHTML(items){
   return '<div class="blk-cards">'+items.map(function(c){
-    return '<div class="blk-card"><span class="bc-lb">'+esc(c.lb)+'</span>'+
-      '<b class="bc-v">'+esc(c.v)+'</b><span class="bc-s">'+esc(c.s||'')+'</span></div>';
+    return '<div class="blk-card"><span class="bc-lb">'+rich(c.lb)+'</span>'+
+      '<b class="bc-v">'+rich(c.v)+'</b><span class="bc-s">'+rich(c.s||'')+'</span></div>';
   }).join('')+'</div>';
 }
 function tableHTML(t){
   var h='<div class="blk-tablewrap"><table class="blk-table"><thead><tr>';
-  (t.head||[]).forEach(function(x){ h+='<th>'+esc(x)+'</th>'; });
+  (t.head||[]).forEach(function(x){ h+='<th>'+rich(x)+'</th>'; });
   h+='</tr></thead><tbody>';
   (t.rows||[]).forEach(function(r){
-    h+='<tr>'+r.map(function(c,i){ return '<td'+(i===0?' class="rowh"':'')+'>'+esc(c)+'</td>'; }).join('')+'</tr>';
+    h+='<tr>'+r.map(function(c,i){ return '<td'+(i===0?' class="rowh"':'')+'>'+rich(c)+'</td>'; }).join('')+'</tr>';
   });
   return h+'</tbody></table></div>';
 }
 function stepsHTML(items){
   return '<ol class="blk-steps">'+items.map(function(s){
-    return '<li><span class="st-when">'+esc(s.when)+'</span>'+
-      '<b class="st-t">'+esc(s.t)+'</b><span class="st-d">'+esc(s.d||'')+'</span></li>';
+    return '<li><span class="st-when">'+rich(s.when)+'</span>'+
+      '<b class="st-t">'+rich(s.t)+'</b><span class="st-d">'+rich(s.d||'')+'</span></li>';
   }).join('')+'</ol>';
 }
 function listHTML(items){
-  return '<ul class="blk-list">'+items.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>';
+  return '<ul class="blk-list">'+items.map(function(x){ return '<li>'+rich(x)+'</li>'; }).join('')+'</ul>';
 }
 function warnHTML(w){
   if(!w) return '';
-  return '<div class="blk-warn"><b class="bw-t">'+esc(w.t||'주의')+'</b>'+
-    '<ul>'+(w.ps||[]).map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul></div>';
+  return '<div class="blk-warn"><b class="bw-t">'+rich(w.t||'주의')+'</b>'+
+    '<ul>'+(w.ps||[]).map(function(x){ return '<li>'+rich(x)+'</li>'; }).join('')+'</ul></div>';
 }
 function blocksHTML(blocks){
   return blocks.map(function(b){
     var h='<div class="blk">';
-    if(b.kicker) h+='<span class="blk-kick">'+esc(b.kicker)+'</span>';
-    if(b.h) h+='<h4>'+esc(b.h)+'</h4>';
+    if(b.kicker) h+='<span class="blk-kick">'+rich(b.kicker)+'</span>';
+    if(b.h) h+='<h4>'+rich(b.h)+'</h4>';
+    if(b.quote) h+='<blockquote class="blk-quote">'+rich(b.quote)+'</blockquote>';
     if(b.cards) h+=cardsHTML(b.cards);
     if(b.table) h+=tableHTML(b.table);
     if(b.steps) h+=stepsHTML(b.steps);
     if(b.list) h+=listHTML(b.list);
-    (b.ps||[]).forEach(function(p){ h+='<p>'+esc(p)+'</p>'; });
+    (b.ps||[]).forEach(function(p){ h+='<p>'+rich(p)+'</p>'; });
     if(b.warn) h+=warnHTML(b.warn);
     return h+'</div>';
   }).join('');
@@ -511,7 +523,7 @@ function saveCard(ctx){
   function drawText(){
     c.textAlign='left'; c.textBaseline='alphabetic';
     c.fillStyle=es.c; c.font='900 24px "Pretendard",-apple-system,sans-serif';
-    c.fillText(a.zoo+' · '+a.han+' '+S.EL_HAN[ctx.R.dayEl]+' '+a.ko, 50, 962);
+    c.fillText(a.zoo+' · '+STEM_WORD[ctx.R.dStem]+' '+a.ko, 50, 962);
 
     /* 동물 이름 — 카드 폭에 맞춰 글자 크기 자동 조절 */
     var nf=54;
