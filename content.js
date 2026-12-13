@@ -151,11 +151,11 @@ var GOD_GOOD = {
   '인성':'잘 받아들이고 오래 기억함'
 };
 var GOD_BAD = {
-  '비겁':'분위기 맞추다 내 몫을 놓침',
-  '식상':'말이 먼저 나가서 수습은 나중',
-  '재성':'사람도 수익률로 보는 버릇',
-  '관성':'남의 기준에 내 하루를 맞춤',
-  '인성':'생각만 하다 첫 삽을 못 뜸'
+  '비겁':'내 것과 남의 것, 경계가 흐려질 때가 있다',
+  '식상':'말은 잘 하는데, 정작 중요한 말은 미룬다',
+  '재성':'사람도 셈으로 재봐야 직성이 풀린다',
+  '관성':'남이 정한 기준에 내 하루를 맞출 때가 있다',
+  '인성':'생각이 길어져서 첫발이 늦을 때가 있다'
 };
 
 /* 오행 관계 동물 */
@@ -295,8 +295,8 @@ function buildLove(ctx){
   var half1 = y.months.slice(0,6).map(function(m){return m.label+'('+m.god+')';}).join(' · ');
   var half2 = y.months.slice(6).map(function(m){return m.label+'('+m.god+')';}).join(' · ');
 
-  var feed = y.months.filter(function(m){ return m.god==='편재'||m.god==='정재'||m.god==='편관'||m.god==='정관'; })
-                     .map(function(m){return m.label;});
+  var feed = y.months.filter(function(m){ return m.god==='편재'||m.god==='정재'; })
+                     .map(function(m){return m.label;}).slice(0,3);
 
   var blocks=[
     {h:'2027년, 이 개체의 연애 패턴은 '+pat,

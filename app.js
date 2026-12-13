@@ -188,7 +188,7 @@ function renderResult(ctx){
 
     '<div class="card">'+
       '<div class="pz-grid">'+pillarHTML(ctx)+'</div>'+
-      '<p class="pz-note">'+ (ctx.input.hasTime?'만세력 기준 절기·입춘 계산. 일간(나)은 네 번째 칸.':
+      '<p class="pz-note">'+ (ctx.input.hasTime?'만세력 기준 절기·입춘 계산. 일간(나)은 세 번째 칸.':
         '시간을 몰라서 시주 칸이 비었다. 큰 방향은 맞지만 뒷문 하나는 열어둔 셈.') +'</p>'+
     '</div>'+
 
@@ -201,7 +201,7 @@ function renderResult(ctx){
 
     '<div class="card">'+
       '<div class="card-h"><span>타고난 기질</span><span class="badge ghost">'+esc(a.zoo)+'</span></div>'+
-      J.paras.map(function(p){return '<p class="body-p">'+esc(p)+'</p>';}).join('')+
+      J.paras.slice(0,2).map(function(p){return '<p class="body-p">'+esc(p)+'</p>';}).join('')+
     '</div>'+
 
     '<div class="two">'+
@@ -233,7 +233,9 @@ function renderResult(ctx){
     '<p class="bom-lb">더 진지한 정통 사주가 궁금하다면?</p>'+
     '<a class="bom-link" href="https://with-hj.github.io/sajubom/" target="_blank" rel="noopener">사주봄 →</a>'+
     '<p class="bom-sub">같은 사람이 만들었습니다. 이쪽은 동물이 아니라 사람으로 봅니다.</p>'+
-  '</section>';
+  '</section>'+
+
+  '<div class="again"><button class="btn-ghost wide" id="btnAgain">다른 동물 뽑으러 가기</button></div>';
 
   $('#result').innerHTML=html;
   $('#result').hidden=false;
@@ -241,6 +243,13 @@ function renderResult(ctx){
 
   $('#btnSave').addEventListener('click',function(){ saveCard(ctx); });
   $('#btnShare').addEventListener('click',function(){ share(ctx); });
+  var ag=$('#btnAgain');
+  if(ag) ag.addEventListener('click',function(){
+    $('#result').hidden=true; $('#result').innerHTML='';
+    $('#gate').hidden=false; $('#gate').classList.remove('dim');
+    window.scrollTo({top:0,behavior:'smooth'});
+    history.replaceState(null,'',location.pathname);
+  });
   Z.MENUS.forEach(function(m){
     var el=document.getElementById('menu-'+m.id);
     if(el) el.addEventListener('click',function(){ openMenu(m,ctx); });
@@ -336,8 +345,7 @@ function openMenu(m,ctx,partner){
           '<span class="lock-ico">🔒</span>'+
           '<b>여기부터는 사료값을 내야 보인다</b>'+
           '<span class="lock-sub">'+price+' · 결제 연동 준비 중</span>'+
-          '<button class="btn-main sm" id="btnPreview">테스트 미리보기 열기</button>'+
-          '<span class="lock-note">톤 검수용. 실제 결제 전까지는 전체 공개.</span>'+
+          '<span class="lock-note">아래 [전체 미리보기]로 톤 확인 가능</span>'+
         '</div>'+
       '</div>';
   }
@@ -350,9 +358,9 @@ function openMenu(m,ctx,partner){
       f.className='full'; f.innerHTML=content+'<p class="pv-note">테스트 미리보기 — 결제 전 전체 공개 상태</p>';
       var sb=sh.querySelector('.sheet-body'); if(sb) sb.appendChild(f);
       var sp=sh.querySelector('.sheet-price'); if(sp) sp.textContent=price+' · 미리보기 공개';
-      var footBtn=sh.querySelector('.btn-buy');
-      if(footBtn){ var n=document.createElement('div'); n.className='sf-note'; n.textContent='미리보기 공개 상태'; footBtn.replaceWith(n); }
-      this.remove();
+      var n=document.createElement('div'); n.className='sf-note'; n.textContent='전체 공개 상태';
+      this.replaceWith(n);
+      sh.querySelector('.sheet-body').scrollTop=0;
     });
   }
 }
@@ -376,8 +384,8 @@ function sheetHead(m,price){
 }
 function sheetFoot(m,open){
   return '<div class="sheet-foot">'+
-      (open?'<span class="sf-note">미리보기 공개 상태</span>':
-            '<button class="btn-buy" disabled>결제하고 전체 보기 · '+m.price.toLocaleString()+'원</button>')+
+      (open?'<span class="sf-note">전체 공개 상태</span>':
+            '<button class="btn-buy" id="btnPreview">전체 미리보기 열기</button>')+
       '<button class="btn-ghost" id="sheetClose">닫기</button>'+
     '</div>';
 }
