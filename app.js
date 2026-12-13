@@ -162,8 +162,8 @@ function barsHTML(ctx){
 }
 
 function strengthInfo(R){
-  if(R.strength==='강') return {ch:'강', txt:'신강 · 기운 셈'};
-  if(R.strength==='약') return {ch:'약', txt:'신약 · 기운 약함'};
+  if(R.strength==='강') return {ch:'강', txt:'기운 짱짱 · 안 부러짐'};
+  if(R.strength==='약') return {ch:'약', txt:'기운 예민 · 잘 흔들림'};
   return {ch:'중', txt:'중화 · 반반'};
 }
 
@@ -209,9 +209,9 @@ function renderResult(ctx, fromHistory){
 
     '<div class="card">'+
       '<div class="card-h"><span>🀄 사주 4글자</span>'+
-        '<span class="badge'+(ctx.input.hasTime?'':' ghost')+'">'+(ctx.input.hasTime?'원국 완성':'시주 비어 있음')+'</span></div>'+
+        '<span class="badge'+(ctx.input.hasTime?'':' ghost')+'">'+(ctx.input.hasTime?'사주 판 완성':'시주 비어 있음')+'</span></div>'+
       '<div class="pz-grid">'+pillarHTML(ctx)+'</div>'+
-      '<p class="pz-note">'+ (ctx.input.hasTime?'일간(나)은 세 번째 칸. 나머지 세 글자가 나를 둘러싼 판임.':
+      '<p class="pz-note">'+ (ctx.input.hasTime?'세 번째 칸이 나(중심 기둥). 나머지 세 글자가 나를 둘러싼 판임.':
         '시간을 몰라서 시주 칸이 빔. 큰 방향은 맞는데 뒷문 하나는 열어둔 셈임.') +'</p>'+
     '</div>'+
 
@@ -812,7 +812,7 @@ function run(){
     clearInterval(iv);
     var ctx;
     try{ ctx=computeFrom(inp); }
-    catch(e){ console.error(e); alert('원국 계산 실패. 생년월일 다시 확인해줘.'); resetBtn(); $('#loading').hidden=true; $('#gate').classList.remove('dim'); return; }
+    catch(e){ console.error(e); alert('사주 계산 실패. 생년월일 다시 확인해줘.'); resetBtn(); $('#loading').hidden=true; $('#gate').classList.remove('dim'); return; }
     state.ctx=ctx; state.input=inp;
     renderResult(ctx);
     resetBtn();
