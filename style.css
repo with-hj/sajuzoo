@@ -87,7 +87,7 @@ button.brand:focus-visible{outline:2px solid var(--pink);outline-offset:4px;bord
 @keyframes tapbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .hero .hero-sub{margin-top:8px}
 @media (prefers-reduced-motion:reduce){
-  .idc-animal,.hero-tap,.float,.booth-q,.tk-still.zoom,.tk-still.drift,.tk-tears i{animation:none!important}
+  .idc-animal,.hero-tap,.float,.booth-q,.tk-tears i{animation:none!important}
 }
 .float{
   position:absolute;width:40px;height:40px;border-radius:50%;
@@ -199,7 +199,7 @@ button.brand:focus-visible{outline:2px solid var(--pink);outline-offset:4px;bord
 }
 
 /* 폴라로이드 프레임 + 움직이는 동물 */
-.tk-ph{position:relative;display:block}
+.tk-ph{position:relative;display:block;font-size:0;line-height:0}
 .tk-frame{
   position:relative;display:block;background:#fff;padding:5px 5px 13px;border-radius:2px;
   transform:rotate(-1.8deg);
@@ -210,10 +210,6 @@ button.brand:focus-visible{outline:2px solid var(--pink);outline-offset:4px;bord
   border-radius:1px;background:#EFEFEF;
 }
 /* 정지 이미지 티켓도 살아 있게 (아주 약하게) */
-.tk-still.zoom{animation:tileZoom 9s ease-in-out infinite alternate}
-@keyframes tileZoom{from{transform:scale(1)}to{transform:scale(1.06)}}
-.tk-still.drift{animation:tileDrift 7s ease-in-out infinite alternate}
-@keyframes tileDrift{0%{transform:scale(1.04) translateX(0)}100%{transform:scale(1.1) translateX(-2.5%)}}
 /* 전애인 소각장 — 눈물 주룩주룩 */
 .tk-tears{position:absolute;inset:5px 5px 13px;overflow:hidden;pointer-events:none;border-radius:1px}
 .tk-tears i{
