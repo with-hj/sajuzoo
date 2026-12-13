@@ -136,7 +136,7 @@ function pillarHTML(ctx){
     }
     var st=c.idx%10, br=c.idx%12;
     var es=ELS[S.STEM_EL[st]];
-    var god=isDay?'나':S.tenGod(R.dStem,st);
+    var god=isDay?'나':Z.godKo(S.tenGod(R.dStem,st));
     h+='<div class="pz'+(isDay?' me':'')+'" style="background:'+es.t+';border-color:'+(isDay?'#111111':es.bd)+'">'+
         '<span class="pz-lb">'+c.lb+'</span>'+
         '<span class="pz-god">'+god+'</span>'+
@@ -164,7 +164,7 @@ function barsHTML(ctx){
 function strengthInfo(R){
   if(R.strength==='강') return {ch:'강', txt:'기운 짱짱 · 안 부러짐'};
   if(R.strength==='약') return {ch:'약', txt:'기운 예민 · 잘 흔들림'};
-  return {ch:'중', txt:'중화 · 반반'};
+  return {ch:'중', txt:'기운 반반 · 무난'};
 }
 
 function renderResult(ctx, fromHistory){
@@ -458,6 +458,13 @@ function warnHTML(w){
   return '<div class="blk-warn"><b class="bw-t">'+rich(w.t||'주의')+'</b>'+
     '<ul>'+(w.ps||[]).map(function(x){ return '<li>'+rich(x)+'</li>'; }).join('')+'</ul></div>';
 }
+/* 첫 문단은 리드로 키우고, 마지막 한 문장은 형광펜으로 긋는다 */
+function clinch(s){
+  if(!s || /[*=]/.test(s)) return s;
+  var m=s.match(/^([\s\S]{6,}?[.!?])\s+([^.!?]{8,70})$/);
+  if(!m) return s;
+  return m[1]+' =='+m[2]+'==';
+}
 function blocksHTML(blocks){
   return blocks.map(function(b){
     var h='<div class="blk">';
@@ -468,7 +475,10 @@ function blocksHTML(blocks){
     if(b.table) h+=tableHTML(b.table);
     if(b.steps) h+=stepsHTML(b.steps);
     if(b.list) h+=listHTML(b.list);
-    (b.ps||[]).forEach(function(p){ h+='<p>'+rich(p)+'</p>'; });
+    (b.ps||[]).forEach(function(p,i){
+      var cls=i===0?' class="lead-p"':'';
+      h+='<p'+cls+'>'+rich(i===0?clinch(p):p)+'</p>';
+    });
     if(b.warn) h+=warnHTML(b.warn);
     return h+'</div>';
   }).join('');

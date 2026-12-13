@@ -1265,7 +1265,7 @@ function buildMoney(ctx){
       evidence,
       '기운으로 보면 '+elLine(ctx)+'. '+(ctx.pct[ctx.minEl]<=10?'가장 빈 '+EL_KO[ctx.minEl]+'이 '+ctx.pct[ctx.minEl]+'%라는 건, 돈을 지키는 데 필요한 그 기운의 방어막이 얇다는 뜻임. 지출은 늘 그 자리로 뚫림.'
         :'가장 센 '+EL_KO[ctx.maxEl]+'이 '+ctx.pct[ctx.maxEl]+'%라, 돈도 이 기운 쪽으로 움직임. 이 기운이 과하면 그 방식에 끌려서 지출이 반복됨.'),
-      '기운 세기는 '+strengthTxt(R)+'. '+(R.strength==='강'?'기운이 세서 돈을 버는 힘은 좋은데, 그 힘으로 "내가 관리하면 되지"를 반복함. 관리한다고 생각하는 지출이 제일 큼.'
+      '타고난 기운은 '+strengthTxt(R)+' 쪽. '+(R.strength==='강'?'기운이 세서 돈을 버는 힘은 좋은데, 그 힘으로 "내가 관리하면 되지"를 반복함. 관리한다고 생각하는 지출이 제일 큼.'
         :R.strength==='약'?'기운이 약해서 큰 결제 앞에서 판단이 흔들림. 그래서 결제 전에 한 명에게 물어보는 장치가 꼭 필요함. 혼자 하면 늘 같은 자리에서 삼.'
         :'반반이라 극단은 안 감. 대신 "이 정도면 괜찮다"에서 멈추는 습관이 있어서, 그 "정도"가 매달 조금씩 커짐.')
     ]
@@ -1427,6 +1427,8 @@ window.SZOO = {
   animalsOfEl:animalsOfEl,
   buildJournal:buildJournal,
   punchLine:punchLine,
-  year2027:year2027
+  year2027:year2027,
+  godKo:godKo,
+  relKo:relKo
 };
 })();
