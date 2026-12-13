@@ -74,6 +74,12 @@ function cutLong(s){
       if(k>14) cut=k;
     }
     if(cut<0) break;
+    /* 꼬리에 한 단어만 떨어지는 고아 줄 방지 */
+    if(s.length-cut<9){
+      var alt=-1;
+      for(var j=cut-1;j>8;j--){ if(s[j]===' '){ alt=j; break; } }
+      if(alt>8) cut=alt;
+    }
     out.push(seg.slice(0,cut).trim());
     s=s.slice(cut).trim();
   }
