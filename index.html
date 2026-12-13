@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>사주동물원 — 생년월일만 넣으면 당신의 동물이 나옵니다</title>
+<meta name="description" content="생년월일 넣으면 3초 만에 개체 분류 완료. 사육사가 만세력으로 뜯어보는 병맛 사주 관찰 일지. 로그인 없음, 무료.">
+<meta property="og:title" content="사주동물원 — 너, 무슨 동물인지 알아?">
+<meta property="og:description" content="생년월일만 넣으면 사육사가 개체 분류해줌. 로그인 없음, 무료.">
+<meta property="og:image" content="https://with-hj.github.io/sajuzoo/assets/kong.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#17150F">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+</head>
+<body>
+
+<header class="topbar">
+  <span class="brand"><span class="brand-ico">🦁</span> 사주동물원</span>
+  <span class="admit">ADMIT ONE</span>
+</header>
+
+<main>
+  <!-- ============ 입소 신청 ============ -->
+  <section id="gate" class="gate">
+    <span class="hero-chip">무료 · 로그인 없음 · 10종 분류</span>
+    <h1>너, 무슨 동물인지<br><span class="hl">알아?</span></h1>
+    <p class="hero-sub">생년월일만 넣으면 사육사가 3초 만에 개체 분류해줌.<br>로그인? 그런 거 없음. 그냥 입소해.</p>
+
+    <div class="formcard">
+      <div class="formcard-top">
+        <span class="fc-t">입소 신청서</span>
+        <span class="fc-s">SAJU ZOO · No.0001</span>
+      </div>
+
+      <div class="field">
+        <label for="f-name">이름 (닉네임도 됨)</label>
+        <input id="f-name" type="text" maxlength="12" placeholder="예: 효진" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label>생년월일</label>
+        <div class="row three">
+          <select id="f-year" aria-label="출생 연도"></select>
+          <select id="f-month" aria-label="출생 월"></select>
+          <select id="f-day" aria-label="출생 일"></select>
+        </div>
+        <div class="row two mt8">
+          <div class="seg cal-tog" id="f-cal" data-cal="solar">
+            <button type="button" data-cal="solar" class="on">양력</button>
+            <button type="button" data-cal="lunar">음력</button>
+          </div>
+          <div class="leap" id="leapWrap">
+            <button type="button" class="leap-btn" id="f-leap"><span class="chk"></span>윤달</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="f-hour">태어난 시간</label>
+        <select id="f-hour" aria-label="태어난 시간">
+          <option value="">시간 모름 (그냥 넘어가기)</option>
+          <option value="0">자시 23:00~00:59</option>
+          <option value="1">축시 01:00~02:59</option>
+          <option value="2">인시 03:00~04:59</option>
+          <option value="3">묘시 05:00~06:59</option>
+          <option value="4">진시 07:00~08:59</option>
+          <option value="5">사시 09:00~10:59</option>
+          <option value="6">오시 11:00~12:59</option>
+          <option value="7">미시 13:00~14:59</option>
+          <option value="8">신시 15:00~16:59</option>
+          <option value="9">유시 17:00~18:59</option>
+          <option value="10">술시 19:00~20:59</option>
+          <option value="11">해시 21:00~22:59</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>성별</label>
+        <div class="seg gender" id="f-gender" data-g="f">
+          <button type="button" data-g="f" class="on">여성</button>
+          <button type="button" data-g="m">남성</button>
+        </div>
+      </div>
+
+      <p class="f-err" id="f-err"></p>
+      <button class="btn-main" id="btnGo">동물원 입소하기 →</button>
+      <p class="gate-note">만세력으로 원국은 정확하게 계산합니다.<br>재미로 보는 거지만, 뼈는 맞을 수 있음.</p>
+    </div>
+  </section>
+
+  <!-- ============ 로딩 ============ -->
+  <div id="loading" class="loading" hidden>
+    <div class="load-box">
+      <span class="load-ico">🦁</span>
+      <p class="load-t" id="loadTxt">만세력 책 펼치는 중…</p>
+      <span class="load-bar"><i></i></span>
+    </div>
+  </div>
+
+  <!-- ============ 결과 ============ -->
+  <section id="result" hidden></section>
+</main>
+
+<footer>
+  <div class="foot-in">
+    <p class="foot-biz">사주동물원 <i>|</i> 상호 스앤빅(간이과세자) <i>|</i> 대표 황효진 <i>|</i> 사업자번호 870-17-02481 <i>|</i> 통신판매업 제2026-화성병점-2471호</p>
+    <p class="foot-biz">경기도 화성시 병점구 효행로 1068 <i>|</i> 문의 sajutome@gmail.com <i>|</i> 010-2621-0110</p>
+    <p class="foot-biz">모든 거래에 대한 책임과 환불, 민원 등의 처리는 ‘스앤빅’에서 진행합니다. <i>|</i> © 2026 스앤빅</p>
+    <p class="foot-note">사주동물원은 재미를 위한 콘텐츠입니다. 의료·법률·투자 판단의 근거로 쓰지 마세요.</p>
+  </div>
+</footer>
+
+<div class="sheet-overlay" id="sheetOverlay"><div class="sheet" id="sheet"></div></div>
+
+<script src="engine.js"></script>
+<script src="content.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
