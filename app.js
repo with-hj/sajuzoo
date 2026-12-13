@@ -70,7 +70,15 @@ function cutLong(s){
     if(cut<0){
       k=seg.lastIndexOf(' · ');
       if(k>14){ out.push(seg.slice(0,k).trim()+' ·'); s=s.slice(k+3).trim(); continue; }
-      k=seg.lastIndexOf(' ');
+      /* 4) 조사(을/를/이/가/은/는/에/의/와/과/도/만/로) 뒤에서 끊지 않는다 */
+      var win=s.slice(0,MAX_P+8);
+      k=win.lastIndexOf(' ');
+      while(k>14){
+        var head=win.slice(0,k).trim();
+        var w=head.slice(head.lastIndexOf(' ')+1);
+        if(!/[을를이가은는에의와과도만로]$/.test(w)) break;
+        k=win.lastIndexOf(' ', k-1);
+      }
       if(k>14) cut=k;
     }
     if(cut<0) break;
