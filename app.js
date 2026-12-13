@@ -38,7 +38,7 @@ function rich(s){
 /* ---------------- v5 가독성: 문장 단위 문단 쪼개기 ---------------- */
 var MAX_P=44;                 /* 390px에서 한 문단 2줄 상한(글자수) */
 var SUBHEAD_RE=/^([^.!?…\n]{1,14})\s*[—–]\s*([\s\S]+)$/;
-var LABEL_BAD=/(임|함|음|다|요|냐|까|죠|네|지)$/;
+var LABEL_BAD=/(임|함|음|다|요|냐|까|죠|네|지|면)$/;
 function isLabel(x){ x=String(x||'').trim(); return !!x && x.indexOf('.')<0 && !LABEL_BAD.test(x); }
 function sentences(t){
   var s=String(t||''), out=[], buf='';
@@ -55,13 +55,26 @@ function sentences(t){
 }
 function cutLong(s){
   var out=[], guard=0;
-  while(s.length>MAX_P && guard++<12){
-    var seg=s.slice(0,MAX_P), cut=-1, m;
-    m=seg.lastIndexOf(' — '); if(m>10) cut=m+2;
-    if(cut<0){ m=seg.lastIndexOf(', '); if(m>10) cut=m+1; }
-    if(cut<0){ m=seg.lastIndexOf(' '); if(m>10) cut=m; }
+  while(s.length>MAX_P && guard++<14){
+    var seg=s.slice(0,MAX_P), cut=-1, m, k;
+    /* 1) 대시 뒤에서 끊고 대시는 지운다 */
+    m=seg.lastIndexOf(' — ');
+    if(m>12){ out.push(seg.slice(0,m).trim()); s=s.slice(m+3).trim(); continue; }
+    /* 2) 절 경계(가장 뒤쪽) */
+    var cands=[];
+    ['고, ','는데, ','지만, ','니까, ','면서, ','면, ',', '].forEach(function(d){
+      var i=seg.lastIndexOf(d); if(i>12) cands.push(i+d.length);
+    });
+    if(cands.length) cut=Math.max.apply(null,cands);
+    /* 3) '·'로 묶인 항목은 중간에서 자르지 않는다 */
+    if(cut<0){
+      k=seg.lastIndexOf(' · ');
+      if(k>14){ out.push(seg.slice(0,k).trim()+' ·'); s=s.slice(k+3).trim(); continue; }
+      k=seg.lastIndexOf(' ');
+      if(k>14) cut=k;
+    }
     if(cut<0) break;
-    out.push(s.slice(0,cut).trim());
+    out.push(seg.slice(0,cut).trim());
     s=s.slice(cut).trim();
   }
   if(s) out.push(s);
@@ -476,9 +489,13 @@ function openMenu(m,ctx,partner){
 
 function hookHTML(h){
   if(!h || !h.text) return '';
+  var arr=sentences(h.text);
+  var body=arr.map(function(sn,i){
+    return '<span class="hook-l">'+(i===0?'“':'')+rich(sn)+(i===arr.length-1?'”':'')+'</span>';
+  }).join('');
   return '<div class="hook hook-'+(h.tone||'pink')+'">'+
     '<span class="hook-lb">⚡ 사주 뜯어보니 너는…</span>'+
-    '<p class="hook-t">“'+rich(h.text)+'”</p></div>';
+    '<div class="hook-t">'+body+'</div></div>';
 }
 function leadHTML(lines){
   if(!lines||!lines.length) return '';
@@ -576,7 +593,7 @@ function summaryHTML(blocks){
   '</div>';
   if(line) h+='<div class="sum-card rx">'+
     '<span class="sum-tag rx">💡 사육사 처방</span>'+
-    '<p class="sum-line">'+rich(line)+'</p>'+
+    '<p class="sum-line">'+paras(line).map(function(sn){ return '<span class="sl">'+rich(sn)+'</span>'; }).join('')+'</p>'+
   '</div>';
   return h;
 }

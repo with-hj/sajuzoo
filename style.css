@@ -717,3 +717,12 @@ footer{margin-top:18px;border-top:1px solid var(--gray-100);background:var(--gra
 
 /* ---- 소제목이 있는 블록은 리드 대신 일반 문단 ---- */
 .blk .sub-head ~ .lead-p{font-size:16px;font-weight:400}
+
+/* ---- v5.1 인용 훅 · 요약 처방 문장 단위 ---- */
+.hook{border:1px solid #F3D4E2 !important;box-shadow:0 3px 12px rgba(255,46,147,.07) !important;border-radius:18px}
+.hook-t{display:block}
+.hook-t .hook-l{display:block;font-size:17px;line-height:1.62;font-weight:800;letter-spacing:-.035em;color:var(--ink);margin:0 0 5px}
+.hook-t .hook-l:last-child{margin-bottom:0}
+.hook-lb{margin-bottom:9px}
+.sum-line .sl{display:block;font-size:16px;line-height:1.66;font-weight:800;letter-spacing:-.025em;color:var(--ink);margin:0 0 5px}
+.sum-line .sl:last-child{margin-bottom:0}
