@@ -54,7 +54,16 @@ function sentences(t){
     if(nx===' '){ out.push(buf.trim()); buf=''; i++; }
   }
   if(buf.trim()) out.push(buf.trim());
-  return out.filter(function(x){ return !!x; });
+  out=out.filter(function(x){ return !!x; });
+  /* 따옴표가 문장 경계에서 열린 채 끝나면 다음 문장과 붙인다 */
+  var merged=[], pending='';
+  for(var qi=0;qi<out.length;qi++){
+    pending = pending ? pending+' '+out[qi] : out[qi];
+    var qn=(pending.match(/["\u201C\u201D]/g)||[]).length;
+    if(qn%2===0){ merged.push(pending); pending=''; }
+  }
+  if(pending) merged.push(pending);
+  return merged;
 }
 function cutLong(s){
   var out=[], guard=0;
@@ -72,7 +81,7 @@ function cutLong(s){
     /* 3) '·'로 묶인 항목은 중간에서 자르지 않는다 */
     if(cut<0){
       k=seg.lastIndexOf(' · ');
-      if(k>14){ out.push(seg.slice(0,k).trim()+' ·'); s=s.slice(k+3).trim(); continue; }
+      if(k>14){ out.push(s.slice(0,k).trim()+' ·'); s=s.slice(k+3).trim(); continue; }
       /* 4) 조사(을/를/이/가/은/는/에/의/와/과/도/만/로) 뒤에서 끊지 않는다 */
       var win=s.slice(0,MAX_P+8);
       k=win.lastIndexOf(' ');
@@ -85,6 +94,12 @@ function cutLong(s){
       if(k>14) cut=k;
     }
     if(cut<0) break;
+    /* 꼬리에 한 단어만 떨어지는 고아 줄 방지 */
+    if(s.length-cut<9){
+      var alt=-1;
+      for(var j=cut-1;j>8;j--){ if(s[j]===' '){ alt=j; break; } }
+      if(alt>8) cut=alt;
+    }
     /* 따옴표 안은 절대 쪼개지 않는다 */
     var qre=/(&quot;|"|“)([^"“”]{1,14})(&quot;|"|”)/g, qm, qs=[];
     while((qm=qre.exec(s))) qs.push([qm.index, qm.index+qm[0].length]);
@@ -94,13 +109,7 @@ function cutLong(s){
         break;
       }
     }
-    /* 꼬리에 한 단어만 떨어지는 고아 줄 방지 */
-    if(s.length-cut<9){
-      var alt=-1;
-      for(var j=cut-1;j>8;j--){ if(s[j]===' '){ alt=j; break; } }
-      if(alt>8) cut=alt;
-    }
-    out.push(seg.slice(0,cut).trim());
+    out.push(s.slice(0,cut).trim());
     s=s.slice(cut).trim();
   }
   if(s) out.push(s);
