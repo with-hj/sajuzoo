@@ -1031,6 +1031,17 @@ function setCal(cal){
   if(cal!=='lunar') $('#f-leap').classList.remove('on');
 }
 
+function nudgeVideos(){
+  /* iOS Safari에서 poster만 남고 멈춰 있는 경우 한 번 더 재생 */
+  $$('.tk-v').forEach(function(v){
+    if(!v.tagName || v.tagName!=='VIDEO') return;
+    v.muted=true;
+    var go=function(){ if(v.paused){ var p=v.play(); if(p&&p.catch) p.catch(function(){}); } };
+    v.addEventListener('canplay',go,{once:true});
+    v.addEventListener('loadeddata',go,{once:true});
+    go();
+  });
+}
 function init(){
   fillSelects();
   setCal('solar');
@@ -1071,6 +1082,7 @@ function init(){
   $$('.theme').forEach(function(b){
     b.addEventListener('click',function(){ pickTheme(b.getAttribute('data-menu'), b); });
   });
+  nudgeVideos();
   $('#pickedX').addEventListener('click',function(){
     resetThemes();
     var f=$('#formcard');
