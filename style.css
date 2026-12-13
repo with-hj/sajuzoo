@@ -199,7 +199,7 @@ button.brand:focus-visible{outline:2px solid var(--pink);outline-offset:4px;bord
 }
 
 /* 폴라로이드 프레임 + 움직이는 동물 */
-.tk-ph{position:relative;display:block;font-size:0;line-height:0}
+.tk-ph{position:relative;display:block}
 .tk-frame{
   position:relative;display:block;background:#fff;padding:5px 5px 13px;border-radius:2px;
   transform:rotate(-1.8deg);
