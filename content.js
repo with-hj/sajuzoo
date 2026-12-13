@@ -1789,11 +1789,15 @@ function buildBattery(ctx){
   ].sort(function(x,y2){ return y2.n-x.n; });
   var top3=drain.slice(0,3);
   var top1=top3[0];
+  var charge = g['인성']>=3?'혼자 있는 시간':(g['비겁']>=3?'편한 사람 한 명':(g['식상']>=3?'말로 털어내기':(g['관성']>=3?'규칙 줄이기':'숫자 놓기')));
 
   var rows=y.months.slice(0,4).map(function(m){
     var rel=brRel(m.branch,R.dBranch);
     var low=(rel==='충')||(m.god==='편관'||m.god==='정관');
-    return [m.label, STEM_READ[m.stem]+BR_READ[m.branch]+' '+BR_EMO[m.branch], low?'방전 위험':'충전 가능', low?'이 달엔 사람·일을 줄이셈':'이 달엔 몸을 먼저 챙기셈'];
+    var up=(rel==='육합')||(m.god==='정인'||m.god==='편인'||m.god==='식신'||m.god==='상관');
+    var verdict = low?'방전 위험':(up?'충전 가능':'무난한 달');
+    var line = low?'일정 비우고 사람 줄이셈':(up?'쉬는 걸 일정에 먼저 넣으셈':'평소대로만 해도 버팀');
+    return [m.label, STEM_READ[m.stem]+BR_READ[m.branch]+' '+BR_EMO[m.branch], verdict, line];
   });
 
   var blocks=[];
@@ -1807,12 +1811,12 @@ function buildBattery(ctx){
       {lb:'1위 주범', v:top1.what, s:top1.n+'개'},
       {lb:'회복 속도', v:(R.strength==='강'?'빠름':'느림'), s:'하루 쉬면'},
       {lb:'최악 요일', v:(g['관성']>=3?'월요일':'수요일'), s:'제일 꺼지는 날'},
-      {lb:'충전 방식', v:(g['인성']>=3?'혼자':'사람'), s:'이게 맞는 쪽'},
+      {lb:'충전 방식', v:charge, s:'이게 맞는 쪽'},
       {lb:'기운', v:elLine(ctx), s:'센 쪽·빈 쪽'}
     ],
     ps:[
       '잔량 '+bat+'%는 \"네가 게을러서\"가 아니라 구조임. '+godSummary(g)+' — 이 조합에서 '+top1.what+'이 제일 많이 빨아감. 아무리 의지로 버텨도 이 구멍은 안 막힘.',
-      '네 원국은 '+wonkukTxt(R)+'. 이 판은 '+EL_KO[ctx.maxEl]+'이 세고 '+EL_KO[minEl]+'이 얇은 구조임. 그래서 '+EL_KO[ctx.maxEl]+' 쪽으로는 과하게 쓰고, '+EL_KO[minEl]+' 쪽은 늘 부족함. 그 부족이 피로로 옴.',
+      '네 원국은 '+wonkukTxt(R)+'. 이 판은 '+EL_KO[ctx.maxEl]+josaI(EL_KO[ctx.maxEl])+' 세고 '+EL_KO[minEl]+josaI(EL_KO[minEl])+' 얇은 구조임. 그래서 '+EL_KO[ctx.maxEl]+' 쪽으로는 과하게 쓰고, '+EL_KO[minEl]+' 쪽은 늘 부족함. 그 부족이 피로로 옴.',
       '그리고 이 사주는 '+a.name+' — '+a.watch+'. 이 문장이 농담이 아니라 실제 사용 설명서임. 이 개체는 관리 안 하면 조용히 꺼짐.',
       '잔량을 올리는 방법은 딱 두 가지임. 하나는 덜 쓰기, 다른 하나는 먼저 채우기. 이 사주는 둘 다 안 하고 "버티기"로 가는데, 버티기는 기력을 쓰는 방식이지 아끼는 방식이 아님. 그래서 버틸수록 잔량이 빨리 줄어듦.'
     ]
@@ -1846,7 +1850,7 @@ function buildBattery(ctx){
     ]},
     ps:[
       '이 신호는 대개 2주 전부터 옴. 그때는 이미 늦은 게 아니라, 그때 멈추면 3일이면 돌아옴. 문제는 이 사주가 그 신호를 \"의지 부족\"으로 해석한다는 거임.',
-      '방전은 게으름이 아님. '+EL_KO[minEl]+'이 '+ctx.pct[minEl]+'%인 사주는 그 자리가 원래 얇아서, 거기로 계속 일이 몰리면 반드시 꺼짐. 그 자리를 피하는 게 관리임.'
+      '방전은 게으름이 아님. '+EL_KO[minEl]+josaI(EL_KO[minEl])+' '+ctx.pct[minEl]+'%인 사주는 그 자리가 원래 얇아서, 거기로 계속 일이 몰리면 반드시 꺼짐. 그 자리를 피하는 게 관리임.'
     ]
   });
 
@@ -1860,7 +1864,7 @@ function buildBattery(ctx){
     ],
     ps:[
       '3일로 안 돌아오면 그건 방전이 아니라 소진임. 그때는 병원·상담이 순서임. 이 사주는 참는 힘은 좋은데 회복은 느림.',
-      '충전 방식은 '+(
+      '네 충전 방식은 '+charge+'임. '+(
         g['인성']>=3?'혼자 있는 시간. 이 사주는 사람과 있으면 충전이 아니라 소모됨. 혼자 있는 걸 미안해하지 마셈.'
         :g['비겁']>=3?'편한 사람 한 명. 여럿 말고 한 명. 이 사주는 사람 수가 늘면 기력이 샘.'
         :g['식상']>=3?'말로 털어내기. 이 사주는 말을 안 하면 몸이 먼저 아픔. 한 명에게 다 쏟아내셈.'
