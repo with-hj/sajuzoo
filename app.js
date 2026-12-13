@@ -85,6 +85,15 @@ function cutLong(s){
       if(k>14) cut=k;
     }
     if(cut<0) break;
+    /* 따옴표 안은 절대 쪼개지 않는다 */
+    var qre=/(&quot;|"|“)([^"“”]{1,14})(&quot;|"|”)/g, qm, qs=[];
+    while((qm=qre.exec(s))) qs.push([qm.index, qm.index+qm[0].length]);
+    for(var qi=0;qi<qs.length;qi++){
+      if(cut>qs[qi][0] && cut<qs[qi][1]){
+        cut = (qs[qi][1]-qs[qi][0] <= 18) ? qs[qi][1] : qs[qi][0];
+        break;
+      }
+    }
     /* 꼬리에 한 단어만 떨어지는 고아 줄 방지 */
     if(s.length-cut<9){
       var alt=-1;
