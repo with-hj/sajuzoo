@@ -515,3 +515,55 @@ footer{margin-top:18px;border-top:1px solid var(--gray-100);background:var(--gra
   .th-t{font-size:13px}
   .th-ph{height:106px}
 }
+
+/* =====================================================================
+   v4 — 네오브루탈리즘 카드뉴스 (두꺼운 블랙 테두리 + 오프셋 그림자)
+   ===================================================================== */
+:root{--brut:#111111;--brut-sh:4px 4px 0 #111111;--brut-sh-s:3px 3px 0 #111111}
+
+/* 섹션 카드 */
+.card{background:#fff;border:2px solid var(--brut);border-radius:16px;box-shadow:var(--brut-sh)}
+.two .card{box-shadow:var(--brut-sh-s)}
+.card-h{font-size:12.5px}
+.hook{border:2px solid var(--brut);border-radius:16px;box-shadow:5px 5px 0 var(--brut);background:linear-gradient(135deg,#FFF3F8,#FFE4F1 65%,#F4FFDF)}
+.hook-lime{border-color:var(--brut)}
+.hook-sky{border-color:var(--brut)}
+.blk-warn{border:2px solid var(--brut);border-radius:14px;box-shadow:var(--brut-sh-s);background:#FFF7FA}
+.blk-quote{border:2px solid var(--brut);border-left:9px solid var(--lime);border-radius:14px;box-shadow:var(--brut-sh);background:#fff}
+.blk-cards{gap:8px}
+.blk-card{border:2px solid var(--brut);border-radius:12px;box-shadow:var(--brut-sh-s);background:#fff;padding:10px 9px}
+.blk-card:nth-child(3n+1){background:#fff}
+.blk-card:nth-child(3n+2){background:var(--pink-50)}
+.blk-card:nth-child(3n){background:var(--lime-50)}
+.blk-tablewrap{border:2px solid var(--brut);border-radius:14px;box-shadow:var(--brut-sh);background:#fff;margin:12px 0 16px}
+.blk-table th{background:var(--brut);color:#fff;font-size:11.5px;padding:9px 8px;border-right:1px solid #3A3A3A}
+.blk-table th:last-child{border-right:0}
+.blk-table td{border-top:1.5px dashed #DCE1E7;border-right:1px solid var(--gray-100);padding:10px 9px;font-size:14px}
+.blk-table td:last-child{border-right:0}
+.blk-table td.rowh{background:var(--lime-50);font-weight:900}
+.blk-table tr:nth-child(even) td.rowh{background:var(--pink-50)}
+.blk-list li{padding-left:22px;font-weight:600}
+.blk-list li::before{content:"";top:9px;left:2px;width:9px;height:9px;border-radius:2px;background:var(--pink);border:1.5px solid var(--brut)}
+
+/* 타임라인 (좌: 시기 컬러 / 우: 제목 + 설명) */
+.blk-steps{list-style:none;margin:14px 0 16px;padding:0;border:2px solid var(--brut);border-radius:16px;box-shadow:var(--brut-sh);overflow:hidden;background:#fff}
+.blk-steps li{display:grid;grid-template-columns:92px minmax(0,1fr);padding:0;border-left:0;border-top:1.5px dashed #DCE1E7}
+.blk-steps li:first-child{border-top:0}
+.blk-steps li:last-child{border-left-color:transparent;padding-bottom:0}
+.blk-steps li::before{content:none}
+.st-when{grid-row:1 / span 2;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px 6px;background:var(--pink-50);border-right:2px solid var(--brut);font-size:15px;font-weight:900;letter-spacing:-.035em;color:var(--ink);line-height:1.25}
+.blk-steps li:nth-child(3n+2) .st-when{background:var(--lime-50)}
+.blk-steps li:nth-child(3n) .st-when{background:var(--sky)}
+.st-t{grid-column:2;padding:12px 13px 0;font-size:16.5px;font-weight:900;letter-spacing:-.035em;color:var(--ink);margin:0}
+.st-d{grid-column:2;padding:3px 13px 13px;font-size:14px;line-height:1.72;color:var(--gray-600)}
+
+/* 하단 요약 · 처방 박스 */
+.sum-card{position:relative;margin:24px 0 16px;padding:22px 14px 14px;border:2px solid var(--brut);border-radius:16px;box-shadow:var(--brut-sh);background:#fff}
+.sum-card.rx{background:#FFFBEF}
+.sum-tag{position:absolute;left:12px;top:-14px;display:inline-block;background:var(--lime);border:2px solid var(--brut);border-radius:8px;padding:3px 10px;font-size:12.5px;font-weight:900;letter-spacing:-.02em;box-shadow:2px 2px 0 var(--brut)}
+.sum-tag.rx{background:var(--pink-50);color:#C2185B}
+.sum-chips{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.sum-chip{display:inline-block;border:1.5px solid var(--brut);border-radius:8px;background:#fff;padding:4px 8px;font-size:12px;font-weight:800;letter-spacing:-.03em;line-height:1.35}
+.sum-arrow{font-size:12px;font-weight:900;color:var(--gray-400)}
+.sum-line{margin:2px 0 0;font-size:16px;line-height:1.72;font-weight:800;color:var(--ink);letter-spacing:-.022em}
+.sum-line .em{color:#E8177C}

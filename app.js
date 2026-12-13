@@ -465,6 +465,35 @@ function clinch(s){
   if(!m) return s;
   return m[1]+' =='+m[2]+'==';
 }
+/* 블록 제목을 짧은 칩으로 줄인다 */
+function chipText(t){
+  t=String(t||'').replace(/\s*[\u2014-]\s*/g,' · ');
+  if(t.length>13) t=t.slice(0,12)+'…';
+  return t;
+}
+function summaryHTML(blocks){
+  var titles=[];
+  blocks.forEach(function(b){ if(b.h) titles.push(b.h); });
+  titles=titles.slice(0,4);
+  var chips='';
+  titles.forEach(function(t,i){
+    if(i) chips+='<span class="sum-arrow">→</span>';
+    chips+='<span class="sum-chip">'+rich(chipText(t))+'</span>';
+  });
+  var last=blocks[blocks.length-1]||{};
+  var line=last.quote||'';
+  if(!line && last.ps && last.ps.length) line=last.ps[last.ps.length-1];
+  if(!line){ for(var i=blocks.length-1;i>=0 && !line;i--){ if(blocks[i].quote) line=blocks[i].quote; } }
+  var h='<div class="sum-card">'+
+    '<span class="sum-tag">📌 요약</span>'+
+    '<div class="sum-chips">'+chips+'</div>'+
+  '</div>';
+  if(line) h+='<div class="sum-card rx">'+
+    '<span class="sum-tag rx">💡 사육사 처방</span>'+
+    '<p class="sum-line">'+rich(line)+'</p>'+
+  '</div>';
+  return h;
+}
 function blocksHTML(blocks){
   return blocks.map(function(b){
     var h='<div class="blk">';
@@ -481,7 +510,7 @@ function blocksHTML(blocks){
     });
     if(b.warn) h+=warnHTML(b.warn);
     return h+'</div>';
-  }).join('');
+  }).join('')+summaryHTML(blocks);
 }
 function sheetHead(m,price){
   return '<div class="sheet-head">'+
