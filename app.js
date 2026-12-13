@@ -314,27 +314,29 @@ function renderResult(ctx, fromHistory){
     '<div class="card">'+
       '<div class="card-h"><span>✨ 본캐 바이브</span><span class="badge ghost">'+esc(a.zoo)+'</span></div>'+
       J.paras.slice(0,2).map(function(p){
-        return paras(p).map(function(sn){ return '<p class="body-p">'+esc(sn)+'</p>'; }).join('');
+        return paras(p).map(function(sn){ return '<p class="body-p">'+rich(sn)+'</p>'; }).join('');
       }).join('')+
     '</div>'+
 
     '<div class="two">'+
       '<div class="card mini"><div class="card-h"><span>💚 갓생 포인트</span></div><ul class="ul good">'+
-        J.good.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>'+
+        J.good.map(function(x){return '<li>'+rich(x)+'</li>';}).join('')+'</ul></div>'+
       '<div class="card mini"><div class="card-h"><span>💣 킹받는 포인트</span></div><ul class="ul bad">'+
-        J.bad.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>'+
+        J.bad.map(function(x){return '<li>'+rich(x)+'</li>';}).join('')+'</ul></div>'+
     '</div>'+
 
     '<div class="card">'+
       '<div class="card-h"><span>💞 찰떡 vs 상극</span></div>'+
       '<div class="pair">'+
-        '<div class="pair-i"><span class="pair-lb">찰떡</span><b>'+J.mate.map(function(x){return x.name;}).join(' · ')+'</b><p>'+esc(J.mateLine)+'</p></div>'+
-        '<div class="pair-i"><span class="pair-lb">상극</span><b>'+J.rival.map(function(x){return x.name;}).join(' · ')+'</b><p>'+esc(J.rivalLine)+'</p></div>'+
+        '<div class="pair-i"><span class="pair-lb">찰떡</span><b>'+J.mate.map(function(x){return x.name;}).join(' · ')+'</b>'+
+          paras(J.mateLine).map(function(sn){return '<p>'+rich(sn)+'</p>';}).join('')+'</div>'+
+        '<div class="pair-i"><span class="pair-lb">상극</span><b>'+J.rival.map(function(x){return x.name;}).join(' · ')+'</b>'+
+          paras(J.rivalLine).map(function(sn){return '<p>'+rich(sn)+'</p>';}).join('')+'</div>'+
       '</div>'+
     '</div>'+
 
     '<div class="card keeper"><span class="kp-lb">🧢 사육사 한마디</span>'+
-      paras(J.paras[2].replace('사육사 총평: ','')).map(function(sn){return '<p>'+esc(sn)+'</p>';}).join('')+'</div>'+
+      paras(J.paras[2].replace('사육사 총평: ','')).map(function(sn){return '<p>'+rich(sn)+'</p>';}).join('')+'</div>'+
   '</section>'+
 
   '<section class="menus" id="menus">'+
