@@ -483,8 +483,8 @@ function summaryHTML(blocks){
   titles=titles.slice(0,3);
   var chips='';
   titles.forEach(function(t,i){
-    if(i) chips+='<span class="sum-arrow">→</span>';
-    chips+='<span class="sum-chip">'+rich(chipText(t))+'</span>';
+    chips+='<span class="sum-step">'+(i?'<span class="sum-arrow">→</span>':'')+
+           '<span class="sum-chip">'+rich(chipText(t))+'</span></span>';
   });
   var last=blocks[blocks.length-1]||{};
   var line=last.quote||'';

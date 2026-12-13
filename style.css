@@ -588,3 +588,4 @@ footer{margin-top:18px;border-top:1px solid var(--gray-100);background:var(--gra
 .culprit{border:2px solid var(--brut);box-shadow:var(--brut-sh);border-radius:16px}
 .menu-card{border:2px solid var(--brut);box-shadow:3px 3px 0 var(--brut);border-radius:16px}
 .menu-card:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--brut)}
+.sum-step{display:inline-flex;align-items:center;gap:5px;max-width:100%}
