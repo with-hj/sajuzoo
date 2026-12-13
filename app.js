@@ -205,6 +205,7 @@ function renderResult(ctx, fromHistory){
       '<span class="sec-tag c-navy"><i class="st-ico">🆓</i>FREE</span>'+
       '<h3>나란 동물 팩폭 일지</h3>'+
     '</div>'+
+    hookHTML({tone:'pink', text:Z.punchLine(ctx)})+
 
     '<div class="card">'+
       '<div class="card-h"><span>🀄 사주 4글자</span>'+
@@ -347,9 +348,10 @@ function openMenu(m,ctx,partner){
 
   var banner = r.banner ? '<div class="culprit"><span class="cl-lb">'+esc(r.banner.sub)+'</span>'+
      '<b class="cl-big">'+esc(r.banner.big)+'</b></div>' : '';
+  var hook = hookHTML(r.hook);
 
   if(r.needsPartner){
-    body = banner + leadHTML(r.lead) +
+    body = hook + banner + leadHTML(r.lead) +
       '<div class="pform" id="pform">'+
         '<p class="pform-t">상대 생년월일만 넣으면 됨. 이름은 닉네임도 OK.</p>'+
         '<div class="pform-row"><input id="p-name" type="text" maxlength="12" placeholder="상대 이름(닉네임)"></div>'+
@@ -387,10 +389,10 @@ function openMenu(m,ctx,partner){
   var lead = leadHTML(r.lead);
   var content = blocksHTML(r.blocks);
   if(open){
-    body = banner + lead + '<div class="full" data-full="1">'+content+'</div>'+
+    body = hook + banner + lead + '<div class="full" data-full="1">'+content+'</div>'+
       (state.preview?'<p class="pv-note">미리보기 모드 — 실제 결제 화면에선 이 부분이 잠김.</p>':'');
   } else {
-    body = banner + lead +
+    body = hook + banner + lead +
       '<div class="lockshell">'+
         '<div class="blurred" aria-hidden="true">'+content+'</div>'+
         '<div class="lock">'+
@@ -417,6 +419,12 @@ function openMenu(m,ctx,partner){
   }
 }
 
+function hookHTML(h){
+  if(!h || !h.text) return '';
+  return '<div class="hook hook-'+(h.tone||'pink')+'">'+
+    '<span class="hook-lb">⚡ 사주 뜯어보니 너는…</span>'+
+    '<p class="hook-t">“'+rich(h.text)+'”</p></div>';
+}
 function leadHTML(lines){
   if(!lines||!lines.length) return '';
   return '<div class="lead">'+lines.map(function(l){return '<p>'+rich(l)+'</p>';}).join('')+'</div>';

@@ -254,6 +254,39 @@ function pzKo(idx){ return STEM_READ[idx%10]+BR_READ[idx%12]; }
 function stemTxt(s,read){ return STEM_WORD[s]+' '+STEM_EMO[s]+(read?(' ('+STEM_READ[s]+')'):''); }
 function branchTxt(b,read){ return BR_WORD[b]+' '+BR_EMO[b]+(read?(' ('+BR_READ[b]+')'):''); }
 
+/* 사주 뜯어보니 너는… — 상단 팩폭 한 줄 */
+var ANIMAL_PUNCH=[
+  '겉으론 무던한 척하는데, 한 번 정한 기준은 3년이 지나도 안 바꾸는 사람임',
+  '겉으론 다 맞춰주는 것 같은데, 사실 제일 좋은 자리만 골라서 눕는 사람임',
+  '겉으론 시원시원한데, 속은 30초마다 온도가 바뀌는 사람임',
+  '겉으론 쿨한데, 밤에 혼자 8년 전 대화를 한 줄씩 복기하는 사람임',
+  '겉으론 다 받아주는 산 같은데, 속에 쌓아두고 어느 날 통째로 닫는 사람임',
+  '겉으론 무던하게 다 받아주는데, 서운함은 조용히 장부에 적어두는 사람임',
+  '겉으론 정면돌파인데, 그 칼이 사람한테 먼저 가는 걸 본인만 모르는 사람임',
+  '겉으론 정확하고 깔끔한데, 그 정확함으로 사람까지 재단하는 사람임',
+  '겉으론 유연하고 쿨한데, 정작 중요한 약속 하나를 물에 흘려보낸 사람임',
+  '겉으론 조용한데, 머릿속에선 이미 세 번 끝내고 혼자 서운해하는 사람임'
+];
+var GOD_PUNCH={
+  '비겁':'사람한테 약해서 다 퍼주고, 정작 내 몫은 나중에 혼자 세는 쪽이고',
+  '식상':'말과 재능으로 판은 잘 띄우는데, 정작 중요한 말은 제일 늦게 꺼내는 쪽이고',
+  '재성':'돈은 아는데 사람 볼 때도 계산기가 먼저 켜지는 쪽이고',
+  '관성':'남이 정한 기준은 잘 지키는데, 내 기준은 자꾸 남에게 맞추는 쪽이고',
+  '인성':'생각은 깊은데, 그 생각이 시작을 계속 늦추는 쪽이고'
+};
+var LACK_PUNCH={
+  0:'새로 시작하는 힘이 비어 있어서 계획만 세우다 판이 끝나는 게 진짜 약점임',
+  1:'표현이 비어 있어서 속은 뜨거운데 말이 안 나와서 손해 보는 게 약점임',
+  2:'버티는 힘이 비어 있어서 끝까지 못 가고 중간에 접는 게 약점임',
+  3:'끊는 힘이 비어 있어서 싫은데도 "괜찮아요"가 먼저 나오는 게 약점임',
+  4:'흐르는 힘이 비어 있어서 감정이 마르면 판단도 같이 마르는 게 약점임'
+};
+function punchLine(ctx){
+  var t=ANIMAL_PUNCH[ctx.R.dStem]+'. '+GOD_PUNCH[ctx.topGod]+'.';
+  if(ctx.pct[ctx.minEl]<=10) t+=' 그리고 '+LACK_PUNCH[ctx.minEl]+'.';
+  return t;
+}
+
 var HAP_P=[[0,1],[2,11],[3,10],[4,9],[5,8],[6,7]];
 var CHUNG_P=[[0,6],[1,7],[2,8],[3,9],[4,10],[5,11]];
 var HAE_P=[[0,7],[1,6],[2,5],[3,4],[8,11],[9,10]];
@@ -534,6 +567,7 @@ function buildWarn(ctx){
   });
 
   return {
+    hook:{tone:'pink', text:punchLine(ctx)},
     lead:['올해 네 우리에 **절대 들이면 안 되는 인간**, 세 부류만 뽑았음.',
           '이름은 안 씀 — 이미 아는 얼굴일 확률이 높아서 ㅋㅋ'],
     blocks:blocks
@@ -729,6 +763,7 @@ function buildLove(ctx){
   });
 
   return {
+    hook:{tone:'lime', text:punchLine(ctx)},
     lead:['**2027년 네 연애**, 대충 이렇게 흘러감.',
           '부제: 썸 타다 우리 탈출. 나가는 쪽이 너가 아닐 수도 있음 ㅋㅋ'],
     blocks:blocks
@@ -928,7 +963,8 @@ function buildHabsa(ctx, partner){
     ]
   });
 
-  return {lead:['판정 완료.','상대 개체 **'+b.name+'** — 같은 우리에 넣기 전에 아래 읽어봐.'], blocks:blocks};
+  return {hook:{tone:'sky', text:punchLine(ctx)},
+          lead:['판정 완료.','상대 개체 **'+b.name+'** — 같은 우리에 넣기 전에 아래 읽어봐.'], blocks:blocks};
 }
 
 /* 04. 야생 방생 타이밍 ------------------------------------------------ */
@@ -1119,6 +1155,7 @@ function buildEscape(ctx){
   });
 
   return {
+    hook:{tone:'pink', text:punchLine(ctx)},
     lead:['결론부터. **'+verdict+'**', vsub],
     blocks:blocks
   };
@@ -1343,6 +1380,7 @@ function buildMoney(ctx){
   });
 
   return {
+    hook:{tone:'lime', text:punchLine(ctx)},
     banner:{big:culprit, sub:'사료값 털이범 — '+why},
     lead:['수사 결과, 네 지갑 구멍 낸 범인은 **이 우리 안에** 있었음.',
           '체포는 안 함. 대신 다음 달부터 관리함.'],
@@ -1377,6 +1415,7 @@ window.SZOO = {
   animalFor:function(stem){ return ANIMALS[stem]; },
   animalsOfEl:animalsOfEl,
   buildJournal:buildJournal,
+  punchLine:punchLine,
   year2027:year2027
 };
 })();
