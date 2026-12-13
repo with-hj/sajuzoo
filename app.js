@@ -27,8 +27,27 @@ var STEM_EMO = ['🌳','🌿','☀️','🕯️','⛰️','🌾','⚔️','💎'
 var STEM_WORD= ['큰나무','넝쿨풀','햇살','촛불','큰산','밭','칼','보석','큰물','이슬'];
 var EL_EMO   = ['🌳','🔥','⛰️','⚔️','💧'];
 
+/* 대시(—) 금지: 앞 문장은 마침표로 끊고, 뒤 구절은 다음 줄 + 밑줄·기울기 강조 */
+function dashBrk(t){
+  var s=String(t==null?'':t);
+  if(s.indexOf(' — ')<0) return s;
+  var parts=s.split(' — '), out=parts[0];
+  for(var i=1;i<parts.length;i++){
+    out=out.replace(/\s+$/,'');
+    if(!/[.!?…,:]$/.test(out.replace(/<\/[a-zA-Z]+>$/,''))) out+='.';
+    var p=parts[i].replace(/^\s+/,'');
+    var m=p.match(/^[\s\S]*?[.!?…](?=\s|$)/);
+    var key=m?m[0]:p, tail=m?p.slice(key.length):'';
+    var kt=key.trim();
+    /* 짧은 핵심 문장만 밑줄·기울기 강조 (긴 설명문은 일반 줄로) */
+    if(kt.length<=30) out+='<br><em class="key">'+kt+'</em>'+tail;
+    else out+='<br>'+kt+tail;
+  }
+  return out;
+}
+
 /* 본문 꾸밈: **핑크 볼드** / ==형광 하이라이트== (전부 이스케이프 후 적용) */
-function rich(s){
+function fmt(s){
   var t=esc(s);
   t=t.replace(/\*\*([^*]+)\*\*/g,'<b class="em">$1</b>');
   t=t.replace(/==([^=]+)==/g,'<mark class="hlt">$1</mark>');
@@ -37,6 +56,9 @@ function rich(s){
   t=t.replace(/([“])([^“”<>]{1,14})([”])/g,function(m,a,p,b){ return '<span class="nw">'+a+p+b+'</span>'; });
   return t;
 }
+function rich(s){ return dashBrk(fmt(s)); }
+/* 제목·칩·표칸처럼 줄을 바꿔야 문자열이 어색한 곳은 가운데점으로 */
+function richDot(s){ return fmt(s).replace(/\s*[—–]\s*/g,' · ').replace(/^ · | · $/g,''); }
 
 /* ---------------- v5 가독성: 문장 단위 문단 쪼개기 ---------------- */
 var MAX_P=44;                 /* 390px에서 한 문단 2줄 상한(글자수) */
@@ -69,16 +91,12 @@ function cutLong(s){
   var out=[], guard=0;
   while(s.length>MAX_P && guard++<14){
     var seg=s.slice(0,MAX_P), cut=-1, m, k;
-    /* 1) 대시 뒤에서 끊고 대시는 지운다 */
-    m=seg.lastIndexOf(' — ');
-    if(m>12){ out.push(seg.slice(0,m).trim()); s=s.slice(m+3).trim(); continue; }
-    /* 2) 절 경계(가장 뒤쪽) */
+    /* 1) 절 경계(가장 뒤쪽) */
     var cands=[];
     ['고, ','는데, ','지만, ','니까, ','면서, ','면, ',', '].forEach(function(d){
       var i=seg.lastIndexOf(d); if(i>12) cands.push(i+d.length);
     });
     if(cands.length) cut=Math.max.apply(null,cands);
-    /* 3) '·'로 묶인 항목은 중간에서 자르지 않는다 */
     if(cut<0){
       k=seg.lastIndexOf(' · ');
       if(k>14){ out.push(s.slice(0,k).trim()+' ·'); s=s.slice(k+3).trim(); continue; }
@@ -109,11 +127,25 @@ function cutLong(s){
         break;
       }
     }
+    /* 괄호 안은 절대 쪼개지 않는다: 자를 자리가 괄호 안이면 괄호 앞이나 뒤로 민다 */
+    var pc=parenSpan(s, cut);
+    if(pc) cut = (pc[1]-pc[0]<=26) ? pc[1] : pc[0];
+    if(cut>=s.length) break;
     out.push(s.slice(0,cut).trim());
     s=s.slice(cut).trim();
   }
   if(s) out.push(s);
   return out;
+}
+/* cut 지점이 괄호 안이면 그 괄호의 [시작,끝] 위치를 돌려준다 */
+function parenSpan(s,cut){
+  var open=-1, depth=0;
+  for(var i=0;i<s.length;i++){
+    var ch=s[i];
+    if(ch==='('||ch==='（'){ if(depth===0) open=i; depth++; }
+    else if(ch===')'||ch==='）'){ depth--; if(depth<=0 && open>=0 && cut>open && cut<i+1) return [open,i+1]; depth=0; }
+  }
+  return null;
 }
 function tieWords(s){
   /* 마지막 한 단어만 다음 줄로 떨어지는 고아 줄 방지: 끝 두 어절을 묶는다 */
@@ -365,7 +397,7 @@ function renderResult(ctx, fromHistory){
       '<p class="sec-sub">한 끼 값으로 네 사주 한 층 더 뜯어봄</p>'+
     '</div>'+
     Z.MENUS.map(function(m,i){ return menuCardHTML(m,i); }).join('')+
-    (state.preview?'<p class="pv-note">지금은 미리보기 모드 — 모든 메뉴가 전체 공개 상태임.</p>':'')+
+    (state.preview?'<p class="pv-note">지금은 미리보기 모드 · 모든 메뉴가 전체 공개 상태임.</p>':'')+
   '</section>'+
 
   '<section class="bom">'+
@@ -410,6 +442,12 @@ function renderResult(ctx, fromHistory){
   }
 }
 
+/* 입소 신청서 · 합사 상대 폼이 같이 쓰는 태어난 시간 옵션 */
+function hourOptions(first){
+  var h='<option value="">'+first+'</option>';
+  for(var i=0;i<12;i++) h+='<option value="'+i+'">'+HOUR_LABEL[i].replace(' (',' ')+'</option>';
+  return h;
+}
 var TONES=[{c:'#FF2E93',b:'#FFE8F3'},{c:'#1B62D6',b:'#E6F4FF'},{c:'#5E7A00',b:'#F1FFD9'},
             {c:'#0F172A',b:'#EEF1F8'},{c:'#0C8F41',b:'#E8FBF0'}];
 function menuCardHTML(m,i){
@@ -431,16 +469,12 @@ function pickTheme(id, btn){
   $$('.theme').forEach(function(x){ x.classList.toggle('on', x===btn); });
   var label = btn ? btn.querySelector('.th-t').textContent.trim() : '';
   state.pending = {id:id, label:label};
-  var pk=$('#picked');
-  if(id!=='free' && label){ pk.hidden=false; $('#pickedT').textContent=label; }
-  else { pk.hidden=true; }
   $('#formcard').scrollIntoView({behavior:'smooth',block:'start'});
   setTimeout(function(){ try{ $('#f-name').focus({preventScroll:true}); }catch(e){ $('#f-name').focus(); } }, 420);
 }
 function resetThemes(){
   state.pending=null;
   $$('.theme').forEach(function(x){ x.classList.remove('on'); });
-  var pk=$('#picked'); if(pk) pk.hidden=true;
 }
 
 /* ---------------- 유료 메뉴 시트 ---------------- */
@@ -471,7 +505,7 @@ function openMenu(m,ctx,partner){
   if(r.needsPartner){
     body = hook + banner + leadHTML(r.lead) +
       '<div class="pform" id="pform">'+
-        '<p class="pform-t">상대 생년월일만 넣으면 됨. 이름은 닉네임도 OK.</p>'+
+        '<p class="pform-t">상대 생년월일만 넣으면 됨. 이름은 닉네임도 OK. 시간은 몰라도 됨.</p>'+
         '<div class="pform-row"><input id="p-name" type="text" maxlength="12" placeholder="상대 이름(닉네임)"></div>'+
         '<div class="pform-row three">'+
           '<input id="p-year" type="number" inputmode="numeric" placeholder="년" min="1900" max="2100">'+
@@ -482,6 +516,9 @@ function openMenu(m,ctx,partner){
           '<select id="p-cal"><option value="solar">양력</option><option value="lunar">음력</option></select>'+
           '<select id="p-gender"><option value="f">여성</option><option value="m">남성</option></select>'+
         '</div>'+
+        '<div class="pform-row">'+
+          '<select id="p-hour" aria-label="상대가 태어난 시간">'+hourOptions('시간 모름 (그냥 넘어가기)')+'</select>'+
+        '</div>'+
         '<p class="pform-err" id="p-err"></p>'+
         '<button class="btn-main sm" id="p-go">합사 판정하기</button>'+
       '</div>';
@@ -490,13 +527,14 @@ function openMenu(m,ctx,partner){
       var pn=$('#p-name').value.trim()||'상대';
       var py=+$('#p-year').value, pm=+$('#p-month').value, pd=+$('#p-day').value;
       var pc=$('#p-cal').value, pg=$('#p-gender').value;
+      var pt=$('#p-hour').value, pHas=pt!=='';
       var err=$('#p-err');
       if(!py||!pm||!pd){ err.textContent='년·월·일 다 넣어줘.'; return; }
       var sy=py,sm=pm,sd=pd;
       if(pc==='lunar'){ try{ var so=S.lunarToSolar(py,pm,pd,false); sy=so.y;sm=so.m;sd=so.d; }catch(e){ err.textContent='음력 변환 실패. 양력으로 다시.'; return; } }
       try{
-        var R2=S.computeSaju({y:sy,m:sm,d:sd,hasTime:false,hourIndex:0,gender:pg,tsoff:0});
-        var pinp={name:pn,y:sy,m:sm,d:sd,hasTime:false,hourIndex:0,gender:pg,tsoff:0,cal:pc,leap:false,solarY:py,solarM:pm,solarD:pd};
+        var R2=S.computeSaju({y:sy,m:sm,d:sd,hasTime:pHas,hourIndex:pHas?+pt:0,gender:pg,tsoff:pHas?-30:0});
+        var pinp={name:pn,y:sy,m:sm,d:sd,hasTime:pHas,hourIndex:pHas?+pt:0,gender:pg,tsoff:pHas?-30:0,cal:pc,leap:false,solarY:py,solarM:pm,solarD:pd};
         var pctx=buildCtx(pinp,R2);
         openMenu(m,ctx,pctx);
       }catch(e2){ err.textContent='계산이 안 됨. 날짜 다시 확인해줘.'; }
@@ -508,7 +546,7 @@ function openMenu(m,ctx,partner){
   var content = blocksHTML(r.blocks);
   if(open){
     body = hook + banner + lead + '<div class="full" data-full="1">'+content+'</div>'+
-      (state.preview?'<p class="pv-note">미리보기 모드 — 실제 결제 화면에선 이 부분이 잠김.</p>':'');
+      (state.preview?'<p class="pv-note">미리보기 모드 · 실제 결제 화면에선 이 부분이 잠김.</p>':'');
   } else {
     body = hook + banner + lead +
       '<div class="lockshell">'+
@@ -527,7 +565,7 @@ function openMenu(m,ctx,partner){
       var sh=$('#sheet');
       var ls=sh.querySelector('.lockshell'); if(ls) ls.remove();
       var f=document.createElement('div');
-      f.className='full'; f.innerHTML=content+'<p class="pv-note">테스트 미리보기 — 결제 전 전체 공개 상태</p>';
+      f.className='full'; f.innerHTML=content+'<p class="pv-note">테스트 미리보기 · 결제 전 전체 공개 상태</p>';
       var sb=sh.querySelector('.sheet-body'); if(sb) sb.appendChild(f);
       var sp=sh.querySelector('.sheet-price'); if(sp) sp.textContent=price+' · 미리보기 공개';
       var n=document.createElement('div'); n.className='sf-note'; n.textContent='전체 공개 상태';
@@ -539,13 +577,28 @@ function openMenu(m,ctx,partner){
 
 function hookHTML(h){
   if(!h || !h.text) return '';
-  var arr=sentences(h.text).map(tieWords);
+  /* 쉼표·문장 단위로 줄을 고정해서 어정쩡한 단어 앞에서 잘리지 않게 한다 */
+  var arr=[];
+  sentences(h.text).forEach(function(sn){
+    commaSegs(sn).forEach(function(seg){ arr.push(seg); });
+  });
   var body=arr.map(function(sn,i){
     return '<span class="hook-l">'+(i===0?'“':'')+rich(sn)+(i===arr.length-1?'”':'')+'</span>';
   }).join('');
   return '<div class="hook hook-'+(h.tone||'pink')+'">'+
     '<span class="hook-lb">⚡ 사주 뜯어보니 너는…</span>'+
     '<div class="hook-t">'+body+'</div></div>';
+}
+/* 문장을 쉼표 뒤에서 한 줄씩 끊는다 (따옴표 안 쉼표는 그대로) */
+function commaSegs(s){
+  var t=String(s||'').trim(), out=[], buf='', inQ=false;
+  for(var i=0;i<t.length;i++){
+    var ch=t[i]; buf+=ch;
+    if(ch==='"'||ch==='“'||ch==='”'){ inQ=!inQ; continue; }
+    if(ch===','&&!inQ){ out.push(buf.trim()); buf=''; }
+  }
+  if(buf.trim()) out.push(buf.trim());
+  return out.filter(function(x){ return !!x; });
 }
 function leadHTML(lines){
   if(!lines||!lines.length) return '';
@@ -560,8 +613,8 @@ function leadHTML(lines){
 }
 function cardsHTML(items){
   return '<div class="blk-cards">'+items.map(function(c){
-    return '<div class="blk-card"><span class="bc-lb">'+rich(c.lb)+'</span>'+
-      '<b class="bc-v">'+rich(c.v)+'</b><span class="bc-s">'+rich(c.s||'')+'</span></div>';
+    return '<div class="blk-card"><span class="bc-lb">'+richDot(c.lb)+'</span>'+
+      '<b class="bc-v">'+richDot(c.v)+'</b><span class="bc-s">'+richDot(c.s||'')+'</span></div>';
   }).join('')+'</div>';
 }
 function tableHTML(t){
@@ -572,17 +625,17 @@ function tableHTML(t){
     })};
   }
   var h='<div class="blk-tablewrap"><table class="blk-table cols-'+((t.head||[]).length)+'"><thead><tr>';
-  (t.head||[]).forEach(function(x){ h+='<th>'+rich(x)+'</th>'; });
+  (t.head||[]).forEach(function(x){ h+='<th>'+richDot(x)+'</th>'; });
   h+='</tr></thead><tbody>';
   (t.rows||[]).forEach(function(r){
-    h+='<tr>'+r.map(function(c,i){ return '<td'+(i===0?' class="rowh"':'')+'>'+rich(c)+'</td>'; }).join('')+'</tr>';
+    h+='<tr>'+r.map(function(c,i){ return '<td'+(i===0?' class="rowh"':'')+'>'+richDot(c)+'</td>'; }).join('')+'</tr>';
   });
   return h+'</tbody></table></div>';
 }
 function stepsHTML(items){
   return '<ol class="blk-steps">'+items.map(function(s){
-    return '<li><span class="st-when">'+rich(s.when)+'</span>'+
-      '<b class="st-t">'+rich(s.t)+'</b><div class="st-d">'+
+    return '<li><span class="st-when">'+richDot(s.when)+'</span>'+
+      '<b class="st-t">'+richDot(s.t)+'</b><div class="st-d">'+
         paras(s.d||'').map(function(sn){return '<p>'+rich(sn)+'</p>';}).join('')+
       '</div></li>';
   }).join('')+'</ol>';
@@ -590,7 +643,7 @@ function stepsHTML(items){
 function liHTML(x){
   var text=String(x||''), m=text.match(SUBHEAD_RE), lb='', body=text;
   if(m && isLabel(m[1])){ lb=m[1].trim(); body=m[2].trim(); }
-  var inner=(lb?'<b class="li-lb">'+rich(lb)+'</b>':'')+
+  var inner=(lb?'<b class="li-lb">'+richDot(lb)+'</b>':'')+
     paras(body).map(function(sn){ return '<span class="li-s">'+rich(sn)+'</span>'; }).join('');
   return inner;
 }
@@ -599,7 +652,7 @@ function listHTML(items){
 }
 function warnHTML(w){
   if(!w) return '';
-  return '<div class="blk-warn"><b class="bw-t">'+rich(w.t||'주의')+'</b>'+
+  return '<div class="blk-warn"><b class="bw-t">'+richDot(w.t||'주의')+'</b>'+
     '<ul>'+(w.ps||[]).map(function(x){ return '<li>'+liHTML(x)+'</li>'; }).join('')+'</ul></div>';
 }
 /* 첫 문단은 리드로 키우고, 마지막 한 문장은 형광펜으로 긋는다 */
@@ -631,7 +684,7 @@ function summaryHTML(blocks){
   var chips='';
   titles.forEach(function(t,i){
     chips+='<span class="sum-step">'+(i?'<span class="sum-arrow">→</span>':'')+
-           '<span class="sum-chip">'+rich(chipText(t))+'</span></span>';
+           '<span class="sum-chip">'+richDot(chipText(t))+'</span></span>';
   });
   var last=blocks[blocks.length-1]||{};
   var line=last.quote||'';
@@ -671,10 +724,10 @@ function blockParasHTML(ps){
 function blocksHTML(blocks){
   return blocks.map(function(b){
     var h='<div class="blk">';
-    if(b.kicker) h+='<span class="blk-kick">'+rich(b.kicker)+'</span>';
-    if(b.h) h+='<h4>'+rich(b.h)+'</h4>';
+    if(b.kicker) h+='<span class="blk-kick">'+richDot(b.kicker)+'</span>';
+    if(b.h) h+='<h4>'+richDot(b.h)+'</h4>';
     if(b.img) h+='<figure class="blk-figure"><img src="'+esc(b.img)+'" alt="'+esc(b.imgAlt||'')+'" loading="eager" decoding="async" fetchpriority="high">'+
-      (b.imgCap?'<figcaption>'+rich(b.imgCap)+'</figcaption>':'')+'</figure>';
+      (b.imgCap?'<figcaption>'+richDot(b.imgCap)+'</figcaption>':'')+'</figure>';
     if(b.quote) h+='<blockquote class="blk-quote">'+rich(b.quote)+'</blockquote>';
     if(b.cards) h+=cardsHTML(b.cards);
     if(b.table) h+=tableHTML(b.table);
@@ -833,7 +886,7 @@ function deliverCard(blob, fname, ctx){
     try{ canShareFiles=navigator.canShare({files:[file]}); }catch(e){ canShareFiles=false; }
   }
   if(canShareFiles){
-    navigator.share({ files:[file], title:'사주동물원 — '+ctx.animal.name, text:ctx.name+'의 개체 분류표' })
+    navigator.share({ files:[file], title:'사주동물원 · '+ctx.animal.name, text:ctx.name+'의 개체 분류표' })
       .then(function(){ toast('공유 시트에서 저장/전송을 골라줘'); })
       .catch(function(err){
         if(err && err.name==='AbortError') return;   /* 사용자가 직접 닫은 경우 */
@@ -971,15 +1024,15 @@ function openShareSheet(ctx){
   /* 2) 카카오톡 */
   d.querySelector('#smKakao').addEventListener('click',function(){
     if(isMobileShare() && navigator.share){
-      navigator.share({title:'사주동물원 — '+a.name, text:'내 사주 본캐 '+a.name+' 나옴ㅋㅋ 너도 해봐!', url:url})
+      navigator.share({title:'사주동물원 · '+a.name, text:'내 사주 본캐 '+a.name+' 나옴ㅋㅋ 너도 해봐!', url:url})
         .then(close)
         .catch(function(err){
           if(err && err.name==='AbortError') return;
-          copyText(kakaoText).then(function(){ toast('멘트+링크 복사됨 — 카톡에 붙여넣어줘'); })
+          copyText(kakaoText).then(function(){ toast('멘트+링크 복사됨. 카톡에 붙여넣어줘'); })
             .catch(function(){ window.prompt('카톡에 붙여넣기', kakaoText); });
         });
     } else {
-      copyText(kakaoText).then(function(){ toast('멘트+링크 복사됨 — 카톡에 붙여넣어줘'); })
+      copyText(kakaoText).then(function(){ toast('멘트+링크 복사됨. 카톡에 붙여넣어줘'); })
         .catch(function(){ window.prompt('카톡에 붙여넣기', kakaoText); });
     }
   });
@@ -998,7 +1051,7 @@ function openShareSheet(ctx){
     try{ w=window.open(intent,'_blank'); if(w) w.opener=null; }catch(e){ w=null; }
     close();
     if(!w){
-      copyText(threadText).then(function(){ toast('스레드 글 복사됨 — 앱에 붙여넣어줘'); })
+      copyText(threadText).then(function(){ toast('스레드 글 복사됨. 앱에 붙여넣어줘'); })
         .catch(function(){ window.prompt('스레드 글', threadText); });
     }
   });
@@ -1141,11 +1194,6 @@ function init(){
     if(nm && nm.value.trim() && fy.value && fm.value && fd.value){ setTimeout(function(){ run(); },760); }
   });
   nudgeVideos();
-  $('#pickedX').addEventListener('click',function(){
-    resetThemes();
-    var f=$('#formcard');
-    if(f) f.scrollIntoView({behavior:'smooth',block:'start'});
-  });
 
   applyURL();
 }
