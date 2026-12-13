@@ -770,3 +770,7 @@ p,li,td,th,.li-s,.li-lb,.hook-l,.sl,.st-d,.st-t,.card-note,.pz-note,.body-p,.sum
 /* 사육사 한마디 카드: 네이비 배경 유지(흰 글씨 가독) */
 .card.keeper{background:var(--navy) !important;border-color:var(--navy) !important;box-shadow:0 8px 22px rgba(15,23,42,.16) !important}
 .pair{align-items:start}
+/* 유료 메뉴 카드도 같은 톤으로 경량화 */
+.menu-card{border:1px solid #E2E8F0 !important;box-shadow:0 2px 8px rgba(15,23,42,.05) !important;border-radius:16px}
+.menu-card:active{transform:scale(.99);box-shadow:0 2px 8px rgba(15,23,42,.05) !important}
+.menu-card.picked{border-color:var(--pink) !important;box-shadow:0 0 0 3px var(--pink-50) !important}
