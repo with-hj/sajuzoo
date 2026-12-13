@@ -461,7 +461,7 @@ function warnHTML(w){
 /* 첫 문단은 리드로 키우고, 마지막 한 문장은 형광펜으로 긋는다 */
 function clinch(s){
   if(!s || /[*=]/.test(s)) return s;
-  var m=s.match(/^([\s\S]{6,}?[.!?])\s+([^.!?]{8,70})$/);
+  var m=s.match(/^([\s\S]*[.!?])\s+([^.!?]{8,68})[.!?]?$/);
   if(!m) return s;
   return m[1]+' =='+m[2]+'==';
 }
