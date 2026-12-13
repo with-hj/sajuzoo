@@ -30,18 +30,24 @@ var EL_EMO   = ['🌳','🔥','⛰️','⚔️','💧'];
 /* 대시(—) 금지: 앞 문장은 마침표로 끊고, 뒤 구절은 다음 줄 + 밑줄·기울기 강조 */
 function dashBrk(t){
   var s=String(t==null?'':t);
-  if(s.indexOf(' — ')<0) return s;
-  var parts=s.split(' — '), out=parts[0];
+  if(!/[—–]/.test(s)) return s;
+  var parts=s.split(/\s*[—–]\s*/), out=parts[0].replace(/\s+$/,'');
+  var started=!!out.replace(/<[^>]+>/g,'').trim();
   for(var i=1;i<parts.length;i++){
-    out=out.replace(/\s+$/,'');
-    if(!/[.!?…,:]$/.test(out.replace(/<\/[a-zA-Z]+>$/,''))) out+='.';
     var p=parts[i].replace(/^\s+/,'');
+    if(!p) continue;
+    if(started){
+      out=out.replace(/\s+$/,'');
+      if(!/[.!?…,:]$/.test(out.replace(/<\/[a-zA-Z]+>$/,''))) out+='.';
+      out+='<br>';
+    }
     var m=p.match(/^[\s\S]*?[.!?…](?=\s|$)/);
     var key=m?m[0]:p, tail=m?p.slice(key.length):'';
     var kt=key.trim();
-    /* 짧은 핵심 문장만 밑줄·기울기 강조 (긴 설명문은 일반 줄로) */
-    if(kt.length<=30) out+='<br><em class="key">'+kt+'</em>'+tail;
-    else out+='<br>'+kt+tail;
+    /* 완결된 짧은 문장만 밑줄·기울기 강조 (잘린 조각·긴 설명문은 일반 줄로) */
+    if(/[.!?…]$/.test(kt) && kt.length<=30) out+='<em class="key">'+kt+'</em>'+tail;
+    else out+=kt+tail;
+    started=true;
   }
   return out;
 }
@@ -51,6 +57,8 @@ function fmt(s){
   var t=esc(s);
   t=t.replace(/\*\*([^*]+)\*\*/g,'<b class="em">$1</b>');
   t=t.replace(/==([^=]+)==/g,'<mark class="hlt">$1</mark>');
+  /* 문단이 쪼개지며 짝이 깨진 표식은 글자로 남기지 않는다 */
+  t=t.replace(/\*\*/g,'').replace(/==/g,'');
   /* 짧은 따옴표 구절은 줄바꿈으로 쪼개지지 않게 묶는다 */
   t=t.replace(/(&quot;)([^&<>]{1,14})(&quot;)/g,function(m,a,p,b){ return '<span class="nw">'+a+p+b+'</span>'; });
   t=t.replace(/([“])([^“”<>]{1,14})([”])/g,function(m,a,p,b){ return '<span class="nw">'+a+p+b+'</span>'; });
@@ -130,6 +138,12 @@ function cutLong(s){
     /* 괄호 안은 절대 쪼개지 않는다: 자를 자리가 괄호 안이면 괄호 앞이나 뒤로 민다 */
     var pc=parenSpan(s, cut);
     if(pc) cut = (pc[1]-pc[0]<=26) ? pc[1] : pc[0];
+    /* 문장 중간에서 잘려 꼬리에 짧은 조각만 붙으면 앞 문장 끝에서 끊는다 */
+    var head2=s.slice(0,cut), stop=head2.lastIndexOf('. ');
+    if(stop>12 && !/[.!?…]$/.test(head2.trim())){
+      var frag=head2.slice(stop+2).trim();
+      if(frag.length<14) cut=stop+1;
+    }
     if(cut>=s.length) break;
     out.push(s.slice(0,cut).trim());
     s=s.slice(cut).trim();
@@ -156,7 +170,15 @@ function tieWords(s){
 }
 function paras(text){
   var out=[];
-  sentences(text).forEach(function(sn){ out=out.concat(cutLong(sn)); });
+  /* 대시는 문단을 나누는 경계로 먼저 처리한다(잘린 조각이 강조되는 것 방지).
+     뒤 문장은 대시를 달아 두어 rich()가 줄내림·밑줄 강조를 붙이게 한다. */
+  var segs=String(text==null?'':text).split(/\s*[—–]\s*/);
+  segs.forEach(function(seg, si){
+    var t=seg.trim();
+    if(!t) return;
+    if(si<segs.length-1 && !/[.!?…,:]$/.test(t)) t+='.';
+    sentences(si>0?'— '+t:t).forEach(function(sn){ out=out.concat(cutLong(sn)); });
+  });
   return out.map(tieWords);
 }
 function paraHTML(lines){
@@ -658,6 +680,8 @@ function warnHTML(w){
 /* 첫 문단은 리드로 키우고, 마지막 한 문장은 형광펜으로 긋는다 */
 function clinch(s){
   if(!s || /[*=]/.test(s)) return s;
+  /* 대시가 있으면 dashBrk가 뒤 문장을 이미 강조하므로 여기서 또 감싸지 않는다 */
+  if(/[—–]/.test(s)) return s;
   var m=s.match(/^([\s\S]*?)([.!?])$/);
   if(!m) return s;
   var words=m[1].split(' ');
