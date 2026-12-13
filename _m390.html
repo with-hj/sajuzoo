@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>390 검수용</title>
+<style>
+  html,body{margin:0;background:#dcdce3;display:flex;justify-content:center;align-items:flex-start}
+  iframe{width:390px;height:844px;border:0;background:#fff;display:block}
+</style>
+</head>
+<body>
+<iframe id="f" src="index.html?preview=1&v=49"></iframe>
+<script>
+var f=document.getElementById('f');
+f.addEventListener('load',function(){
+  var p=new URLSearchParams(location.search);
+  var w=f.contentWindow, d=w.document;
+  var doWhat=p.get('do')||'';
+  var y=+(p.get('y')||0);
+  if(!doWhat){ w.scrollTo(0,y); return; }
+  d.querySelector('#f-name').value=p.get('name')||'효진';
+  d.querySelector('#f-year').value='1990';
+  d.querySelector('#f-month').value='1';
+  d.querySelector('#f-day').value='10';
+  setTimeout(function(){
+    d.querySelector('#btnGo').click();
+    setTimeout(function(){
+      var mb=d.querySelector('#menu-'+doWhat);
+      if(mb) mb.click();
+      setTimeout(function(){
+        var sb=d.querySelector('.sheet-body'); if(sb) sb.scrollTop=+(p.get('sy')||0);
+        w.scrollTo(0,+(p.get('ry')||0));
+      },700);
+    },1900);
+  },350);
+});
+</script>
+</body>
+</html>
