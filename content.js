@@ -505,7 +505,7 @@ function buildWarn(ctx){
   types.forEach(function(t,i){
     blocks.push({
       h:(i+1)+'순위 · '+t.v.t,
-      kicker:'네 '+t.key+' '+t.n+'개가 부르는 유형',
+      kicker:'네 '+godKo(t.key)+' '+t.n+'개가 부르는 유형',
       ps:[
         '초기 시그널 — '+t.v.sig,
         '말투는 이럼: '+t.v.say,
@@ -664,7 +664,7 @@ function buildLove(ctx){
       {lb:'총점', v:score+'점', s:'100점 만점'},
       {lb:'이성 끌림', v:dohwaN+'개', s:'타고난 자리 기준'},
       {lb:'이성 자리', v:g[loveGod]+'개', s:godKo(female?'관성':'재성')},
-      {lb:'표현력', v:g['식상']+'개', s:'식상'},
+      {lb:'표현력', v:g['식상']+'개', s:'말빨·끼'},
       {lb:'2027년 운', v:godKo(y.god), s:'한 해 기운'},
       {lb:'최강 기운', v:EL_KO[ctx.maxEl], s:ctx.pct[ctx.maxEl]+'%'}
     ],
