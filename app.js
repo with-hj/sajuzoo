@@ -436,7 +436,13 @@ function cardsHTML(items){
   }).join('')+'</div>';
 }
 function tableHTML(t){
-  var h='<div class="blk-tablewrap"><table class="blk-table"><thead><tr>';
+  /* 월별 표: '그 달'(간지) + '기운'(성향)을 한 칸으로 합쳐 4칸으로 (모바일 가독성) */
+  if(t.head && t.head.length===5 && t.head[1]==='그 달'){
+    t={head:['월','그 달 기운','판정','한 줄'], rows:(t.rows||[]).map(function(r){
+      return [r[0], r[1]+' · '+r[2], r[3], r[4]];
+    })};
+  }
+  var h='<div class="blk-tablewrap"><table class="blk-table cols-'+((t.head||[]).length)+'"><thead><tr>';
   (t.head||[]).forEach(function(x){ h+='<th>'+rich(x)+'</th>'; });
   h+='</tr></thead><tbody>';
   (t.rows||[]).forEach(function(r){
@@ -468,13 +474,13 @@ function clinch(s){
 /* 블록 제목을 짧은 칩으로 줄인다 */
 function chipText(t){
   t=String(t||'').replace(/\s*[\u2014-]\s*/g,' · ');
-  if(t.length>13) t=t.slice(0,12)+'…';
+  if(t.length>16) t=t.slice(0,15)+'…';
   return t;
 }
 function summaryHTML(blocks){
   var titles=[];
   blocks.forEach(function(b){ if(b.h) titles.push(b.h); });
-  titles=titles.slice(0,4);
+  titles=titles.slice(0,3);
   var chips='';
   titles.forEach(function(t,i){
     if(i) chips+='<span class="sum-arrow">→</span>';

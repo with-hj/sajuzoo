@@ -567,3 +567,15 @@ footer{margin-top:18px;border-top:1px solid var(--gray-100);background:var(--gra
 .sum-arrow{font-size:12px;font-weight:900;color:var(--gray-400)}
 .sum-line{margin:2px 0 0;font-size:16px;line-height:1.72;font-weight:800;color:var(--ink);letter-spacing:-.022em}
 .sum-line .em{color:#E8177C}
+
+/* 월별 표(4칸) 폭 배분 */
+.blk-table.cols-4{table-layout:fixed}
+.blk-table.cols-4 th:nth-child(1),.blk-table.cols-4 td:nth-child(1){width:42px}
+.blk-table.cols-4 th:nth-child(2),.blk-table.cols-4 td:nth-child(2){width:104px}
+.blk-table.cols-4 th:nth-child(3),.blk-table.cols-4 td:nth-child(3){width:76px}
+.blk-table.cols-4 td{word-break:keep-all;line-height:1.55}
+.blk-table.cols-3{table-layout:fixed}
+.blk-table.cols-3 th:nth-child(1),.blk-table.cols-3 td:nth-child(1){width:88px}
+.blk-warn ul{padding-left:0;list-style:none}
+.blk-warn li{position:relative;padding-left:16px}
+.blk-warn li::before{content:"";position:absolute;left:1px;top:10px;width:8px;height:8px;border-radius:2px;background:var(--pink);border:1.5px solid var(--brut)}
