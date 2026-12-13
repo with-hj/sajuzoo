@@ -208,11 +208,12 @@ function pillarHTML(ctx){
     var st=c.idx%10, br=c.idx%12;
     var es=ELS[S.STEM_EL[st]];
     var god=isDay?'나':Z.godKo(S.tenGod(R.dStem,st));
-    h+='<div class="pz'+(isDay?' me':'')+'" style="background:'+es.t+';border-color:'+(isDay?'#111111':es.bd)+'">'+
+    h+='<div class="pz'+(isDay?' me':'')+'" style="background:'+es.t+';border-color:'+es.bd+'">'+
         '<span class="pz-lb">'+c.lb+'</span>'+
         '<span class="pz-god">'+god+'</span>'+
         '<span class="pz-han" style="color:'+es.c+'">'+S.STEM_KO[st]+S.BR_KO[br]+'</span>'+
-        '<span class="pz-ko">'+STEM_EMO[st]+' '+STEM_WORD[st]+' · '+S.BR_ANIMAL[br]+'</span>'+
+        '<span class="pz-ko"><span class="pz-el">'+STEM_EMO[st]+' '+STEM_WORD[st]+'</span>'+
+        '<span class="pz-an">'+S.BR_ANIMAL[br]+'</span></span>'+
       '</div>';
   });
   return h;
