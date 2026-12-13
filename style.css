@@ -67,7 +67,7 @@ button.brand:focus-visible{outline:2px solid var(--pink);outline-offset:4px;bord
   transition:transform .12s ease;
 }
 .idcard img{display:block;width:100%;height:auto;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
-.idc-animal{
+.idcard img.idc-animal{
   position:absolute;left:21.57%;top:21.61%;width:51.87%;height:auto;
   transform-origin:50% 96%;
   animation:vwave 3.6s ease-in-out infinite;
