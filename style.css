@@ -673,7 +673,7 @@ footer{margin-top:18px;border-top:1px solid var(--gray-100);background:var(--gra
 .blk-cards + .sub-head,.blk-tablewrap + .sub-head,.blk-quote + .sub-head,.blk-warn + .sub-head,.blk-steps + .sub-head{margin-top:22px}
 
 /* ---- 무게감 덜어낸 테두리 ---- */
-.blk-cards,.blk-card,.blk-tablewrap,.blk-warn,.blk-quote,.blk-steps,.sum-card,.culprit,.menu-card{
+.blk-cards,.blk-card,.blk-tablewrap,.blk-warn,.blk-quote,.blk-steps,.sum-card,.culprit{
   border:1px solid #E4E9EF !important;
   box-shadow:0 2px 8px rgba(15,23,42,.045) !important;
 }
@@ -686,8 +686,6 @@ footer{margin-top:18px;border-top:1px solid var(--gray-100);background:var(--gra
 .culprit{background:var(--navy);border-color:var(--navy) !important;box-shadow:0 8px 22px rgba(15,23,42,.16) !important}
 .sum-card{border-radius:16px}
 .sum-tag{border:1px solid #DDE3EA;box-shadow:none}
-.menu-card{border-radius:16px}
-.menu-card:active{transform:none;box-shadow:0 2px 8px rgba(15,23,42,.045) !important}
 
 /* ---- 표: 오와열 + 세로 가운데 + 단어 잘림 방지 ---- */
 .blk-table{word-break:keep-all;overflow-wrap:break-word}
