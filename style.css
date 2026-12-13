@@ -763,3 +763,5 @@ p,li,td,th,.li-s,.li-lb,.hook-l,.sl,.st-d,.st-t,.card-note,.pz-note,.body-p,.sum
 .blk p,.blk .lead-p,.lead p,.blk-table td,.blk-table th,.tk-t,.tk-s,.pair-i p,.keeper p,.culprit,
 .bc-lb,.bc-v,.bc-s,.blk-card,.sum-chip,.badge{text-wrap:pretty}
 .blk-table td,.blk-table th,.pz-el,.pz-an,.tk-t,.tk-s,.badge,.sum-chip{word-break:keep-all}
+/* ---- v8: 짧은 따옴표 구절 통째로 유지 ---- */
+.nw{white-space:nowrap}
