@@ -33,7 +33,7 @@ function rich(s){
   t=t.replace(/\*\*([^*]+)\*\*/g,'<b class="em">$1</b>');
   t=t.replace(/==([^=]+)==/g,'<mark class="hlt">$1</mark>');
   /* 짧은 따옴표 구절은 줄바꿈으로 쪼개지지 않게 묶는다 */
-  t=t.replace(/"([^"<>]{1,14})"/g,function(m,p){ return '<span class="nw">"'+p+'"</span>'; });
+  t=t.replace(/([“"])([^“”"<>]{1,14})([”"])/g,function(m,a,p,b){ return '<span class="nw">'+a+p+b+'</span>'; });
   return t;
 }
 
