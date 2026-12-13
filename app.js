@@ -514,7 +514,7 @@ function run(){
     $('#loading').hidden=true;
     $('#gate').classList.remove('dim');
     var r=$('#result'); r.scrollIntoView({behavior:'smooth',block:'start'});
-    history.replaceState(null,'',location.pathname+'?d='+encodeURIComponent(inp.name)+'&by='+inp.solarY+'&bm='+inp.solarM+'&bd='+inp.solarD+'&cal='+inp.cal+'&hh='+(inp.hasTime?inp.hourIndex:''));
+    history.replaceState(null,'',location.pathname+'?n='+encodeURIComponent(inp.name)+'&by='+inp.solarY+'&bm='+inp.solarM+'&bd='+inp.solarD+'&cal='+inp.cal+'&leap='+(inp.leap?1:0)+'&hh='+(inp.hasTime?inp.hourIndex:'')+'&gd='+inp.gender);
   },1000);
   function resetBtn(){ btn.disabled=false; btn.textContent='동물원 입소하기 →'; }
 }
@@ -523,7 +523,7 @@ function applyURL(){
   var q=new URLSearchParams(location.search);
   if(!q.get('by')) return false;
   var set=function(id,v){ var e=document.getElementById(id); if(e) e.value=v; };
-  if(q.get('n')) set('f-name', q.get('n'));
+  if(q.get('n')||q.get('d')) set('f-name', q.get('n')||q.get('d'));
   set('f-year',q.get('by')); set('f-month',q.get('bm')); set('f-day',q.get('bd'));
   if(q.get('cal')==='lunar') setCal('lunar');
   if(q.get('hh')!=='') set('f-hour', q.get('hh'));
