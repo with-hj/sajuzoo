@@ -414,6 +414,21 @@ footer{margin-top:18px;border-top:1px solid var(--gray-100);background:var(--gra
 .cm-dl{flex:1;display:flex;align-items:center;justify-content:center;height:46px;border-radius:13px;background:var(--pink);color:#fff;font-size:13.5px;font-weight:900;text-decoration:none;box-shadow:0 8px 18px rgba(255,46,147,.24)}
 .cm-close{flex:0 0 92px;height:46px;border:1.5px solid var(--gray-200);border-radius:13px;background:#fff;font-size:13px;font-weight:800;color:var(--gray-600)}
 
+/* 공유하기 시트 */
+.share-modal{position:fixed;inset:0;z-index:72;display:flex;align-items:flex-end;justify-content:center}
+.sm-back{position:absolute;inset:0;background:rgba(15,23,42,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.sm-box{position:relative;width:100%;max-width:480px;background:#fff;border-radius:26px 26px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(15,23,42,.24)}
+.sm-head{display:flex;align-items:center;justify-content:space-between;padding:0 0 2px 2px}
+.sm-head b{font-size:16.5px;font-weight:900;letter-spacing:-.03em}
+.sm-sub{font-size:12.5px;font-weight:700;color:var(--gray-400);margin:2px 0 12px 2px}
+.sm-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.sm-btn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:13px 13px 12px;border:1.5px solid var(--gray-200);border-radius:16px;background:#fff;text-align:left;transition:background .12s,border-color .12s}
+.sm-btn:active{background:var(--gray-50);border-color:var(--gray-400)}
+.sm-ico{font-size:19px;line-height:1.1}
+.sm-lb{font-size:13.5px;font-weight:900;letter-spacing:-.02em;color:var(--ink);margin-top:3px}
+.sm-note{font-size:10.5px;font-weight:600;color:var(--gray-400)}
+.sm-close{width:100%;height:48px;margin-top:10px;border:1.5px solid var(--gray-200);border-radius:14px;background:#fff;font-size:13.5px;font-weight:800;color:var(--gray-600)}
+
 /* toast */
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:60;background:var(--navy);color:#fff;font-size:13px;font-weight:700;padding:11px 18px;border-radius:999px;opacity:1;transition:opacity .4s;box-shadow:0 10px 24px rgba(15,23,42,.24)}
 .toast.out{opacity:0}

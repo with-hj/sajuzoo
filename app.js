@@ -185,7 +185,7 @@ function renderResult(ctx, fromHistory){
     '<div class="quote"><span class="q-mark">“</span>'+esc(J.oneLine)+'</div>'+
     '<div class="share-row">'+
       '<button class="btn-sm" id="btnSave">결과 카드 저장</button>'+
-      '<button class="btn-sm" id="btnShare">결과 링크 공유</button>'+
+      '<button class="btn-sm" id="btnShare">결과 공유하기</button>'+
     '</div>'+
   '</div>'+
 
@@ -552,12 +552,15 @@ function dataUrlToBlob(url){
   return new Blob([u8],{type:mime});
 }
 
-/* 캔버스 결과물 전달: ① 공유 시트(파일) → ② 이미지 모달(+다운로드) */
+/* 캔버스 결과물 전달: ① 모바일 공유 시트(파일) → ② 이미지 모달(+다운로드) */
 function deliverCard(blob, fname, ctx){
   var file=null;
   try{ file=new File([blob], fname, {type:'image/jpeg'}); }catch(e){ file=null; }
+  /* 모바일(iOS/안드로이드·인앱)에서만 공유 시트. 데스크톱 크롬도 canShare가 true지만 OS 공유창이 떠서 저장이 더 번거로움 → 모달 */
+  var isTouch=(window.matchMedia && matchMedia('(pointer: coarse)').matches) ||
+              /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
   var canShareFiles=false;
-  if(file && navigator.share && navigator.canShare){
+  if(file && isTouch && navigator.share && navigator.canShare){
     try{ canShareFiles=navigator.canShare({files:[file]}); }catch(e){ canShareFiles=false; }
   }
   if(canShareFiles){
@@ -624,6 +627,8 @@ function queryString(i){
 /* 결과 화면 → 홈 (입력값은 그대로 두고 첫 화면으로 복귀) */
 function goHome(fromHistory){
   closeSheet();
+  closeShareSheet();
+  var cmm=document.getElementById('cardModal'); if(cmm) cmm.remove();
   var res=$('#result'), gate=$('#gate');
   if(res){ res.hidden=true; res.innerHTML=''; }
   if(gate){ gate.hidden=false; gate.classList.remove('dim'); }
@@ -632,17 +637,102 @@ function goHome(fromHistory){
   window.scrollTo({top:0,behavior:fromHistory?'auto':'smooth'});
 }
 
-/* ---------------- 공유 ---------------- */
+/* ---------------- 공유 시트 ---------------- */
 function shareURL(ctx){
   return location.origin+location.pathname+queryString(ctx.input);
 }
-function share(ctx){
+function copyText(t){
+  if(navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
+  return new Promise(function(res,rej){
+    try{
+      var ta=document.createElement('textarea'); ta.value=t;
+      ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.top='0'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0,t.length);
+      var ok=document.execCommand('copy'); ta.remove();
+      ok?res():rej(new Error('execCommand copy failed'));
+    }catch(e){ rej(e); }
+  });
+}
+function isMobileShare(){
+  return (window.matchMedia && matchMedia('(pointer: coarse)').matches) ||
+         /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+}
+function closeShareSheet(){
+  var d=document.getElementById('shareModal');
+  if(d){ d.remove(); if(!document.getElementById('cardModal')) document.body.style.overflow=''; }
+}
+function share(ctx){ openShareSheet(ctx); }
+
+function openShareSheet(ctx){
+  var a=ctx.animal;
   var url=shareURL(ctx);
-  if(navigator.share){
-    navigator.share({title:'사주동물원 — '+ctx.animal.name, text:ctx.name+'의 개체 분류 결과', url:url}).catch(function(){});
-  } else if(navigator.clipboard){
-    navigator.clipboard.writeText(url).then(function(){ toast('링크 복사됨'); });
-  } else { window.prompt('링크 복사', url); }
+  var kakaoText='내 사주 본캐 '+a.name+' 나옴ㅋㅋ 너도 해봐! '+url;
+  var threadText='내 사주 본캐 '+a.name+' 나옴ㅋㅋ\n'+Z.buildJournal(ctx).oneLine+' 👇\n'+url;
+  var old=document.getElementById('shareModal'); if(old) old.remove();
+  var cm=document.getElementById('cardModal'); if(cm) cm.remove();
+
+  var d=document.createElement('div');
+  d.id='shareModal'; d.className='share-modal';
+  d.innerHTML='<div class="sm-back" id="smBack"></div>'+
+    '<div class="sm-box" role="dialog" aria-modal="true" aria-label="결과 공유하기">'+
+      '<div class="sm-head"><b>공유하기</b><button type="button" class="cm-x" id="smX" aria-label="닫기">✕</button></div>'+
+      '<p class="sm-sub">'+esc(a.name)+' 결과, 어디로 보낼까?</p>'+
+      '<div class="sm-grid">'+
+        '<button type="button" class="sm-btn" id="smCopy"><span class="sm-ico">🔗</span><span class="sm-lb">링크 복사</span><span class="sm-note">카톡·DM에 붙여넣기</span></button>'+
+        '<button type="button" class="sm-btn" id="smKakao"><span class="sm-ico">💬</span><span class="sm-lb">카카오톡</span><span class="sm-note">바로 보내기</span></button>'+
+        '<button type="button" class="sm-btn" id="smInsta"><span class="sm-ico">📸</span><span class="sm-lb">인스타 스토리</span><span class="sm-note">카드 이미지로</span></button>'+
+        '<button type="button" class="sm-btn" id="smThreads"><span class="sm-ico">🧵</span><span class="sm-lb">스레드</span><span class="sm-note">한 줄 팩폭까지</span></button>'+
+      '</div>'+
+      '<button type="button" class="sm-close" id="smClose">닫기</button>'+
+    '</div>';
+  document.body.appendChild(d);
+  document.body.style.overflow='hidden';
+
+  function close(){ closeShareSheet(); }
+  d.querySelector('#smX').addEventListener('click',close);
+  d.querySelector('#smClose').addEventListener('click',close);
+  d.querySelector('#smBack').addEventListener('click',close);
+
+  /* 1) 링크 복사 */
+  d.querySelector('#smCopy').addEventListener('click',function(){
+    copyText(url).then(function(){ toast('링크 복사됨'); })
+      .catch(function(){ window.prompt('링크 복사', url); });
+  });
+
+  /* 2) 카카오톡 */
+  d.querySelector('#smKakao').addEventListener('click',function(){
+    if(isMobileShare() && navigator.share){
+      navigator.share({title:'사주동물원 — '+a.name, text:'내 사주 본캐 '+a.name+' 나옴ㅋㅋ 너도 해봐!', url:url})
+        .then(close)
+        .catch(function(err){
+          if(err && err.name==='AbortError') return;
+          copyText(kakaoText).then(function(){ toast('멘트+링크 복사됨 — 카톡에 붙여넣어줘'); })
+            .catch(function(){ window.prompt('카톡에 붙여넣기', kakaoText); });
+        });
+    } else {
+      copyText(kakaoText).then(function(){ toast('멘트+링크 복사됨 — 카톡에 붙여넣어줘'); })
+        .catch(function(){ window.prompt('카톡에 붙여넣기', kakaoText); });
+    }
+  });
+
+  /* 3) 인스타 스토리 — 카드 이미지 공유/저장으로 연결 */
+  d.querySelector('#smInsta').addEventListener('click',function(){
+    close();
+    toast('카드 이미지를 준비할게');
+    saveCard(ctx);
+  });
+
+  /* 4) 스레드 */
+  d.querySelector('#smThreads').addEventListener('click',function(){
+    var intent='https://www.threads.net/intent/post?text='+encodeURIComponent(threadText);
+    var w=null;
+    try{ w=window.open(intent,'_blank'); if(w) w.opener=null; }catch(e){ w=null; }
+    close();
+    if(!w){
+      copyText(threadText).then(function(){ toast('스레드 글 복사됨 — 앱에 붙여넣어줘'); })
+        .catch(function(){ window.prompt('스레드 글', threadText); });
+    }
+  });
 }
 function toast(msg){
   var t=document.createElement('div'); t.className='toast'; t.textContent=msg;
