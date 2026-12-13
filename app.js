@@ -156,19 +156,18 @@ function strengthInfo(R){
   return {ch:'중', txt:'중화 · 반반'};
 }
 
-function renderResult(ctx){
+function renderResult(ctx, fromHistory){
   var a=ctx.animal, R=ctx.R, J=Z.buildJournal(ctx);
   var st=strengthInfo(R);
   var media = a.video
     ? '<video id="heroMedia" src="assets/'+a.video+'" poster="assets/'+a.file+'" autoplay muted loop playsinline webkit-playsinline></video>'
     : '<img id="heroMedia" src="assets/'+a.file+'" alt="'+esc(a.name)+'">';
 
-  var birthLine = ctx.input.cal==='lunar'
-    ? '음력 '+ctx.input.solarY+'.'+pad2(ctx.input.solarM)+'.'+pad2(ctx.input.solarD)+(ctx.input.leap?' (윤달)':'')+
-      ' → 양력 '+R.y+'.'+pad2(R.m)+'.'+pad2(R.d)
-    : '양력 '+R.y+'.'+pad2(R.m)+'.'+pad2(R.d);
-
   var html=''+
+  '<div class="result-head">'+
+    '<button type="button" class="back-home" id="btnHome">← 처음으로</button>'+
+    '<span class="rh-tag">개체 분류표</span>'+
+  '</div>'+
   '<div class="ticket" id="ticket">'+
     '<div class="ticket-top">'+
       '<span class="tk-no">개체번호 SZ-'+String(1000+(R.dIdx*7+R.yIdx)%9000)+'</span>'+
@@ -181,7 +180,7 @@ function renderResult(ctx){
       '<div class="tk-code" style="color:'+ELS[a.el].c+'">'+S.STEM_HAN[R.dStem]+' '+S.EL_HAN[R.dayEl]+' · '+a.ko+'</div>'+
       '<h2 class="tk-name">'+esc(a.name)+'</h2>'+
       '<div class="tk-kw">'+a.kw.map(function(k){return '<span>#'+k+'</span>';}).join('')+'</div>'+
-      '<p class="tk-meta">'+esc(ctx.name)+' · '+birthLine+' · '+(ctx.input.hasTime?HOUR_LABEL[ctx.input.hourIndex]:'시간 모름')+' · '+(ctx.input.gender==='f'?'여성':'남성')+'</p>'+
+      '<p class="tk-meta tk-watch">'+esc(ctx.name)+'님의 본캐 · '+esc(a.watch)+'</p>'+
     '</div>'+
     '<div class="quote"><span class="q-mark">“</span>'+esc(J.oneLine)+'</div>'+
     '<div class="share-row">'+
@@ -258,14 +257,10 @@ function renderResult(ctx){
 
   $('#btnSave').addEventListener('click',function(){ saveCard(ctx); });
   $('#btnShare').addEventListener('click',function(){ share(ctx); });
+  var bh=$('#btnHome');
+  if(bh) bh.addEventListener('click',function(){ goHome(false); });
   var ag=$('#btnAgain');
-  if(ag) ag.addEventListener('click',function(){
-    $('#result').hidden=true; $('#result').innerHTML='';
-    $('#gate').hidden=false; $('#gate').classList.remove('dim');
-    resetThemes();
-    window.scrollTo({top:0,behavior:'smooth'});
-    history.replaceState(null,'',location.pathname);
-  });
+  if(ag) ag.addEventListener('click',function(){ goHome(false); });
   Z.MENUS.forEach(function(m){
     var el=document.getElementById('menu-'+m.id);
     if(el) el.addEventListener('click',function(){ openMenu(m,ctx); });
@@ -275,7 +270,7 @@ function renderResult(ctx){
   if(v&&v.tagName==='VIDEO'){ v.play().catch(function(){}); }
 
   /* 테마로 골라둔 유료 메뉴는 결과 바로 이어서 열어줌 */
-  var pend=state.pending;
+  var pend=fromHistory?null:state.pending;
   if(pend && pend.id!=='free'){
     var mc=document.getElementById('menu-'+pend.id);
     if(mc) mc.classList.add('picked');
@@ -479,19 +474,31 @@ function saveCard(ctx){
   function drawText(){
     c.textAlign='left'; c.textBaseline='alphabetic';
     c.fillStyle=es.c; c.font='900 24px "Pretendard",-apple-system,sans-serif';
-    c.fillText(a.zoo+' · '+a.han+' '+S.EL_HAN[ctx.R.dayEl]+' '+a.ko, 50, 968);
-    c.fillStyle='#111111'; c.font='900 54px "Pretendard",-apple-system,sans-serif';
-    var yEnd=wrapText(c, a.name, 50, 1028, 800, 60);
-    c.font='600 23px "Pretendard",-apple-system,sans-serif'; c.fillStyle='#8B95A1';
-    c.fillText(ctx.name+' · '+ctx.input.y+'.'+pad2(ctx.input.m)+'.'+pad2(ctx.input.d), 50, Math.min(yEnd+12, 1108));
+    c.fillText(a.zoo+' · '+a.han+' '+S.EL_HAN[ctx.R.dayEl]+' '+a.ko, 50, 962);
 
+    /* 동물 이름 — 카드 폭에 맞춰 글자 크기 자동 조절 */
+    var nf=54;
+    c.font='900 '+nf+'px "Pretendard",-apple-system,sans-serif';
+    while(nf>36 && c.measureText(a.name).width>800){ nf-=4; c.font='900 '+nf+'px "Pretendard",-apple-system,sans-serif'; }
+    c.fillStyle='#111111';
+    var yEnd=wrapText(c, a.name, 50, 1024, 800, Math.round(nf*1.12));
+
+    /* 생년월일·시간·성별 대신 "OO님의 본캐 · 관람객 주의사항" 한 줄 */
+    var meta=(ctx.name||'')+'님의 본캐 · '+(a.watch||'');
+    c.font='700 22px "Pretendard",-apple-system,sans-serif'; c.fillStyle='#5B6470';
+    var ml=wrapLines(c, meta, 800);
+    if(ml.length>2){ ml=ml.slice(0,2); ml[1]=ml[1].replace(/.$/,'…'); }
+    var my=Math.min(Math.max(yEnd+10, 1058), 1092);
+    ml.forEach(function(l,i){ c.fillText(l, 50, my+i*32); });
+
+    var qTop=Math.min(Math.max(my+ml.length*32+6, 1120), 1140);
     c.fillStyle='#FFE8F3';
-    roundRect(c, 44, 1128, 812, 116, 20); c.fill();
+    roundRect(c, 44, qTop, 812, 112, 20); c.fill();
     c.fillStyle='#111111'; c.font='800 26px "Pretendard",-apple-system,sans-serif';
     var q='“'+Z.buildJournal(ctx).oneLine+'”';
     var lines=wrapLines(c,q,740);
     if(lines.length>2){ lines=lines.slice(0,2); lines[1]=lines[1].replace(/.$/,'…'); }
-    lines.forEach(function(l,i){ c.fillText(l,70,1182+i*38); });
+    lines.forEach(function(l,i){ c.fillText(l,70,qTop+50+i*36); });
 
     c.fillStyle='#AEB8C2'; c.font='600 20px "Pretendard",-apple-system,sans-serif';
     c.fillText('with-hj.github.io/sajuzoo', 50, 1310);
@@ -500,19 +507,22 @@ function saveCard(ctx){
   }
 
   var el=document.getElementById('heroMedia');
+  var fname='sajuzoo-'+String(ctx.name||'me').replace(/[\\/:*?"<>|]/g,'').slice(0,20)+'.jpg';
   function done(){
-    var url;
-    try{ url=cv.toDataURL('image/jpeg',0.92); }
-    catch(e){
+    /* 캔버스 → 이미지 파일. iOS Safari/인앱 브라우저는 <a download>가 안 먹어서 공유 시트/모달로 넘김 */
+    if(cv.toBlob){
+      try{ cv.toBlob(function(blob){ deliverCard(blob || dataUrlToBlob(cv.toDataURL('image/jpeg',0.92)), fname, ctx); }, 'image/jpeg', 0.92); return; }
+      catch(e){ console.warn(e); }
+    }
+    var durl;
+    try{ durl=cv.toDataURL('image/jpeg',0.92); }
+    catch(e2){
       var el2=document.getElementById('heroMedia');
-      if(el2&&el2.tagName==='IMG'){ window.open(el2.src,'_blank'); toast('이미지를 길게 눌러 저장해줘'); }
-      else alert('이미지를 만들지 못함. 브라우저 저장 기능 이용해줘.');
+      if(el2&&el2.tagName==='IMG'){ window.open(el2.src,'_blank'); toast('이미지를 꾹 눌러 사진에 저장해줘'); }
+      else alert('이미지를 만들지 못했어. 화면을 캡처해서 저장해줘.');
       return;
     }
-    var link=document.createElement('a');
-    link.href=url; link.download='sajuzoo-'+ctx.name+'.jpg';
-    document.body.appendChild(link); link.click(); link.remove();
-    toast('결과 카드 저장 완료');
+    deliverCard(dataUrlToBlob(durl), fname, ctx, durl);
   }
   function drawImg(img){
     var iw=img.naturalWidth||img.videoWidth||img.width;
@@ -531,16 +541,100 @@ function saveCard(ctx){
     im.src='assets/'+a.file;
   }
   if(!el || el.tagName==='VIDEO'){ drawStill(); return; }
-  if(el.complete&&el.naturalWidth){ drawImg(el); }
-  else { el.onload=function(){drawImg(el);}; el.onerror=drawStill; }
+  if(el.complete&&el.naturalWidth){ try{ drawImg(el); }catch(e){ drawStill(); } }
+  else { el.onload=function(){ try{ drawImg(el); }catch(e){ drawStill(); } }; el.onerror=drawStill; }
+}
+
+function dataUrlToBlob(url){
+  var parts=url.split(','), mime=(parts[0].match(/:(.*?);/)||[,'image/jpeg'])[1];
+  var bin=atob(parts[1]), n=bin.length, u8=new Uint8Array(n);
+  for(var i=0;i<n;i++) u8[i]=bin.charCodeAt(i);
+  return new Blob([u8],{type:mime});
+}
+
+/* 캔버스 결과물 전달: ① 공유 시트(파일) → ② 이미지 모달(+다운로드) */
+function deliverCard(blob, fname, ctx){
+  var file=null;
+  try{ file=new File([blob], fname, {type:'image/jpeg'}); }catch(e){ file=null; }
+  var canShareFiles=false;
+  if(file && navigator.share && navigator.canShare){
+    try{ canShareFiles=navigator.canShare({files:[file]}); }catch(e){ canShareFiles=false; }
+  }
+  if(canShareFiles){
+    navigator.share({ files:[file], title:'사주동물원 — '+ctx.animal.name, text:ctx.name+'의 개체 분류표' })
+      .then(function(){ toast('공유 시트에서 저장/전송을 골라줘'); })
+      .catch(function(err){
+        if(err && err.name==='AbortError') return;   /* 사용자가 직접 닫은 경우 */
+        showCardModal(blob, fname);
+      });
+    return;
+  }
+  showCardModal(blob, fname);
+}
+
+function showCardModal(blob, fname){
+  var old=document.getElementById('cardModal'); if(old) old.remove();
+  var url=URL.createObjectURL(blob);
+  var d=document.createElement('div');
+  d.id='cardModal'; d.className='card-modal';
+  d.innerHTML='<div class="cm-back" id="cmBack"></div>'+
+    '<div class="cm-box" role="dialog" aria-modal="true" aria-label="결과 카드 저장">'+
+      '<div class="cm-head"><b>결과 카드</b><button type="button" class="cm-x" id="cmX" aria-label="닫기">✕</button></div>'+
+      '<div class="cm-imgwrap"><img id="cmImg" src="'+url+'" alt="사주동물원 결과 카드"></div>'+
+      '<p class="cm-tip">이미지를 꾹 눌러 <b>‘사진에 저장’</b>을 눌러주세요!</p>'+
+      '<div class="cm-btns">'+
+        '<a class="cm-dl" id="cmDl" href="'+url+'" download="'+esc(fname)+'">다운로드</a>'+
+        '<button type="button" class="cm-close" id="cmClose">닫기</button>'+
+      '</div>'+
+    '</div>';
+  document.body.appendChild(d);
+  document.body.style.overflow='hidden';
+  var closed=false;
+  function close(){
+    if(closed) return; closed=true;
+    d.remove(); document.body.style.overflow='';
+    setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} },400);
+  }
+  d.querySelector('#cmX').addEventListener('click',close);
+  d.querySelector('#cmClose').addEventListener('click',close);
+  d.querySelector('#cmBack').addEventListener('click',close);
+}
+
+/* ---------------- 화면 전환 / 히스토리 ---------------- */
+function utf8ToB64(s){
+  var bytes=new TextEncoder().encode(s), bin='';
+  for(var i=0;i<bytes.length;i++) bin+=String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function b64ToUtf8(b){
+  var s=String(b).replace(/-/g,'+').replace(/_/g,'/');
+  while(s.length%4) s+='=';
+  var bin=atob(s), bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+/* 주소창·공유 링크에 이름/생년월일을 날것으로 남기지 않도록 한 덩어리로 묶어 인코딩 */
+function queryString(i){
+  var raw=[String(i.solarY),String(i.solarM),String(i.solarD), i.cal==='lunar'?'l':'s',
+    i.leap?'1':'0', i.hasTime?String(i.hourIndex):'-', i.gender||'f', i.name||''].join('|');
+  return '?k='+encodeURIComponent(utf8ToB64(raw));
+}
+
+/* 결과 화면 → 홈 (입력값은 그대로 두고 첫 화면으로 복귀) */
+function goHome(fromHistory){
+  closeSheet();
+  var res=$('#result'), gate=$('#gate');
+  if(res){ res.hidden=true; res.innerHTML=''; }
+  if(gate){ gate.hidden=false; gate.classList.remove('dim'); }
+  resetThemes();
+  if(!fromHistory && history.replaceState) history.replaceState({sz:'home'},'',location.pathname);
+  window.scrollTo({top:0,behavior:fromHistory?'auto':'smooth'});
 }
 
 /* ---------------- 공유 ---------------- */
 function shareURL(ctx){
-  var i=ctx.input;
-  var q=[ 'n='+encodeURIComponent(i.name), 'by='+i.solarY, 'bm='+i.solarM, 'bd='+i.solarD,
-    'cal='+i.cal, 'leap='+(i.leap?1:0), 'hh='+(i.hasTime?i.hourIndex:''), 'gd='+i.gender ].join('&');
-  return location.origin+location.pathname+'?'+q;
+  return location.origin+location.pathname+queryString(ctx.input);
 }
 function share(ctx){
   var url=shareURL(ctx);
@@ -578,23 +672,39 @@ function run(){
     $('#loading').hidden=true;
     $('#gate').classList.remove('dim');
     var r=$('#result'); r.scrollIntoView({behavior:'smooth',block:'start'});
-    history.replaceState(null,'',location.pathname+'?n='+encodeURIComponent(inp.name)+'&by='+inp.solarY+'&bm='+inp.solarM+'&bd='+inp.solarD+'&cal='+inp.cal+'&leap='+(inp.leap?1:0)+'&hh='+(inp.hasTime?inp.hourIndex:'')+'&gd='+inp.gender);
+    if(history.pushState) history.pushState({sz:'result'},'',queryString(inp));
   },1000);
   function resetBtn(){ btn.disabled=false; btn.textContent='내 본캐 뽑기 →'; }
 }
 
 function applyURL(){
   var q=new URLSearchParams(location.search);
-  if(!q.get('by')) return false;
+  var d=null;
+  if(q.get('k')){
+    try{
+      var p=b64ToUtf8(decodeURIComponent(q.get('k'))).split('|');
+      if(p.length>=7){
+        d={ by:+p[0], bm:+p[1], bd:+p[2], cal:p[3]==='l'?'lunar':'solar', leap:p[4]==='1',
+            hh:p[5]==='-'?'':p[5], gd:p[6]||'f', n:p[7]||'' };
+      }
+    }catch(e){ d=null; }
+  }
+  if(!d && q.get('by')){
+    d={ by:q.get('by'), bm:q.get('bm'), bd:q.get('bd'), cal:q.get('cal')==='lunar'?'lunar':'solar',
+        leap:q.get('leap')==='1', hh:q.get('hh')||'', gd:q.get('gd')||'f', n:q.get('n')||q.get('d')||'' };
+  }
+  if(!d || !d.by) return false;
   var set=function(id,v){ var e=document.getElementById(id); if(e) e.value=v; };
-  if(q.get('n')||q.get('d')) set('f-name', q.get('n')||q.get('d'));
-  set('f-year',q.get('by')); set('f-month',q.get('bm')); set('f-day',q.get('bd'));
-  if(q.get('cal')==='lunar') setCal('lunar');
-  if(q.get('hh')!=='') set('f-hour', q.get('hh'));
-  if(q.get('gd')){ $('#f-gender').setAttribute('data-g', q.get('gd'));
-    $$('#f-gender button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-g')===q.get('gd')); }); }
-  if(q.get('leap')==='1'){ $('#f-leap').classList.add('on'); }
-  setTimeout(run,60);
+  if(d.n) set('f-name', d.n);
+  set('f-year',d.by); set('f-month',d.bm); set('f-day',d.bd);
+  if(d.cal==='lunar') setCal('lunar');
+  if(d.hh!=='') set('f-hour', d.hh);
+  if(d.gd){ $('#f-gender').setAttribute('data-g', d.gd);
+    $$('#f-gender button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-g')===d.gd); }); }
+  if(d.leap){ $('#f-leap').classList.add('on'); }
+  /* 공유 링크로 바로 들어와도 뒤로가기 = 홈이 되도록 홈 상태를 먼저 깔아둔다 */
+  if(history.replaceState) history.replaceState({sz:'home'},'',location.pathname);
+  setTimeout(function(){ run(); },60);
   return true;
 }
 
@@ -622,8 +732,28 @@ function init(){
       b.classList.add('on'); $('#f-gender').setAttribute('data-g', b.getAttribute('data-g'));
     });
   });
-  $('#btnGo').addEventListener('click',run);
+  $('#btnGo').addEventListener('click',function(){ run(); });
   $('#f-name').addEventListener('keydown',function(e){ if(e.key==='Enter') run(); });
+
+  /* 상단 로고 = 홈 버튼 */
+  var brand=$('#brandHome');
+  if(brand) brand.addEventListener('click',function(){
+    var res=$('#result');
+    if(res && !res.hidden){ goHome(false); }
+    else window.scrollTo({top:0,behavior:'smooth'});
+  });
+
+  /* 브라우저 뒤로가기 / 앞으로가기 연동 */
+  window.addEventListener('popstate',function(){
+    var hasResult=/[?&](k|by)=/.test(location.search);
+    if(hasResult && state.ctx){
+      state.input=state.input||state.ctx.input;
+      renderResult(state.ctx, true);
+      window.scrollTo(0,0);
+    } else {
+      goHome(true);
+    }
+  });
 
   $$('.theme').forEach(function(b){
     b.addEventListener('click',function(){ pickTheme(b.getAttribute('data-menu'), b); });
