@@ -35,6 +35,58 @@ function rich(s){
   return t;
 }
 
+/* ---------------- v5 가독성: 문장 단위 문단 쪼개기 ---------------- */
+var MAX_P=44;                 /* 390px에서 한 문단 2줄 상한(글자수) */
+var SUBHEAD_RE=/^([^.!?…\n]{1,14})\s*[—–]\s*([\s\S]+)$/;
+var LABEL_BAD=/(임|함|음|다|요|냐|까|죠|네|지)$/;
+function isLabel(x){ x=String(x||'').trim(); return !!x && x.indexOf('.')<0 && !LABEL_BAD.test(x); }
+function sentences(t){
+  var s=String(t||''), out=[], buf='';
+  for(var i=0;i<s.length;i++){
+    var ch=s[i]; buf+=ch;
+    if(ch!=='.'&&ch!=='!'&&ch!=='?') continue;
+    if(ch==='.'&&/\d/.test(s[i-1]||'')&&/\d/.test(s[i+1]||'')) continue;
+    var nx=s[i+1];
+    if(nx===undefined){ out.push(buf.trim()); buf=''; break; }
+    if(nx===' '){ out.push(buf.trim()); buf=''; i++; }
+  }
+  if(buf.trim()) out.push(buf.trim());
+  return out.filter(function(x){ return !!x; });
+}
+function cutLong(s){
+  var out=[], guard=0;
+  while(s.length>MAX_P && guard++<12){
+    var seg=s.slice(0,MAX_P), cut=-1, m;
+    m=seg.lastIndexOf(' — '); if(m>10) cut=m+2;
+    if(cut<0){ m=seg.lastIndexOf(', '); if(m>10) cut=m+1; }
+    if(cut<0){ m=seg.lastIndexOf(' '); if(m>10) cut=m; }
+    if(cut<0) break;
+    out.push(s.slice(0,cut).trim());
+    s=s.slice(cut).trim();
+  }
+  if(s) out.push(s);
+  return out;
+}
+function paras(text){
+  var out=[];
+  sentences(text).forEach(function(sn){ out=out.concat(cutLong(sn)); });
+  return out;
+}
+function paraHTML(lines){
+  var h='';
+  (lines||[]).forEach(function(raw){
+    var text=String(raw==null?'':raw).trim();
+    if(!text) return;
+    var body=text, m=text.match(SUBHEAD_RE);
+    if(m && isLabel(m[1])){
+      h+='<p class="sub-head">'+rich(m[1].trim())+'</p>';
+      body=m[2].trim();
+    }
+    paras(body).forEach(function(sn){ h+='<p>'+rich(sn)+'</p>'; });
+  });
+  return h;
+}
+
 /* ---------------- 원국 컨텍스트 ---------------- */
 function buildCtx(input, R){
   var stems=[R.yIdx%10, R.mIdx%10, R.dStem], brs=[R.yIdx%12, R.mIdx%12, R.dBranch];
@@ -224,7 +276,9 @@ function renderResult(ctx, fromHistory){
 
     '<div class="card">'+
       '<div class="card-h"><span>✨ 본캐 바이브</span><span class="badge ghost">'+esc(a.zoo)+'</span></div>'+
-      J.paras.slice(0,2).map(function(p){return '<p class="body-p">'+esc(p)+'</p>';}).join('')+
+      J.paras.slice(0,2).map(function(p){
+        return paras(p).map(function(sn){ return '<p class="body-p">'+esc(sn)+'</p>'; }).join('');
+      }).join('')+
     '</div>'+
 
     '<div class="two">'+
@@ -242,7 +296,8 @@ function renderResult(ctx, fromHistory){
       '</div>'+
     '</div>'+
 
-    '<div class="card keeper"><span class="kp-lb">🧢 사육사 한마디</span><p>'+esc(J.paras[2].replace('사육사 총평: ',''))+'</p></div>'+
+    '<div class="card keeper"><span class="kp-lb">🧢 사육사 한마디</span>'+
+      paras(J.paras[2].replace('사육사 총평: ','')).map(function(sn){return '<p>'+esc(sn)+'</p>';}).join('')+'</div>'+
   '</section>'+
 
   '<section class="menus" id="menus">'+
@@ -427,7 +482,14 @@ function hookHTML(h){
 }
 function leadHTML(lines){
   if(!lines||!lines.length) return '';
-  return '<div class="lead">'+lines.map(function(l){return '<p>'+rich(l)+'</p>';}).join('')+'</div>';
+  var h='', first=true;
+  lines.forEach(function(l){
+    paras(l).forEach(function(sn){
+      h+='<p'+(first?' class="lead-first"':'')+'>'+rich(sn)+'</p>';
+      first=false;
+    });
+  });
+  return '<div class="lead">'+h+'</div>';
 }
 function cardsHTML(items){
   return '<div class="blk-cards">'+items.map(function(c){
@@ -453,23 +515,41 @@ function tableHTML(t){
 function stepsHTML(items){
   return '<ol class="blk-steps">'+items.map(function(s){
     return '<li><span class="st-when">'+rich(s.when)+'</span>'+
-      '<b class="st-t">'+rich(s.t)+'</b><span class="st-d">'+rich(s.d||'')+'</span></li>';
+      '<b class="st-t">'+rich(s.t)+'</b><div class="st-d">'+
+        paras(s.d||'').map(function(sn){return '<p>'+rich(sn)+'</p>';}).join('')+
+      '</div></li>';
   }).join('')+'</ol>';
 }
+function liHTML(x){
+  var text=String(x||''), m=text.match(SUBHEAD_RE), lb='', body=text;
+  if(m && isLabel(m[1])){ lb=m[1].trim(); body=m[2].trim(); }
+  var inner=(lb?'<b class="li-lb">'+rich(lb)+'</b>':'')+
+    paras(body).map(function(sn){ return '<span class="li-s">'+rich(sn)+'</span>'; }).join('');
+  return inner;
+}
 function listHTML(items){
-  return '<ul class="blk-list">'+items.map(function(x){ return '<li>'+rich(x)+'</li>'; }).join('')+'</ul>';
+  return '<ul class="blk-list">'+items.map(function(x){ return '<li>'+liHTML(x)+'</li>'; }).join('')+'</ul>';
 }
 function warnHTML(w){
   if(!w) return '';
   return '<div class="blk-warn"><b class="bw-t">'+rich(w.t||'주의')+'</b>'+
-    '<ul>'+(w.ps||[]).map(function(x){ return '<li>'+rich(x)+'</li>'; }).join('')+'</ul></div>';
+    '<ul>'+(w.ps||[]).map(function(x){ return '<li>'+liHTML(x)+'</li>'; }).join('')+'</ul></div>';
 }
 /* 첫 문단은 리드로 키우고, 마지막 한 문장은 형광펜으로 긋는다 */
 function clinch(s){
   if(!s || /[*=]/.test(s)) return s;
-  var m=s.match(/^([\s\S]*[.!?])\s+([^.!?]{8,68})[.!?]?$/);
+  var m=s.match(/^([\s\S]*?)([.!?])$/);
   if(!m) return s;
-  return m[1]+' =='+m[2]+'==';
+  var words=m[1].split(' ');
+  if(words.length<4) return s;
+  var take=[], len=0, i;
+  for(i=words.length-1;i>=0;i--){
+    take.unshift(words[i]); len+=words[i].length+1;
+    if(len>=9) break;
+  }
+  var phrase=take.join(' '), head=words.slice(0,i).join(' ');
+  if(!head || phrase.length<6 || phrase.length>26) return s;
+  return head+' =='+phrase+'=='+m[2];
 }
 /* 블록 제목을 짧은 칩으로 줄인다 */
 function chipText(t){
@@ -500,6 +580,27 @@ function summaryHTML(blocks){
   '</div>';
   return h;
 }
+function blockParasHTML(ps){
+  var h='', leadDone=false, hlDone=false;
+  ps.forEach(function(raw){
+    var text=String(raw==null?'':raw).trim();
+    if(!text) return;
+    var body=text, m=text.match(SUBHEAD_RE);
+    if(m && isLabel(m[1])){
+      h+='<p class="sub-head">'+rich(m[1].trim())+'</p>';
+      body=m[2].trim(); leadDone=true;
+    }
+    paras(body).forEach(function(sn){
+      var cls='';
+      if(!leadDone){
+        cls=' class="lead-p"'; leadDone=true;
+        if(!hlDone){ sn=clinch(sn); hlDone=true; }
+      }
+      h+='<p'+cls+'>'+rich(sn)+'</p>';
+    });
+  });
+  return h;
+}
 function blocksHTML(blocks){
   return blocks.map(function(b){
     var h='<div class="blk">';
@@ -510,10 +611,7 @@ function blocksHTML(blocks){
     if(b.table) h+=tableHTML(b.table);
     if(b.steps) h+=stepsHTML(b.steps);
     if(b.list) h+=listHTML(b.list);
-    (b.ps||[]).forEach(function(p,i){
-      var cls=i===0?' class="lead-p"':'';
-      h+='<p'+cls+'>'+rich(i===0?clinch(p):p)+'</p>';
-    });
+    if(b.ps && b.ps.length) h+=blockParasHTML(b.ps);
     if(b.warn) h+=warnHTML(b.warn);
     return h+'</div>';
   }).join('')+summaryHTML(blocks);

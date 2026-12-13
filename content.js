@@ -60,7 +60,7 @@ var ANIMALS = [
          '표현 아껴서 정작 고마운 사람에게 제일 무뚝뚝함']
   },
   { /* 戊 토 */
-    zoo:'영장류과', name:'코파는 킹콩', file:'kong.jpg', video:'kong.mp4',
+    zoo:'영장류과', name:'코파는 킹콩', file:'t-kong-clean.jpg', video:'t-main.mp4',
     han:'戊', ko:'무', el:2, kw:['묵직','중심','버팀'],
     watch:'사육 난이도 ★★★★★ · 알아서 누움',
     fact:'"묵직함"이 신뢰일 때도 있고, 그냥 안 움직이는 걸 포장한 말일 때도 있음.',
