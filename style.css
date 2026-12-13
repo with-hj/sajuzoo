@@ -757,3 +757,9 @@ footer{margin-top:18px;border-top:1px solid var(--gray-100);background:var(--gra
 .pair-i{border:1px solid #E9EEF4;background:#FBFCFD;border-radius:13px}
 .ul li{margin-bottom:9px}
 .card-note,.pz-note{word-break:keep-all;line-height:1.78}
+
+/* ---- v7: 고아 단어(마지막 한 단어만 떨어짐) 전수 방지 ---- */
+p,li,td,th,.li-s,.li-lb,.hook-l,.sl,.st-d,.st-t,.card-note,.pz-note,.body-p,.sum-line,.hook-t,
+.blk p,.blk .lead-p,.lead p,.blk-table td,.blk-table th,.tk-t,.tk-s,.pair-i p,.keeper p,.culprit,
+.bc-lb,.bc-v,.bc-s,.blk-card,.sum-chip,.badge{text-wrap:pretty}
+.blk-table td,.blk-table th,.pz-el,.pz-an,.tk-t,.tk-s,.badge,.sum-chip{word-break:keep-all}

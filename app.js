@@ -86,10 +86,17 @@ function cutLong(s){
   if(s) out.push(s);
   return out;
 }
+function tieWords(s){
+  /* 마지막 한 단어만 다음 줄로 떨어지는 고아 줄 방지: 끝 두 어절을 묶는다 */
+  s=String(s);
+  var m=s.match(/^([\s\S]*\S)[ ](\S{1,7})$/);
+  if(!m) return s;
+  return m[1]+'\u00A0'+m[2];
+}
 function paras(text){
   var out=[];
   sentences(text).forEach(function(sn){ out=out.concat(cutLong(sn)); });
-  return out;
+  return out.map(tieWords);
 }
 function paraHTML(lines){
   var h='';
@@ -496,7 +503,7 @@ function openMenu(m,ctx,partner){
 
 function hookHTML(h){
   if(!h || !h.text) return '';
-  var arr=sentences(h.text);
+  var arr=sentences(h.text).map(tieWords);
   var body=arr.map(function(sn,i){
     return '<span class="hook-l">'+(i===0?'“':'')+rich(sn)+(i===arr.length-1?'”':'')+'</span>';
   }).join('');
