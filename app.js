@@ -391,6 +391,11 @@ function renderResult(ctx, fromHistory){
     if(el) el.addEventListener('click',function(){ openMenu(m,ctx); });
   });
 
+  /* 배우자 몽타주는 결과 뜰 때 미리 받아둠 (메뉴 열면 0.1초에 바로 뜨게) */
+  try{
+    if(Z.spouseFile){ var spi=new Image(); spi.decoding='async'; spi.src='assets/'+Z.spouseFile(ctx.R.dBranch); }
+  }catch(e){}
+
   var v=$('#heroMedia');
   if(v&&v.tagName==='VIDEO'){ v.play().catch(function(){}); }
 
@@ -668,6 +673,8 @@ function blocksHTML(blocks){
     var h='<div class="blk">';
     if(b.kicker) h+='<span class="blk-kick">'+rich(b.kicker)+'</span>';
     if(b.h) h+='<h4>'+rich(b.h)+'</h4>';
+    if(b.img) h+='<figure class="blk-figure"><img src="'+esc(b.img)+'" alt="'+esc(b.imgAlt||'')+'" loading="eager" decoding="async" fetchpriority="high">'+
+      (b.imgCap?'<figcaption>'+rich(b.imgCap)+'</figcaption>':'')+'</figure>';
     if(b.quote) h+='<blockquote class="blk-quote">'+rich(b.quote)+'</blockquote>';
     if(b.cards) h+=cardsHTML(b.cards);
     if(b.table) h+=tableHTML(b.table);
@@ -1120,6 +1127,18 @@ function init(){
 
   $$('.theme').forEach(function(b){
     b.addEventListener('click',function(){ pickTheme(b.getAttribute('data-menu'), b); });
+  });
+
+  /* 대문 ID카드 = 내 동물 뽑기 진입 */
+  var idc=$('#idcardBtn');
+  if(idc) idc.addEventListener('click',function(){
+    var res=$('#result');
+    if(res && !res.hidden){ res.scrollIntoView({behavior:'smooth',block:'start'}); return; }
+    var nm=$('#f-name'), fy=$('#f-year'), fm=$('#f-month'), fd=$('#f-day');
+    var fc=$('#formcard');
+    if(fc) fc.scrollIntoView({behavior:'smooth',block:'start'});
+    setTimeout(function(){ if(nm){ try{ nm.focus({preventScroll:true}); }catch(e){ nm.focus(); } } },420);
+    if(nm && nm.value.trim() && fy.value && fm.value && fd.value){ setTimeout(function(){ run(); },760); }
   });
   nudgeVideos();
   $('#pickedX').addEventListener('click',function(){

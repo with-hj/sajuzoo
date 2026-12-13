@@ -11,7 +11,7 @@
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
-<link rel="stylesheet" href="style.css?v=47">
+<link rel="stylesheet" href="style.css?v=48">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 </head>
@@ -26,28 +26,13 @@
   <!-- ============ 입소 ============ -->
   <section id="gate" class="gate">
     <div class="hero">
-      <span class="float f1" aria-hidden="true">🐾</span>
-      <span class="float f2" aria-hidden="true">✨</span>
-
-      <div class="booth">
-        <div class="booth-bar">
-          <span class="bb-brand">SAJU ZOO</span>
-          <span class="bb-no">입소카드 NO.????</span>
-        </div>
-        <div class="booth-win" aria-hidden="true">
-          <span class="bw-paw p1">🐾</span>
-          <span class="bw-paw p2">🐾</span>
-          <span class="bw-paw p3">🐾</span>
-          <span class="booth-q">?</span>
-          <span class="booth-slot">여기 네 동물 들어감</span>
-        </div>
-        <h1>나는 어떤<br><span class="hl">하찮은 동물</span>일까?</h1>
-        <div class="booth-bar bot">
-          <span class="bb-code" aria-hidden="true"></span>
-          <span class="bb-tag">3초 컷 완료</span>
-        </div>
-        <span class="booth-stk" aria-hidden="true">본캐<br>뽑기</span>
-      </div>
+      <h1 class="sr-only">나는 어떤 하찮은 동물일까? — 사주동물원 입소 카드</h1>
+      <button type="button" class="idcard" id="idcardBtn" aria-label="눌러서 내 하찮은 동물 뽑기 — 입소 신청서로 이동">
+        <img class="idc-card" src="assets/hero/card.jpg" width="1122" height="1402"
+             alt="MZ ZOO 동물원 ID 카드. 브이하는 동물 실루엣과 핑크 물음표, 나는 어떤 하찮은 동물일까?" decoding="async" fetchpriority="high">
+        <img class="idc-animal" src="assets/hero/animal.webp" width="582" height="599" alt="" aria-hidden="true" decoding="async">
+      </button>
+      <p class="hero-tap">👆 카드 눌러서 뽑기</p>
       <p class="hero-sub">생년월일만 넣으면 3초 만에 본캐 나옴</p>
     </div>
 
@@ -55,7 +40,7 @@
     <section class="themes" id="themes" aria-label="테마 고르기">
       <div class="themes-head">
         <h2>테마 골라서 입소</h2>
-        <span class="themes-n">6</span>
+        <span class="themes-n">10</span>
       </div>
       <div class="theme-grid">
         <button type="button" class="theme t-pink" data-menu="free">
@@ -70,22 +55,22 @@
           </span>
           <span class="tk-body">
             <span class="tk-t th-t">내 하찮은 동물 본캐</span>
-            <span class="tk-s">코파는 킹콩부터 10종</span>
+            <span class="tk-s">코파는 킹콩부터 10종 본캐</span>
           </span>
         </button>
-        <button type="button" class="theme t-sky" data-menu="warn">
+        <button type="button" class="theme t-sky" data-menu="newyear">
           <span class="tk-tape tape-sky" aria-hidden="true"></span>
           <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
           <span class="tk-ph">
             <span class="tk-frame">
-              <video class="tk-v" src="assets/t-warn.mp4" poster="assets/p-warn.jpg" autoplay loop muted playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
+              <img class="tk-v tk-still zoom" src="assets/p-newyear.jpg" alt="" aria-hidden="true" loading="lazy">
             </span>
-            <span class="tk-stk" aria-hidden="true">⚠️</span>
-            <span class="tk-price">1,200원</span>
+            <span class="tk-stk" aria-hidden="true">🎉</span>
+            <span class="tk-price">2,100원</span>
           </span>
           <span class="tk-body">
-            <span class="tk-t th-t">사육사 긴급 경고</span>
-            <span class="tk-s">피해야 할 인간유형</span>
+            <span class="tk-t th-t">2027년 어떻게 버팀?</span>
+            <span class="tk-s">새해 인생 난이도: 꿀빨기 vs 불지옥</span>
           </span>
         </button>
         <button type="button" class="theme t-lime" data-menu="love">
@@ -100,7 +85,7 @@
           </span>
           <span class="tk-body">
             <span class="tk-t th-t">발정기 주의보</span>
-            <span class="tk-s">2027 썸·연애 패턴</span>
+            <span class="tk-s">내 썸·연애 패턴 &amp; 탈출각</span>
           </span>
         </button>
         <button type="button" class="theme t-pink" data-menu="habsa">
@@ -115,7 +100,7 @@
           </span>
           <span class="tk-body">
             <span class="tk-t th-t">동물원 합사 테스트</span>
-            <span class="tk-s">나랑 걔 누가 먼저 물까</span>
+            <span class="tk-s">나랑 걔 누가 먼저 물어뜯을까?</span>
           </span>
         </button>
         <button type="button" class="theme t-sky" data-menu="escape">
@@ -130,7 +115,7 @@
           </span>
           <span class="tk-body">
             <span class="tk-t th-t">야생 방생 타이밍</span>
-            <span class="tk-s">개떡같은 상사랑 헤어질까</span>
+            <span class="tk-s">개떡같은 상사랑 헤어질까?</span>
           </span>
         </button>
         <button type="button" class="theme t-lime" data-menu="money">
@@ -138,14 +123,78 @@
           <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
           <span class="tk-ph">
             <span class="tk-frame">
-              <img class="tk-v tk-still" src="assets/p-money.jpg" alt="" aria-hidden="true" loading="lazy">
+              <img class="tk-v tk-still drift" src="assets/p-money.jpg" alt="" aria-hidden="true" loading="lazy">
             </span>
             <span class="tk-stk" aria-hidden="true">🕵️</span>
             <span class="tk-price">2,100원</span>
           </span>
           <span class="tk-body">
             <span class="tk-t th-t">사료값 털이범 추적</span>
-            <span class="tk-s">내 지갑 구멍 낸 범인</span>
+            <span class="tk-s">내 지갑 구멍 낸 범인: 너?</span>
+          </span>
+        </button>
+        <button type="button" class="theme t-pink" data-menu="exlove">
+          <span class="tk-tape tape-pink" aria-hidden="true"></span>
+          <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
+          <span class="tk-ph">
+            <span class="tk-frame">
+              <img class="tk-v tk-still" src="assets/p-ex-love.jpg" alt="" aria-hidden="true" loading="lazy">
+              <span class="tk-tears" aria-hidden="true">
+                <i style="--x:41%;--y:36%;--d:0s"></i><i style="--x:42%;--y:37%;--d:.62s"></i><i style="--x:40%;--y:38%;--d:1.24s"></i>
+                <i style="--x:62%;--y:39%;--d:.3s"></i><i style="--x:63%;--y:40%;--d:.92s"></i><i style="--x:61%;--y:41%;--d:1.54s"></i>
+              </span>
+            </span>
+            <span class="tk-stk" aria-hidden="true">🔥</span>
+            <span class="tk-price">1,200원</span>
+          </span>
+          <span class="tk-body">
+            <span class="tk-t th-t">전애인 소각장</span>
+            <span class="tk-s">걔 후폭풍 올까, 나 혼자 흑역사 쓸까?</span>
+          </span>
+        </button>
+        <button type="button" class="theme t-sky" data-menu="spouse">
+          <span class="tk-tape tape-sky" aria-hidden="true"></span>
+          <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
+          <span class="tk-ph">
+            <span class="tk-frame">
+              <img class="tk-v tk-still zoom" src="assets/spouse-dog.jpg" alt="" aria-hidden="true" loading="lazy">
+            </span>
+            <span class="tk-stk" aria-hidden="true">💍</span>
+            <span class="tk-price">2,100원</span>
+          </span>
+          <span class="tk-body">
+            <span class="tk-t th-t">미래 배우자 사육 설명서</span>
+            <span class="tk-s">평생 먹여 살릴 인간의 몽타주 &amp; 직업</span>
+          </span>
+        </button>
+        <button type="button" class="theme t-lime" data-menu="battery">
+          <span class="tk-tape tape-lime" aria-hidden="true"></span>
+          <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
+          <span class="tk-ph">
+            <span class="tk-frame">
+              <img class="tk-v tk-still" src="assets/p-battery.jpg" alt="" aria-hidden="true" loading="lazy">
+            </span>
+            <span class="tk-stk" aria-hidden="true">🔋</span>
+            <span class="tk-price">1,200원</span>
+          </span>
+          <span class="tk-body">
+            <span class="tk-t th-t">배터리 1% 방전주의보</span>
+            <span class="tk-s">내 기력 빨아먹는 주범 &amp; 멘탈 심폐소생</span>
+          </span>
+        </button>
+        <button type="button" class="theme t-pink" data-menu="exam">
+          <span class="tk-tape tape-pink-dot" aria-hidden="true"></span>
+          <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
+          <span class="tk-ph">
+            <span class="tk-frame">
+              <img class="tk-v tk-still" src="assets/p-exam.jpg" alt="" aria-hidden="true" loading="lazy">
+            </span>
+            <span class="tk-stk" aria-hidden="true">🎯</span>
+            <span class="tk-price">1,700원</span>
+          </span>
+          <span class="tk-body">
+            <span class="tk-t th-t">합격자 명단에 내 이름 있을까?</span>
+            <span class="tk-s">공시·취준·면접 이번 턴에 끝낼 확률</span>
           </span>
         </button>
       </div>
@@ -244,8 +293,8 @@
 
 <div class="sheet-overlay" id="sheetOverlay"><div class="sheet" id="sheet"></div></div>
 
-<script src="engine.js?v=47"></script>
-<script src="content.js?v=47"></script>
-<script src="app.js?v=47"></script>
+<script src="engine.js?v=48"></script>
+<script src="content.js?v=48"></script>
+<script src="app.js?v=48"></script>
 </body>
 </html>
