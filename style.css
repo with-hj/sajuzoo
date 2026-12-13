@@ -157,7 +157,7 @@ button.brand:focus-visible{outline:2px solid var(--pink);outline-offset:4px;bord
 }
 .theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px}
 .theme{
-  position:relative;display:block;text-align:left;
+  position:relative;display:flex;flex-direction:column;align-items:stretch;text-align:left;
   padding:15px 8px 11px 20px;border:0;border-radius:15px;
   background:var(--tk-bg);
   box-shadow:0 1px 2px rgba(15,23,42,.05),0 7px 16px -10px rgba(15,23,42,.35);
