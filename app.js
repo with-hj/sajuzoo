@@ -410,10 +410,47 @@ function leadHTML(lines){
   if(!lines||!lines.length) return '';
   return '<div class="lead">'+lines.map(function(l){return '<p>'+esc(l)+'</p>';}).join('')+'</div>';
 }
+function cardsHTML(items){
+  return '<div class="blk-cards">'+items.map(function(c){
+    return '<div class="blk-card"><span class="bc-lb">'+esc(c.lb)+'</span>'+
+      '<b class="bc-v">'+esc(c.v)+'</b><span class="bc-s">'+esc(c.s||'')+'</span></div>';
+  }).join('')+'</div>';
+}
+function tableHTML(t){
+  var h='<div class="blk-tablewrap"><table class="blk-table"><thead><tr>';
+  (t.head||[]).forEach(function(x){ h+='<th>'+esc(x)+'</th>'; });
+  h+='</tr></thead><tbody>';
+  (t.rows||[]).forEach(function(r){
+    h+='<tr>'+r.map(function(c,i){ return '<td'+(i===0?' class="rowh"':'')+'>'+esc(c)+'</td>'; }).join('')+'</tr>';
+  });
+  return h+'</tbody></table></div>';
+}
+function stepsHTML(items){
+  return '<ol class="blk-steps">'+items.map(function(s){
+    return '<li><span class="st-when">'+esc(s.when)+'</span>'+
+      '<b class="st-t">'+esc(s.t)+'</b><span class="st-d">'+esc(s.d||'')+'</span></li>';
+  }).join('')+'</ol>';
+}
+function listHTML(items){
+  return '<ul class="blk-list">'+items.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>';
+}
+function warnHTML(w){
+  if(!w) return '';
+  return '<div class="blk-warn"><b class="bw-t">'+esc(w.t||'주의')+'</b>'+
+    '<ul>'+(w.ps||[]).map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul></div>';
+}
 function blocksHTML(blocks){
   return blocks.map(function(b){
-    return '<div class="blk"><h4>'+esc(b.h)+'</h4>'+
-      b.ps.map(function(p){return '<p>'+esc(p)+'</p>';}).join('')+'</div>';
+    var h='<div class="blk">';
+    if(b.kicker) h+='<span class="blk-kick">'+esc(b.kicker)+'</span>';
+    if(b.h) h+='<h4>'+esc(b.h)+'</h4>';
+    if(b.cards) h+=cardsHTML(b.cards);
+    if(b.table) h+=tableHTML(b.table);
+    if(b.steps) h+=stepsHTML(b.steps);
+    if(b.list) h+=listHTML(b.list);
+    (b.ps||[]).forEach(function(p){ h+='<p>'+esc(p)+'</p>'; });
+    if(b.warn) h+=warnHTML(b.warn);
+    return h+'</div>';
   }).join('');
 }
 function sheetHead(m,price){
