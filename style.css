@@ -767,3 +767,6 @@ p,li,td,th,.li-s,.li-lb,.hook-l,.sl,.st-d,.st-t,.card-note,.pz-note,.body-p,.sum
 .nw{white-space:nowrap}
 .pair-i p{font-size:13.5px;line-height:1.68;color:var(--gray-600);margin:0 0 6px;font-weight:600}
 .pair-i p:last-child{margin-bottom:0}
+/* 사육사 한마디 카드: 네이비 배경 유지(흰 글씨 가독) */
+.card.keeper{background:var(--navy) !important;border-color:var(--navy) !important;box-shadow:0 8px 22px rgba(15,23,42,.16) !important}
+.pair{align-items:start}
