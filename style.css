@@ -730,3 +730,5 @@ footer{margin-top:18px;border-top:1px solid var(--gray-100);background:var(--gra
 .blk-table.cols-4 th:nth-child(1),.blk-table.cols-4 td:nth-child(1){width:40px}
 .blk-table.cols-4 th:nth-child(2),.blk-table.cols-4 td:nth-child(2){width:100px}
 .blk-table.cols-4 th:nth-child(3),.blk-table.cols-4 td:nth-child(3){width:72px}
+/* 너구리 카드: 생성 한도로 정지 포스터 유지 (img도 동일 프레임) */
+.tk-v.tk-still{object-fit:cover}
