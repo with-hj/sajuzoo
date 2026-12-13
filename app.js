@@ -16,11 +16,11 @@ function pad2(n){ return (n<10?'0':'')+n; }
 
 /* 오행 컬러 (0목 1화 2토 3금 4수) */
 var ELS = [
-  {c:'#0FA34A', t:'#E8FBF0', bd:'#BFF0D2'},
-  {c:'#FF2E93', t:'#FFE8F3', bd:'#FFC6DE'},
-  {c:'#5E7A00', t:'#F1FFD9', bd:'#DDFFA8'},
-  {c:'#2E7BFF', t:'#E6F4FF', bd:'#C2E2FF'},
-  {c:'#0F172A', t:'#EEF1F8', bd:'#D6DCE9'}
+  {c:'#0FA34A', f:'#22E55D', t:'#E8FBF0', bd:'#BFF0D2'},
+  {c:'#FF2E93', f:'#FF2E93', t:'#FFE8F3', bd:'#FFC6DE'},
+  {c:'#5E7A00', f:'#B8FF2E', t:'#F1FFD9', bd:'#DDFFA8'},
+  {c:'#2E7BFF', f:'#2E7BFF', t:'#E6F4FF', bd:'#C2E2FF'},
+  {c:'#0F172A', f:'#0F172A', t:'#EEF1F8', bd:'#D6DCE9'}
 ];
 var BR_MAIN = [9,5,0,1,4,2,3,5,6,7,4,8];
 
@@ -143,7 +143,7 @@ function barsHTML(ctx){
     h+='<div class="bar-row">'+
         '<span class="bar-dot" style="background:'+es.t+';color:'+es.c+'">'+S.EL_HAN[i]+'</span>'+
         '<span class="bar-lb">'+S.EL_KO[i]+'</span>'+
-        '<span class="bar-track"><span class="bar-fill" style="width:'+Math.max(2,pct[i])+'%;background:'+es.c+'"></span></span>'+
+        '<span class="bar-track"><span class="bar-fill" style="width:'+Math.max(2,pct[i])+'%;background:'+es.f+'"></span></span>'+
         '<span class="bar-v">'+pct[i]+'%</span>'+
       '</div>';
   }
@@ -192,12 +192,12 @@ function renderResult(ctx){
 
   '<section class="log" id="journal">'+
     '<div class="sec-head">'+
-      '<span class="sec-tag c-navy"><i class="st-ico">🎟</i>FREE</span>'+
+      '<span class="sec-tag c-navy"><i class="st-ico">🆓</i>FREE</span>'+
       '<h3>나란 동물 팩폭 일지</h3>'+
     '</div>'+
 
     '<div class="card">'+
-      '<div class="card-h"><span>🪪 사주 4글자</span>'+
+      '<div class="card-h"><span>🀄 사주 4글자</span>'+
         '<span class="badge'+(ctx.input.hasTime?'':' ghost')+'">'+(ctx.input.hasTime?'원국 완성':'시주 비어 있음')+'</span></div>'+
       '<div class="pz-grid">'+pillarHTML(ctx)+'</div>'+
       '<p class="pz-note">'+ (ctx.input.hasTime?'일간(나)은 세 번째 칸. 나머지 세 글자가 나를 둘러싼 판임.':
@@ -231,12 +231,12 @@ function renderResult(ctx){
       '</div>'+
     '</div>'+
 
-    '<div class="card keeper"><span class="kp-lb">🧑‍🌾 사육사 한마디</span><p>'+esc(J.paras[2].replace('사육사 총평: ',''))+'</p></div>'+
+    '<div class="card keeper"><span class="kp-lb">🧢 사육사 한마디</span><p>'+esc(J.paras[2].replace('사육사 총평: ',''))+'</p></div>'+
   '</section>'+
 
   '<section class="menus" id="menus">'+
     '<div class="sec-head">'+
-      '<span class="sec-tag c-sky"><i class="st-ico">🍽</i>더 뜯어보기</span>'+
+      '<span class="sec-tag c-sky"><i class="st-ico">🍖</i>더 뜯어보기</span>'+
       '<h3>우리 하나 더 파볼까</h3>'+
       '<p class="sec-sub">한 끼 값으로 네 사주 한 층 더 뜯어봄</p>'+
     '</div>'+
@@ -285,12 +285,15 @@ function renderResult(ctx){
   }
 }
 
-function menuCardHTML(m){
+var TONES=[{c:'#FF2E93',b:'#FFE8F3'},{c:'#1B62D6',b:'#E6F4FF'},{c:'#5E7A00',b:'#F1FFD9'},
+            {c:'#0F172A',b:'#EEF1F8'},{c:'#0C8F41',b:'#E8FBF0'}];
+function menuCardHTML(m,i){
+  var t=TONES[(i||0)%TONES.length];
   return '<button class="menu-card" id="menu-'+m.id+'" data-id="'+m.id+'">'+
     '<span class="mc-top">'+
       '<span class="mc-no">'+m.no+'</span>'+
       '<span class="mc-emoji">'+m.emoji+'</span>'+
-      '<span class="mc-tag">'+esc(m.tag)+'</span>'+
+      '<span class="mc-tag" style="color:'+t.c+';background:'+t.b+'">'+esc(m.tag)+'</span>'+
       '<span class="mc-price">'+m.price.toLocaleString()+'원</span>'+
     '</span>'+
     '<span class="mc-title">'+esc(m.title)+'</span>'+
