@@ -498,7 +498,7 @@ var MENUS = [
   {id:'habsa', no:'03', price:1700, tag:'동물원 합사 테스트', emoji:'🐾',
    title:'나랑 걔, 같은 우리 넣으면 누가 먼저 물어뜯을까?',
    sub:'상대 생년월일 넣으면 바로 판정', build:buildHabsa},
-  {id:'escape', no:'04', price:1700, tag:'야생 방생 타이밍', emoji:'🚪',
+  {id:'escape', no:'04', price:1700, tag:'야생 방생 타이밍', emoji:'🏃',
    title:'개떡같은 상사랑 이번엔 헤어질 수 있을까?',
    sub:'올해 이직·시험·탈출, 각 나올까?', build:buildEscape},
   {id:'money', no:'05', price:2100, tag:'사료값 털이범 추적', emoji:'🕵️',

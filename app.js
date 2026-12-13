@@ -391,7 +391,7 @@ function sheetFoot(m,open){
 }
 
 /* ---------------- 결과 카드 이미지 ---------------- */
-function wrapText(c, text, x, y, maxW, lh){
+function wrapLines(c, text, maxW){
   var line='', lines=[];
   for(var i=0;i<text.length;i++){
     var t=line+text[i];
@@ -399,15 +399,20 @@ function wrapText(c, text, x, y, maxW, lh){
     else line=t;
   }
   if(line) lines.push(line);
+  return lines;
+}
+
+function wrapText(c, text, x, y, maxW, lh){
+  var lines=wrapLines(c,text,maxW);
   lines.forEach(function(l,i){ c.fillText(l,x,y+i*lh); });
   return y+lines.length*lh;
 }
 
 function saveCard(ctx){
-  var cv=document.createElement('canvas'); cv.width=900; cv.height=1200;
+  var cv=document.createElement('canvas'); cv.width=900; cv.height=1350;
   var c=cv.getContext('2d');
   var a=ctx.animal;
-  c.fillStyle='#F4EFE3'; c.fillRect(0,0,900,1200);
+  c.fillStyle='#F4EFE3'; c.fillRect(0,0,900,1350);
   c.fillStyle='#191713'; c.fillRect(0,0,900,70);
   c.fillStyle='#FFD84D'; c.font='700 26px "Pretendard",-apple-system,sans-serif'; c.textBaseline='middle';
   c.fillText('사주동물원', 40, 36);
@@ -419,15 +424,18 @@ function saveCard(ctx){
     c.fillStyle='#191713';
     c.font='600 25px "Pretendard",-apple-system,sans-serif';
     c.fillText(a.zoo+' · '+a.han+' '+S.EL_HAN[ctx.R.dayEl]+' '+a.ko, 50, 950);
-    c.font='900 50px "Pretendard",-apple-system,sans-serif';
-    var yEnd=wrapText(c, a.name, 50, 1002, 800, 58);
+    c.font='900 54px "Pretendard",-apple-system,sans-serif';
+    var yEnd=wrapText(c, a.name, 50, 1012, 800, 62);
     c.font='400 24px "Pretendard",-apple-system,sans-serif'; c.fillStyle='#4A443A';
-    c.fillText(ctx.name+' · '+ctx.input.y+'.'+pad2(ctx.input.m)+'.'+pad2(ctx.input.d), 50, yEnd+10);
+    c.fillText(ctx.name+' · '+ctx.input.y+'.'+pad2(ctx.input.m)+'.'+pad2(ctx.input.d), 50, yEnd+14);
     c.fillStyle='#191713';
-    c.font='600 26px "Pretendard",-apple-system,sans-serif';
-    wrapText(c, '“'+Z.buildJournal(ctx).oneLine+'”', 50, yEnd+62, 800, 36);
+    c.font='600 27px "Pretendard",-apple-system,sans-serif';
+    var q='“'+Z.buildJournal(ctx).oneLine+'”';
+    var lines=wrapLines(c,q,800);
+    if(lines.length>2){ lines=lines.slice(0,2); lines[1]=lines[1].replace(/.$/,'…'); }
+    lines.forEach(function(l,i){ c.fillText(l,50,1210+i*38); });
     c.fillStyle='#8A8377'; c.font='400 20px "Pretendard",-apple-system,sans-serif';
-    c.fillText('with-hj.github.io/sajuzoo', 50, 1170);
+    c.fillText('with-hj.github.io/sajuzoo', 50, 1318);
   }
 
   var el=document.getElementById('heroMedia');
@@ -452,11 +460,15 @@ function saveCard(ctx){
     c.drawImage(img,(iw-s)/2,(ih-s)/2,s,s,50,100,800,800);
     drawText(); done();
   }
-  if(!el){ drawText(); done(); return; }
-  if(el.tagName==='VIDEO'){
-    try{ drawImg(el); }catch(e){ var im=new Image(); im.onload=function(){drawImg(im);}; im.src='assets/'+a.file; }
-  } else if(el.complete&&el.naturalWidth){ drawImg(el); }
-  else { el.onload=function(){drawImg(el);}; }
+  function drawStill(){
+    var im=new Image();
+    im.onload=function(){ drawImg(im); };
+    im.onerror=function(){ drawText(); done(); };
+    im.src='assets/'+a.file;
+  }
+  if(!el || el.tagName==='VIDEO'){ drawStill(); return; }
+  if(el.complete&&el.naturalWidth){ drawImg(el); }
+  else { el.onload=function(){drawImg(el);}; el.onerror=drawStill; }
 }
 
 /* ---------------- 공유 ---------------- */
