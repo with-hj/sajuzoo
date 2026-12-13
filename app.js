@@ -37,7 +37,7 @@ function rich(s){
 
 /* ---------------- v5 가독성: 문장 단위 문단 쪼개기 ---------------- */
 var MAX_P=44;                 /* 390px에서 한 문단 2줄 상한(글자수) */
-var SUBHEAD_RE=/^([^.!?…\n]{1,14})\s*[—–]\s*([\s\S]+)$/;
+var SUBHEAD_RE=/^([^.!?…\n]{1,12})\s*[—–]\s*([\s\S]+)$/;
 var LABEL_BAD=/(임|함|음|다|요|냐|까|죠|네|지|면)$/;
 function isLabel(x){ x=String(x||'').trim(); return !!x && x.indexOf('.')<0 && !LABEL_BAD.test(x); }
 function sentences(t){
