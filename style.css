@@ -727,3 +727,8 @@ footer{margin-top:18px;border-top:1px solid var(--gray-100);background:var(--gra
 .sum-line .sl{display:block;font-size:16px;line-height:1.66;font-weight:800;letter-spacing:-.025em;color:var(--ink);margin:0 0 5px}
 .sum-line .sl:last-child{margin-bottom:0}
 .blk-table.cols-4 td:nth-child(2),.blk-table.cols-4 th:nth-child(2){text-align:center !important}
+/* 표 2열: 간지 / 기운을 두 줄로 고정 (가운데 정렬 유지) */
+.blk-table td:nth-child(2){white-space:pre-line}
+.blk-table.cols-4 th:nth-child(1),.blk-table.cols-4 td:nth-child(1){width:40px}
+.blk-table.cols-4 th:nth-child(2),.blk-table.cols-4 td:nth-child(2){width:100px}
+.blk-table.cols-4 th:nth-child(3),.blk-table.cols-4 td:nth-child(3){width:72px}

@@ -524,7 +524,7 @@ function tableHTML(t){
   /* 월별 표: '그 달'(간지) + '기운'(성향)을 한 칸으로 합쳐 4칸으로 (모바일 가독성) */
   if(t.head && t.head.length===5 && t.head[1]==='그 달'){
     t={head:['월','그 달 기운','판정','한 줄'], rows:(t.rows||[]).map(function(r){
-      return [r[0], r[1]+' · '+r[2], r[3], r[4]];
+      return [r[0], r[1]+'\n'+r[2], r[3], r[4]];
     })};
   }
   var h='<div class="blk-tablewrap"><table class="blk-table cols-'+((t.head||[]).length)+'"><thead><tr>';
