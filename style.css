@@ -579,3 +579,4 @@ footer{margin-top:18px;border-top:1px solid var(--gray-100);background:var(--gra
 .blk-warn ul{padding-left:0;list-style:none}
 .blk-warn li{position:relative;padding-left:16px}
 .blk-warn li::before{content:"";position:absolute;left:1px;top:10px;width:8px;height:8px;border-radius:2px;background:var(--pink);border:1.5px solid var(--brut)}
+.blk-table.cols-4,.blk-table.cols-3{min-width:0}
