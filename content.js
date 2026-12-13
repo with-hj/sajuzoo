@@ -628,7 +628,8 @@ function buildLove(ctx){
             '친구 구간. 이 달에 말을 꺼내야 다음이 있음',
             '가벼운 자리가 많은 달. 그중 하나가 오래 갈 수도 있음'],
     shake:['일지와 부딪히는 달 — 말실수로 관계가 접힘',
-           '감정이 급해지는 달 — 연락 타이밍이 전부를 바꿈'],
+           '감정이 급해지는 달 — 연락 타이밍이 전부를 바꿈',
+           '일지가 흔들리는 달 — 말보다 시간을 두고 보셈'],
     grow:['일지와 합 — 같은 자리에 또 앉게 되는 달',
           '자연스럽게 가까워지는 달. 억지로 밀 필요 없음']
   };
@@ -636,14 +637,14 @@ function buildLove(ctx){
   function nxt(k){ var v=pickVary(LN[k],cnt[k]); cnt[k]++; return v; }
   var monthRows = y.months.map(function(m){
     var r=brRel(m.branch, R.dBranch);
-    var verdict, note;
-    if(['정재','편재','정관','편관'].indexOf(m.god)>=0){ verdict='인연 들어옴'; note=nxt('in'); }
-    else if(m.god==='식신'||m.god==='상관'){ verdict='내가 먼저 말함'; note=nxt('talk'); }
-    else if(m.god==='정인'||m.god==='편인'){ verdict='혼자 설렘'; note=nxt('self'); }
-    else { verdict='친구 구간'; note=nxt('friend'); }
-    if(r==='충'){ verdict='흔들림 주의'; note=nxt('shake'); }
-    else if(r==='육합'){ verdict='관계 진전'; note=nxt('grow'); }
-    return [m.label, STEM_READ[m.stem]+BR_READ[m.branch]+' '+BR_EMO[m.branch], m.god, verdict, note];
+    var key, verdict;
+    if(['정재','편재','정관','편관'].indexOf(m.god)>=0){ key='in'; verdict='인연 들어옴'; }
+    else if(m.god==='식신'||m.god==='상관'){ key='talk'; verdict='내가 먼저 말함'; }
+    else if(m.god==='정인'||m.god==='편인'){ key='self'; verdict='혼자 설렘'; }
+    else { key='friend'; verdict='친구 구간'; }
+    if(r==='충'){ key='shake'; verdict='흔들림 주의'; }
+    else if(r==='육합'){ key='grow'; verdict='관계 진전'; }
+    return [m.label, STEM_READ[m.stem]+BR_READ[m.branch]+' '+BR_EMO[m.branch], m.god, verdict, nxt(key)];
   });
 
   var blocks=[];
@@ -1193,11 +1194,13 @@ function buildMoney(ctx){
           '작은 지출이 여러 번 나는 달. 합치면 커짐'],
     gain:['돈이 도는 달 — 들어오면 바로 떼어놓기',
           '수입이 있는 달. 쓸 곳을 정하기 전에 옮기는 게 핵심',
-          '이 달에 기준만 정해두면 1년이 편해짐'],
+          '이 달에 기준만 정해두면 1년이 편해짐',
+          '돈이 들어오는 달. 들어온 날 바로 옮기면 다음 달이 가벼움'],
     watch:['평범한 달. 평범한 달에 안 새면 나머지가 남음',
            '큰일 없는 달. 이 달을 넘기면 다음이 쉬워짐',
            '무난한 달. 무난할 때 기록해두면 다음 달이 보임',
-           '잔잔한 달. 고정 지출 점검하기 좋은 달임'],
+           '잔잔한 달. 고정 지출 점검하기 좋은 달임',
+           '새는 게 없어도 심심한 달. 이 달엔 기록만 해두셈'],
     chung:['일지와 충 — 판단이 급해져서 큰 지출이 나감',
            '부딪히는 달. 계약·결제는 하루만 미루셈'],
     hap:['일지와 합 — 만남·선물·모임으로 나감',
@@ -1207,13 +1210,13 @@ function buildMoney(ctx){
   function mnext(k){ var v=pickVary(MN[k],mcnt[k]); mcnt[k]++; return v; }
   var monthRows = y.months.map(function(m){
     var r=brRel(m.branch,R.dBranch);
-    var verdict, note;
-    if(['겁재','편재','상관'].indexOf(m.god)>=0){ verdict='털리는 달'; note=mnext('leak'); }
-    else if(['정재','정관','식신'].indexOf(m.god)>=0){ verdict='들어오는 달'; note=mnext('gain'); }
-    else { verdict='지켜보는 달'; note=mnext('watch'); }
-    if(r==='충'){ verdict='주의'; note=mnext('chung'); }
-    else if(r==='육합'){ verdict='사람 지출'; note=mnext('hap'); }
-    return [m.label, STEM_READ[m.stem]+BR_READ[m.branch]+' '+BR_EMO[m.branch], m.god, verdict, note];
+    var key, verdict;
+    if(['겁재','편재','상관'].indexOf(m.god)>=0){ key='leak'; verdict='털리는 달'; }
+    else if(['정재','정관','식신'].indexOf(m.god)>=0){ key='gain'; verdict='들어오는 달'; }
+    else { key='watch'; verdict='지켜보는 달'; }
+    if(r==='충'){ key='chung'; verdict='주의'; }
+    else if(r==='육합'){ key='hap'; verdict='사람 지출'; }
+    return [m.label, STEM_READ[m.stem]+BR_READ[m.branch]+' '+BR_EMO[m.branch], m.god, verdict, mnext(key)];
   });
 
   var investStyle, investWhy, badInvest;
