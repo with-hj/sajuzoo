@@ -385,9 +385,9 @@ function restoreBirth(){
 }
 
 /* ---------------- 렌더 ---------------- */
-var HOUR_LABEL=['자시 (23:00~00:59)','축시 (01:00~02:59)','인시 (03:00~04:59)','묘시 (05:00~06:59)',
-  '진시 (07:00~08:59)','사시 (09:00~10:59)','오시 (11:00~12:59)','미시 (13:00~14:59)',
-  '신시 (15:00~16:59)','유시 (17:00~18:59)','술시 (19:00~20:59)','해시 (21:00~22:59)'];
+var HOUR_LABEL=['자시 (23:30~01:29)','축시 (01:30~03:29)','인시 (03:30~05:29)','묘시 (05:30~07:29)',
+  '진시 (07:30~09:29)','사시 (09:30~11:29)','오시 (11:30~13:29)','미시 (13:30~15:29)',
+  '신시 (15:30~17:29)','유시 (17:30~19:29)','술시 (19:30~21:29)','해시 (21:30~23:29)'];
 
 function pillarHTML(ctx){
   var R=ctx.R, cols=[
@@ -575,7 +575,7 @@ function renderResult(ctx, fromHistory){
 /* 입소 신청서 · 합사 상대 폼이 같이 쓰는 태어난 시간 옵션 */
 function hourOptions(first){
   var h='<option value="">'+first+'</option>';
-  for(var i=0;i<12;i++) h+='<option value="'+i+'">'+HOUR_LABEL[i].replace(' (',' ')+'</option>';
+  for(var i=0;i<12;i++) h+='<option value="'+i+'">'+HOUR_LABEL[i].replace(' (',' ').replace(')','')+'</option>';
   return h;
 }
 var TONES=[{c:'#FF2E93',b:'#FFE8F3'},{c:'#1B62D6',b:'#E6F4FF'},{c:'#5E7A00',b:'#F1FFD9'},
@@ -1357,8 +1357,8 @@ function init(){
           '<button type="button" class="dr-out" data-dr="logout">로그아웃</button>'+
         '</div>'+
         '<div class="dr-bal">'+
-          '<span class="drb c"><img class="sz-ico" src="assets/icon-carrot.png?v=81" alt="" width="16" height="16"><b>'+SZACC.carrot()+'</b></span>'+
-          '<span class="drb p"><img class="sz-ico" src="assets/icon-paw.png?v=81" alt="" width="16" height="16"><b>'+SZACC.paw()+'</b></span>'+
+          '<span class="drb c"><img class="sz-ico" src="assets/icon-carrot.png?v=82" alt="" width="16" height="16"><b>'+SZACC.carrot()+'</b></span>'+
+          '<span class="drb p"><img class="sz-ico" src="assets/icon-paw.png?v=82" alt="" width="16" height="16"><b>'+SZACC.paw()+'</b></span>'+
         '</div>';
     }else{
       box.innerHTML=
