@@ -483,7 +483,7 @@ footer{margin-top:18px;border-top:1px solid var(--gray-100);background:var(--gra
 /* ---------- bottom sheet ---------- */
 .sheet-overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(15,23,42,.5);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility .2s}
 .sheet-overlay.on{opacity:1;visibility:visible;pointer-events:auto}
-.sheet{width:100%;max-width:480px;max-height:94vh;max-height:min(94dvh,calc(100dvh - 26px));background:#fff;border-radius:26px 26px 0 0;display:flex;flex-direction:column;transform:translateY(20px);transition:transform .24s ease}
+.sheet{width:100%;max-width:480px;max-height:94vh;max-height:min(94dvh,calc(100dvh - 18px));background:#fff;border-radius:26px 26px 0 0;display:flex;flex-direction:column;transform:translateY(20px);transition:transform .24s ease}
 .sheet-overlay.on .sheet{transform:translateY(0)}
 .sheet-head{position:relative;padding:15px 18px 11px;border-bottom:1px solid var(--gray-100)}
 .sheet-tag{display:inline-block;font-size:10.5px;font-weight:900;letter-spacing:-.01em;color:var(--pink);background:var(--pink-50);border-radius:999px;padding:4px 10px}
