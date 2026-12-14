@@ -33,13 +33,15 @@ function lsRead(k){ try{ return localStorage.getItem(k); }catch(e){ return null;
 function lsWrite(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,v); }catch(e){} }
 var ADMIN = lsRead(ADMIN_KEY)==='1';                 /* 관리자 모드 자체 */
 var ADMINPASS = lsRead(ADMINPASS_KEY)!=='0';         /* 무료 패스(당근 999·9종 해금) */
-/* 주소 파라미터로도 진입 */
+/* 주소 파라미터로도 진입 (?admin=0000 은 기기에 저장 · ?preview=1 은 이번 화면에서만) */
 (function(){
   try{
     var q=new URLSearchParams(location.search);
-    if(q.get('preview')==='1' || q.get('admin')===ADMIN_PW){
+    if(q.get('admin')===ADMIN_PW){
       ADMIN=true; ADMINPASS=true;
       lsWrite(ADMIN_KEY,'1'); lsWrite(ADMINPASS_KEY,'1');
+    }else if(q.get('preview')==='1'){
+      ADMIN=true; ADMINPASS=true;
     }
   }catch(e){}
 })();
