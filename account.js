@@ -22,7 +22,7 @@ function isDemo(){ return !CF.SUPABASE_URL || !CF.SUPABASE_ANON_KEY; }
 /* =====================================================================
    🛠 관리자 모드 (대표 전용 체험 모드) — v70
    · 진입: 푸터 맨 아래 '관리자' → 비밀번호 0000 / URL ?admin=0000·?preview=1
-   · 켜면: 상단에 ADMIN 뱃지 · 당근 999개 · 유료 9종 전체 무료 해금
+   · 켜면: 헤더 옆 🛠 관리자 버튼 · 당근 999개 · 유료 9종 전체 열림(대표 계정은 로그인 시 자동)
    · 관리자 패널에서 무료 패스 ON/OFF · 가입자 DB 확인
    ===================================================================== */
 var ADMIN_PW   = String(CF.ADMIN_PW||'0000');
@@ -833,8 +833,7 @@ function renderHeader(){
   b.setAttribute('aria-label', isAdmin()
     ? '관리자 모드 · 당근 '+carrot()+'개, 발도장 '+paw()+'개 · 누르면 지갑'
     : (U ? '내 지갑 열기. 당근 '+carrot()+'개, 발도장 '+paw()+'개' : '로그인하고 내 당근·발도장 보기'));
-  b.innerHTML=(isAdmin()?'<span class="ad-tag">ADMIN</span>':'')+
-    '<span class="wb-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=71" alt="" width="18" height="18"><b>'+carrot()+'</b></span>'+
+  b.innerHTML='<span class="wb-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=71" alt="" width="18" height="18"><b>'+carrot()+'</b></span>'+
     '<span class="wb-sep" aria-hidden="true"></span>'+
     '<span class="wb-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=71" alt="" width="18" height="18"><b>'+paw()+'</b></span>';
   renderAdminBtn();
@@ -844,7 +843,7 @@ function renderHeader(){
 /* 헤더 지갑 칩 옆 · 드로어 상단의 🛠 관리자 바로가기 버튼 */
 function renderAdminQuick(){
   var q=$('#szAdminQuick');
-  if(q){ q.hidden=!isAdmin(); q.style.display=isAdmin()?'':'none'; q.classList.toggle('pass', isAdminPass()); }
+  if(q){ q.hidden=!isAdmin(); q.style.display=isAdmin()?'':'none'; }
   var dd=$('#szDrAdmin');
   if(dd){ dd.hidden=!isAdmin(); dd.style.display=isAdmin()?'':'none'; }
 }
@@ -866,7 +865,7 @@ function setAdmin(on,silent){
   lsWrite(ADMIN_KEY, ADMIN?'1':null);
   if(!ADMIN) lsWrite(ADMINPASS_KEY,null);
   renderHeader(); emit();
-  if(!silent) toast(ADMIN?'🛠 관리자 모드 ON · 당근 999 · 유료 9종 전체 열림':'관리자 모드 꺼짐 · 일반 손님 화면이야');
+  if(!silent) toast(ADMIN?'🛠 대표 관리자 모드 ON':'손님 시점으로 전환했어 · 결제창·잠금 화면 그대로 보임');
 }
 function setAdminPass(on,silent){
   ADMINPASS=!!on; OWNER_OFF = !ADMINPASS; lsWrite(ADMINPASS_KEY, ADMINPASS?'1':'0');
@@ -885,7 +884,7 @@ function openAdminGate(){
     '<div class="adm-head"><span class="adm-tag">ADMIN ONLY</span><button type="button" class="am-x" id="agX" aria-label="닫기">✕</button></div>'+
     '<span class="adm-lock" aria-hidden="true">🔐</span>'+
     '<h3>관리자 모드</h3>'+
-    '<p class="adm-sub">비밀번호를 넣으면 대표 전용 체험 모드가 열려.<br>당근 999개 · 유료 9종 전체 무료.</p>'+
+    '<p class="adm-sub">대표 전용 운영 화면이야.<br>회원 명단과 DB 상태를 여기서 봐.</p>'+
     '<input id="agPw" class="adm-input" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="비밀번호">'+
     '<p class="adm-err" id="agErr"></p>'+
     '<button type="button" class="adm-go" id="agGo">들어가기</button>'+
@@ -898,7 +897,7 @@ function openAdminGate(){
   function submit(){
     if(String(pw.value||'').trim()===ADMIN_PW){
       close(); setAdmin(true,true); setAdminPass(true,true);
-      toast('🛠 관리자 모드 ON · 당근 999 · 유료 9종 전체 열림');
+      toast('🛠 대표 관리자 모드 ON');
       openAdminPanel();
     }else{
       err.textContent='비밀번호가 달라. 다시 넣어봐.';
@@ -925,7 +924,7 @@ function demoUsersHTML(){
   }).join('')+'</ul>';
 }
 
-/* 관리자 패널 */
+/* 관리자 패널 — v71 (대표 운영 화면) */
 function openAdminPanel(){
   var old=$('#adminPanel'); if(old) old.remove();
   var dash=String(CF.SUPABASE_DASHBOARD||('https://supabase.com/dashboard/project/'+(CF.SUPABASE_PROJECT_REF||''))).replace(/\/+$/,'')+'/editor';
@@ -933,46 +932,28 @@ function openAdminPanel(){
   d.id='adminPanel'; d.className='adm-modal';
   d.innerHTML=''+
   '<div class="adm-back" id="apBack"></div>'+
-  '<div class="adm-box wide" role="dialog" aria-modal="true" aria-label="관리자 패널">'+
-    '<div class="adm-head"><span class="adm-tag">ADMIN MODE</span><button type="button" class="am-x" id="apX" aria-label="닫기">✕</button></div>'+
-    '<h3>사주동물원 관리자</h3>'+
-    '<p class="adm-sub">대표 전용 · 손님 화면엔 안 보임</p>'+
+  '<div class="adm-box wide" role="dialog" aria-modal="true" aria-label="대표 관리자 패널">'+
+    '<div class="adm-head"><span class="adm-tag">ADMIN</span><button type="button" class="am-x" id="apX" aria-label="닫기">✕</button></div>'+
+    '<h3>👑 대표 관리자 (스앤빅)</h3>'+
+    '<p class="adm-sub">회원 및 서비스 운영 현황</p>'+
 
-    '<div class="adm-row">'+
-      '<div class="adm-rowt"><b>유료 9종 전체 무료 해금</b><span>당근 999개 프리패스</span></div>'+
-      '<button type="button" class="adm-sw'+(isAdminPass()?' on':'')+'" id="admPassSw" aria-pressed="'+(isAdminPass()?'true':'false')+'" aria-label="무료 패스 켜기 끄기"><i></i><span>'+(isAdminPass()?'ON':'OFF')+'</span></button>'+
-    '</div>'+
-    '<p class="adm-now" id="admNow">'+(isAdminPass()
-      ? '지금 당근 <b>'+adminCarrot()+'</b>개 · 유료 9종 전부 열림 · 결제 없이 바로 열람'
-      : '무료 패스 OFF · 일반 손님처럼 잠금 화면으로 보임')+'</p>'+
-
-    '<p class="adm-sect">가입자 DB</p>'+
+    '<p class="adm-sect">회원 DB</p>'+
     '<div class="adm-mode">'+(isDemo()
       ? '지금 <b>데모 모드</b> · Supabase 키를 넣으면 실제 회원 DB로 바뀜'
       : '지금 <b>운영 모드</b> · Supabase llmheszmnqzvyteufafy 연결됨')+'</div>'+
     '<div class="adm-dbstate" id="admDbState">회원 DB 상태 확인 중…</div>'+
     '<div class="adm-dbrow">'+
+      '<button type="button" class="adm-db" id="admUsers">회원 명단 조회</button>'+
       '<a class="adm-dash" href="'+esc(dash)+'" target="_blank" rel="noopener">Supabase DB 열기 ↗</a>'+
-      (isDemo()?'':'<button type="button" class="adm-db" id="admUsers">admin-users로 회원 보기</button>')+
     '</div>'+
-    '<div class="adm-dbout" id="admDbOut">'+(isDemo()?demoUsersHTML():'<p class="adm-note">실제 회원은 Supabase에 쌓여. <b>admin-users로 회원 보기</b>를 누르거나 <b>Supabase DB 열기</b>로 보면 돼.</p>')+'</div>'+
+    '<div class="adm-dbout" id="admDbOut">'+(isDemo()?demoUsersHTML():'<p class="adm-note">버튼을 누르면 가입한 사육사 명단이 여기 뜼다. (대표 계정으로 로그인한 상태에서만 열림)</p>')+'</div>'+
 
-    '<div class="adm-foot"><button type="button" class="adm-off" id="admOff">관리자 모드 끄기</button></div>'+
+    '<div class="adm-foot"><button type="button" class="adm-off" id="admOff">손님 시점으로 전환</button></div>'+
   '</div>';
   document.body.appendChild(d); syncScroll();
   var close=function(){ d.remove(); syncScroll(); };
   d.querySelector('#apX').addEventListener('click',close);
   d.querySelector('#apBack').addEventListener('click',close);
-  d.querySelector('#admPassSw').addEventListener('click',function(){
-    setAdminPass(!isAdminPass(),true);
-    this.classList.toggle('on', isAdminPass());
-    this.setAttribute('aria-pressed', isAdminPass()?'true':'false');
-    this.querySelector('span').textContent = isAdminPass()?'ON':'OFF';
-    var now=d.querySelector('#admNow');
-    if(now) now.innerHTML = isAdminPass()
-      ? '지금 당근 <b>'+adminCarrot()+'</b>개 · 유료 9종 전부 열림 · 결제 없이 바로 열람'
-      : '무료 패스 OFF · 일반 손님처럼 잠금 화면으로 보임';
-  });
   var ub=d.querySelector('#admUsers');
   if(ub) ub.addEventListener('click',loadAdminUsers);
   d.querySelector('#admOff').addEventListener('click',function(){ setAdmin(false); close(); });
@@ -1003,35 +984,54 @@ function checkDbState(dash){
   }).catch(function(){ el.innerHTML='<b class="warn">⚠ 회원 DB에 못 붙음</b> · 키·네트워크 확인'; });
 }
 
-/* admin-users Edge Function 호출 슬롯 (배포 전이면 안내) */
+/* 회원 명단 조회 — naver-auth 옆에 둔 admin-users 함수(대표 계정 전용) — v71 */
 function loadAdminUsers(){
   var out=$('#admDbOut'); if(!out) return;
-  out.innerHTML='<p class="adm-note">admin-users 함수 부르는 중…</p>';
+  if(isDemo()){ out.innerHTML=demoUsersHTML(); return; }
   var s=SB.session();
-  var tk=(s&&s.access_token)||SB.key();
+  if(!s || !s.access_token){
+    out.innerHTML='<p class="adm-warn">대표 계정으로 로그인하면 명단이 열려.</p>'+
+      '<p class="adm-note">로그인 버튼으로 haj00011000@gmail.com 같은 대표 메일로 들어오면, 이 화면이 바로 관리자 모드로 바뀌고 명단도 보임.</p>';
+    return;
+  }
+  out.innerHTML='<p class="adm-note">회원 명단 불러오는 중…</p>';
   fetch(SB.fn()+'/admin-users',{
     method:'POST',
-    headers:{'Content-Type':'application/json',apikey:SB.key(),Authorization:'Bearer '+tk},
-    body:JSON.stringify({limit:50})
+    headers:{'Content-Type':'application/json',apikey:SB.key(),Authorization:'Bearer '+s.access_token},
+    body:JSON.stringify({limit:200})
   }).then(function(r){
     return r.text().then(function(t){
       var j=null; try{ j=t?JSON.parse(t):null; }catch(e){ j=t; }
-      if(!r.ok) { var m=(j&&(j.error||j.message||j.msg))||('HTTP '+r.status); throw new Error(typeof m==='string'?m:'함수 응답 오류'); }
+      if(!r.ok){
+        var m=(j&&(j.error||j.message||j.msg))||('HTTP '+r.status);
+        var er=new Error(typeof m==='string'?m:'명단을 못 불렀어'); er.status=r.status; throw er;
+      }
       return j;
     });
   }).then(function(j){
     var list=(j&&(j.users||j.profiles||j.data))||[];
-    if(!list.length){ out.innerHTML='<p class="adm-empty">함수는 응답했는데 회원이 0명이야.</p>'; return; }
-    out.innerHTML='<ul class="adm-users">'+list.map(function(u){
-      return '<li><b>'+esc(u.nickname||u.nick||u.email||'회원')+'</b>'+
-        '<span>'+esc(u.email||'')+'</span>'+
-        '<em>🥕 '+(u.carrots||0)+' · 🐾 '+(u.paw_stamps||0)+(u.created_at?' · '+String(u.created_at).slice(0,10):'')+'</em></li>';
-    }).join('')+'</ul>';
+    if(!list.length){
+      out.innerHTML='<p class="adm-empty">아직 가입한 사육사가 0명이야. 첫 회원을 기다리는 중 🦁</p>';
+      return;
+    }
+    var total=(j&&j.total)||list.length;
+    out.innerHTML='<p class="adm-note"><b>총 '+total+'명</b>'+(j&&j.viewer?' · '+esc(j.viewer):'')+'</p>'+
+      '<ul class="adm-users">'+list.map(function(u){
+        var when=u.created_at?String(u.created_at).slice(0,10):'';
+        return '<li><b>'+esc(u.nickname||'익명의 사육사')+'</b>'+
+          '<span>'+esc(u.email||'')+(u.provider?' · '+esc(u.provider):'')+'</span>'+
+          '<em>🥕 '+(u.carrots||0)+' · 🐾 '+(u.paw_stamps||0)+(when?' · '+when:'')+'</em></li>';
+      }).join('')+'</ul>';
   }).catch(function(e){
     var em=String((e&&e.message)||e);
-    if(/Failed to fetch|NetworkError|Load failed/i.test(em)) em='함수가 아직 없거나 응답이 없어';
-    out.innerHTML='<p class="adm-warn">admin-users Edge Function이 아직 배포 전이야.</p>'+
-      '<p class="adm-note">Supabase → Edge Functions에 <b>admin-users</b>를 올리면 여기서 회원 목록이 바로 보임. 그전엔 위 <b>Supabase DB 열기</b>로 보면 돼.</p>'+
+    if(e&&e.status===403){
+      out.innerHTML='<p class="adm-warn">대표 계정으로 로그인해야 볼 수 있어.</p>'+
+        '<p class="adm-note">지금 로그인한 계정은 대표 계정이 아니거나 로그인 전이야.</p>';
+      return;
+    }
+    if(/Failed to fetch|NetworkError|Load failed/i.test(em)) em='함수 응답이 없어';
+    out.innerHTML='<p class="adm-warn">명단을 못 불러와.</p>'+
+      '<p class="adm-note">잠시 뒤 다시 누르거나 위 <b>Supabase DB 열기</b>로 직접 보셈.</p>'+
       '<p class="adm-note dim">'+esc(em)+'</p>';
   });
 }
