@@ -33,7 +33,8 @@ function lsRead(k){ try{ return localStorage.getItem(k); }catch(e){ return null;
 function lsWrite(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,v); }catch(e){} }
 var ADMIN = lsRead(ADMIN_KEY)==='1';                 /* 관리자 모드 자체 */
 var ADMINPASS = lsRead(ADMINPASS_KEY)!=='0';         /* 무료 패스(당근 999·9종 해금) */
-/* 주소 파라미터로도 진입 (?admin=0000 은 기기에 저장 · ?preview=1 은 이번 화면에서만) */
+var VIP = false;                                     /* 친구 공유용 무료 체험 (?vip=zoo, 관리자 버튼 없음) */
+/* 주소 파라미터로도 진입 (?admin=0000 은 기기에 저장 · ?preview=1 은 이번 화면에서만 · ?vip=zoo 는 친구 공유용) */
 (function(){
   try{
     var q=new URLSearchParams(location.search);
@@ -42,6 +43,8 @@ var ADMINPASS = lsRead(ADMINPASS_KEY)!=='0';         /* 무료 패스(당근 999
       lsWrite(ADMIN_KEY,'1'); lsWrite(ADMINPASS_KEY,'1');
     }else if(q.get('preview')==='1'){
       ADMIN=true; ADMINPASS=true;
+    }else if(q.get('vip')==='zoo'){
+      VIP=true;
     }
   }catch(e){}
 })();
@@ -509,7 +512,7 @@ function closeUnlock(){ var m=$('#unlockModal'); if(m) m.remove(); syncScroll();
    ===================================================================== */
 function carrot(){ if(isAdminPass()) return adminCarrot(); return U ? (U.carrot||0) : 0; }
 function paw(){ return U ? (U.paw||0) : 0; }
-function unlocked(id){ if(isAdminPass()) return true; return !!(U && (U.unlocked||[]).indexOf(id)>=0); }
+function unlocked(id){ if(isAdminPass() || VIP) return true; return !!(U && (U.unlocked||[]).indexOf(id)>=0); }
 
 /* =====================================================================
    🥕 당근 충전소
