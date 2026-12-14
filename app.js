@@ -1165,7 +1165,7 @@ var KAKAO_STATE='idle';   /* idle | loading | ready | off */
 var kakaoWait=[];
 
 function kakaoReady(){
-  try{ return !!(KAKAO_STATE==='ready' && window.Kakao && Kakao.Share && Kakao.isInitialized && Kakao.isInitialized()); }
+  try{ return !!(window.Kakao && Kakao.Share && Kakao.isInitialized && Kakao.isInitialized()); }
   catch(e){ return false; }
 }
 function kakaoFlush(){
