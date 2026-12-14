@@ -12,21 +12,60 @@
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
 <script>window.__ERRS=[];addEventListener("error",function(e){window.__ERRS.push((e.message||"")+" @"+((e.filename||"").split("/").pop())+":"+e.lineno)});addEventListener("unhandledrejection",function(e){window.__ERRS.push("reject:"+((e.reason&&e.reason.message)||e.reason))});</script>
-<link rel="stylesheet" href="style.css?v=67">
+<link rel="stylesheet" href="style.css?v=68">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 </head>
 <body>
 
 <header class="topbar">
-  <button type="button" class="brand" id="brandHome" aria-label="처음 화면으로 돌아가기"><span class="brand-ico">🦁</span> 사주동물원</button>
+  <button type="button" class="brand" id="brandHome" aria-label="처음 화면으로 돌아가기"><span class="brand-ico">🦁</span><span class="brand-t">사주동물원</span></button>
   <div class="top-right">
-    <span class="top-tag">SAJU ZOO</span>
-    <button type="button" class="wallet-btn" id="walletBtn" aria-label="로그인 또는 내 당근 열기">
-      <span class="wb-ico">🥕</span><span class="wb-t">로그인 / 내 당근</span>
+    <button type="button" class="wallet-btn" id="szWalletChip" aria-label="로그인하고 내 당근·발도장 보기">
+      <span class="wb-chip c"><i aria-hidden="true">🥕</i><b>0</b></span><span class="wb-sep" aria-hidden="true"></span><span class="wb-chip p"><i aria-hidden="true">🐾</i><b>0</b></span>
+    </button>
+    <button type="button" class="menu-btn" id="szMenuBtn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="szDrawer">
+      <span class="mb-lines" aria-hidden="true"><i></i><i></i><i></i></span>
     </button>
   </div>
 </header>
+
+<!-- ============ v68 우측 사이드 메뉴 ============ -->
+<div class="sz-drawer" id="szDrawer" aria-hidden="true">
+  <div class="dr-back" id="szDrawerBack"></div>
+  <aside class="dr-panel" role="dialog" aria-modal="true" aria-labelledby="szDrTitle">
+    <div class="dr-head">
+      <span class="dr-headbrand"><span class="dr-hico" aria-hidden="true">🦁</span><span class="dr-htitle" id="szDrTitle">사주동물원</span></span>
+      <button type="button" class="dr-x" id="szDrawerX" aria-label="메뉴 닫기">✕</button>
+    </div>
+
+    <div class="dr-profile" id="szDrProfile"></div>
+
+    <nav class="dr-nav" aria-label="동물원 메뉴">
+      <p class="dr-sect">ZOO MENU</p>
+      <button type="button" class="dr-i" data-dr="wallet">
+        <span class="dr-ic ic-carrot" aria-hidden="true">🥕</span><span class="dr-lb">당근 충전소</span><span class="dr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="dr-i" data-dr="paw">
+        <span class="dr-ic ic-paw" aria-hidden="true">🐾</span><span class="dr-lb">발도장 친구초대</span><span class="dr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="dr-i" data-dr="themes">
+        <span class="dr-ic ic-zoo" aria-hidden="true">🦁</span><span class="dr-lb">10개 동물 테마 구경하기</span><span class="dr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="dr-i" data-dr="form">
+        <span class="dr-ic ic-form" aria-hidden="true">📜</span><span class="dr-lb">내 동물 본캐 뽑기</span><span class="dr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="dr-i" data-dr="talk">
+        <span class="dr-ic ic-talk" aria-hidden="true">💬</span><span class="dr-lb">문의하기</span><span class="dr-arrow" aria-hidden="true">›</span>
+      </button>
+    </nav>
+
+    <div class="dr-foot">
+      <p class="dr-mail">문의 <b>sajutome@gmail.com</b></p>
+      <p class="dr-note"><span class="dr-tag">SAJU ZOO</span> 재미로 보는 사주 · © 2026 스앤빅</p>
+    </div>
+  </aside>
+</div>
 
 <main>
   <!-- ============ 입소 ============ -->
@@ -293,10 +332,10 @@
 
 <div class="sheet-overlay" id="sheetOverlay"><div class="sheet" id="sheet"></div></div>
 
-<script src="config.js?v=67"></script>
-<script src="account.js?v=67"></script>
-<script src="engine.js?v=67"></script>
-<script src="content.js?v=67"></script>
-<script src="app.js?v=67"></script>
+<script src="config.js?v=68"></script>
+<script src="account.js?v=68"></script>
+<script src="engine.js?v=68"></script>
+<script src="content.js?v=68"></script>
+<script src="app.js?v=68"></script>
 </body>
 </html>

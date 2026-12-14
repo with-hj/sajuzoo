@@ -1029,3 +1029,141 @@ p,li,td,th,.li-s,.li-lb,.hook-l,.sl,.st-d,.st-t,.card-note,.pz-note,.body-p,.sum
   .top-tag{display:none}
   .wallet-btn{height:32px;padding:0 9px;font-size:10.5px}
 }
+
+/* =====================================================================
+   v68 — 상단 🥕·🐾 재화 칩 + ☰ 우측 사이드 메뉴
+   (사주아이 연회색 알약과 구분: 1.5px 다크 외곽선 + 하드 섀도 네오팝 톤)
+   ===================================================================== */
+.topbar{gap:10px}
+.top-tag{display:none}                                   /* 장식 뱃지는 드로어 안으로 이동 */
+.top-right{display:flex;align-items:center;gap:8px;min-width:0;flex:0 0 auto}
+.brand{gap:5px;font-size:16px;line-height:1;padding:0}
+.brand-t{white-space:nowrap}
+.brand-ico{font-size:17px;line-height:1}
+
+/* ---- 재화 칩 : 🥕 0 │ 🐾 0 ---- */
+.wallet-btn{
+  height:34px;padding:0 11px;gap:7px;
+  border:1.5px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);
+  box-shadow:2px 2px 0 var(--ink);
+  transition:transform .1s ease,box-shadow .1s ease;
+}
+.wallet-btn:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--ink)}
+.wallet-btn.on{background:var(--navy);border-color:var(--ink);color:#fff;box-shadow:2px 2px 0 var(--lime);gap:7px;padding:0 11px}
+.wb-chip{display:flex;align-items:center;gap:3px;line-height:1;letter-spacing:-.02em}
+.wb-chip i{font-style:normal;font-size:12.5px;line-height:1}
+.wb-chip b{font-size:12.5px;font-weight:900;line-height:1;letter-spacing:0;font-variant-numeric:tabular-nums}
+.wallet-btn .wb-chip.c b{color:var(--pink)}
+.wallet-btn .wb-chip.p b{color:var(--navy)}
+.wallet-btn.on .wb-chip.c b{color:var(--lime)}
+.wallet-btn.on .wb-chip.p b{color:#fff}
+.wb-sep{width:1px;height:12px;border-radius:1px;background:var(--gray-200);margin:0 1px}
+.wallet-btn.on .wb-sep{background:rgba(255,255,255,.3)}
+
+/* ---- ☰ 메뉴 버튼 ---- */
+.menu-btn{
+  flex:0 0 auto;width:34px;height:34px;display:grid;place-items:center;padding:0;
+  border:1.5px solid var(--ink);border-radius:11px;background:#fff;
+  box-shadow:2px 2px 0 var(--ink);transition:transform .1s ease,box-shadow .1s ease;
+  -webkit-appearance:none;appearance:none;
+}
+.menu-btn:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--ink)}
+.menu-btn:focus-visible{outline:2px solid var(--pink);outline-offset:3px}
+.mb-lines{position:relative;display:block;width:15px;height:10px}
+.mb-lines i{position:absolute;left:0;width:15px;height:2px;border-radius:1px;background:var(--ink)}
+.mb-lines i:nth-child(1){top:0}
+.mb-lines i:nth-child(2){top:4px}
+.mb-lines i:nth-child(3){top:8px}
+
+/* ---- 우측 슬라이드 드로어 ---- */
+.sz-drawer{position:fixed;inset:0;z-index:70;pointer-events:none}
+.sz-drawer.on{pointer-events:auto}
+.dr-back{position:absolute;inset:0;background:rgba(15,23,42,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;transition:opacity .24s ease}
+.sz-drawer.on .dr-back{opacity:1}
+.dr-panel{
+  position:absolute;top:0;right:0;bottom:0;width:min(85vw,334px);
+  display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) 0 calc(16px + env(safe-area-inset-bottom));
+  background:#fff;border-left:1.5px solid var(--ink);border-radius:24px 0 0 24px;
+  box-shadow:-10px 0 34px rgba(15,23,42,.22);
+  overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  transform:translateX(103%);visibility:hidden;
+  transition:transform .3s cubic-bezier(.2,.86,.2,1),visibility 0s linear .3s;
+}
+.sz-drawer.on .dr-panel{transform:translateX(0);visibility:visible;
+  transition:transform .3s cubic-bezier(.2,.86,.2,1),visibility 0s}
+.dr-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 0}
+.dr-headbrand{display:flex;align-items:center;gap:6px;min-width:0}
+.dr-hico{font-size:17px;line-height:1}
+.dr-htitle{font-size:16px;font-weight:900;letter-spacing:-.03em;white-space:nowrap}
+.dr-tag{display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:7.5px;font-weight:900;letter-spacing:.12em;line-height:1.5;color:var(--ink);background:var(--lime);border:1.5px solid var(--ink);border-radius:5px;padding:1px 5px;margin-right:4px;vertical-align:1px;white-space:nowrap}
+.dr-x{
+  flex:0 0 auto;width:32px;height:32px;display:grid;place-items:center;padding:0;
+  border:1.5px solid var(--ink);border-radius:50%;background:#fff;
+  color:var(--ink);font-family:inherit;font-size:12px;font-weight:900;line-height:1;
+  box-shadow:2px 2px 0 var(--ink);transition:transform .1s ease,box-shadow .1s ease;
+}
+.dr-x:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--ink)}
+
+/* 프로필 */
+.dr-profile{margin:14px 16px 0}
+.dr-card{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1.5px solid var(--ink);border-radius:16px;background:var(--lime-50)}
+.dr-card.guest{background:var(--gray-50);border-color:var(--gray-200)}
+.dr-av{flex:0 0 auto;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:#fff;border:1.5px solid var(--ink);font-size:19px;line-height:1}
+.dr-card.guest .dr-av{border-color:var(--gray-200)}
+.dr-who{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dr-who b{font-size:14.5px;font-weight:900;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-who span{font-size:10.5px;font-weight:700;color:var(--gray-500);white-space:nowrap}
+.dr-out{margin-left:auto;flex:0 0 auto;border:0;background:transparent;padding:6px 2px;font-family:inherit;font-size:10.5px;font-weight:800;color:var(--gray-500);text-decoration:underline;text-underline-offset:2px}
+.dr-bal{display:flex;align-items:center;gap:6px;margin:8px 0 0}
+.drb{display:flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:1.5px solid var(--ink);border-radius:999px;background:#fff;font-size:11.5px;font-weight:900;line-height:1;letter-spacing:-.02em}
+.drb b{font-size:12.5px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:0}
+.drb.c b{color:var(--pink)}
+.drb.p b{color:var(--navy)}
+.dr-login{
+  display:block;width:100%;height:44px;margin:9px 0 0;
+  border:1.5px solid var(--ink);border-radius:13px;background:var(--pink);color:#fff;
+  font-family:inherit;font-size:13px;font-weight:900;letter-spacing:-.03em;
+  box-shadow:2px 2px 0 var(--ink);transition:transform .1s ease,box-shadow .1s ease;
+}
+.dr-login:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--ink)}
+
+/* 메뉴 */
+.dr-nav{display:flex;flex-direction:column;gap:1px;margin:16px 10px 0;padding-top:12px;border-top:1px solid var(--gray-100)}
+.dr-sect{margin:0 8px 7px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:8.5px;font-weight:700;letter-spacing:.18em;color:var(--gray-400)}
+.dr-i{
+  display:flex;align-items:center;gap:11px;width:100%;padding:8px;
+  border:0;border-radius:12px;background:transparent;color:var(--ink);
+  font-family:inherit;text-align:left;-webkit-appearance:none;appearance:none;
+  transition:background .12s ease;
+}
+.dr-i:active{background:var(--gray-50)}
+.dr-ic{flex:0 0 auto;width:32px;height:32px;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:10px;font-size:15px;line-height:1;background:#fff}
+.ic-carrot{background:var(--pink-50)}
+.ic-paw{background:var(--lime-50)}
+.ic-zoo{background:var(--sky)}
+.ic-form{background:#FFF6D6}
+.ic-talk{background:var(--gray-50)}
+.dr-lb{flex:1 1 auto;min-width:0;font-size:14px;font-weight:900;letter-spacing:-.03em;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-arrow{flex:0 0 auto;font-size:15px;font-weight:900;color:var(--gray-400);line-height:1}
+
+/* 푸터 */
+.dr-foot{margin-top:auto;padding:16px 16px 0}
+.dr-mail{margin:0 0 3px;font-size:10px;font-weight:700;color:var(--gray-500)}
+.dr-mail b{font-weight:900;color:var(--gray-600)}
+.dr-note{margin:0;font-size:9.5px;font-weight:600;color:var(--gray-400);line-height:1.6}
+
+@media (max-width:359px){
+  .wallet-btn{height:32px;padding:0 10px;gap:6px}
+  .wb-chip i{font-size:11.5px}
+  .wb-chip b{font-size:11.5px}
+  .menu-btn{width:32px;height:32px;border-radius:10px}
+  .dr-panel{width:88vw}
+}
+@media (prefers-reduced-motion:reduce){
+  .dr-panel,.dr-back,.wallet-btn,.menu-btn,.dr-login{transition:none}
+}
+
+/* 드로어 '발도장 친구초대'로 들어왔을 때 추천 카드 강조 */
+@keyframes refFlash{0%,100%{box-shadow:0 0 0 0 rgba(255,46,147,0)}35%{box-shadow:0 0 0 4px rgba(255,46,147,.32)}}
+.ref-card.flash{animation:refFlash 1.4s ease 1;border-color:var(--pink)}

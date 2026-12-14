@@ -1199,8 +1199,8 @@ function init(){
   fillSelects();
   setCal('solar');
 
-  /* 지갑·해금 상태가 바뀌면 메뉴 카드 배지 갱신 */
-  if(window.SZACC){ SZACC.on(function(){ refreshMenuBadges(); }); }
+  /* 지갑·해금 상태가 바뀌면 메뉴 카드 배지·드로어 프로필 갱신 */
+  if(window.SZACC){ SZACC.on(function(){ refreshMenuBadges(); drProfileRender(); }); }
 
   $$('.cal-tog button').forEach(function(b){
     b.addEventListener('click',function(){ setCal(b.getAttribute('data-cal')); });
@@ -1222,6 +1222,98 @@ function init(){
     if(res && !res.hidden){ goHome(false); }
     else window.scrollTo({top:0,behavior:'smooth'});
   });
+
+  /* ---------------- v68 우측 사이드 메뉴 (☰) ---------------- */
+  var dr=$('#szDrawer'), drBtn=$('#szMenuBtn'), drTimer=null;
+
+  function drScrollLock(){
+    var any=document.querySelector('.sheet-overlay.on,.auth-modal,.wallet-modal,.unlock-modal,.share-modal,.card-modal');
+    document.body.style.overflow=any?'hidden':'';
+  }
+
+  function drProfileRender(){
+    var box=$('#szDrProfile'); if(!box) return;
+    var u=(window.SZACC&&SZACC.user)?SZACC.user():null;
+    if(u){
+      box.innerHTML=
+        '<div class="dr-card">'+
+          '<span class="dr-av" aria-hidden="true">🦁</span>'+
+          '<span class="dr-who"><b>'+esc(u.nick)+'</b><span>사육사 등록 완료</span></span>'+
+          '<button type="button" class="dr-out" data-dr="logout">로그아웃</button>'+
+        '</div>'+
+        '<div class="dr-bal">'+
+          '<span class="drb c">🥕 <b>'+SZACC.carrot()+'</b></span>'+
+          '<span class="drb p">🐾 <b>'+SZACC.paw()+'</b></span>'+
+        '</div>';
+    }else{
+      box.innerHTML=
+        '<div class="dr-card guest">'+
+          '<span class="dr-av" aria-hidden="true">🦁</span>'+
+          '<span class="dr-who"><b>아직 입소 전</b><span>로그인하면 본캐 기록이 남아</span></span>'+
+        '</div>'+
+        '<button type="button" class="dr-login" data-dr="login">로그인하고 내 기록 저장하기</button>';
+    }
+  }
+
+  function drOpen(){
+    if(!dr) return;
+    clearTimeout(drTimer);
+    drProfileRender();
+    dr.classList.add('on');
+    dr.setAttribute('aria-hidden','false');
+    if(drBtn) drBtn.setAttribute('aria-expanded','true');
+    document.body.style.overflow='hidden';
+  }
+
+  function drClose(after){
+    if(!dr){ if(after) after(); return; }
+    var wasOn=dr.classList.contains('on');
+    dr.classList.remove('on');
+    dr.setAttribute('aria-hidden','true');
+    if(drBtn) drBtn.setAttribute('aria-expanded','false');
+    drScrollLock();
+    clearTimeout(drTimer);
+    if(after) drTimer=setTimeout(after, wasOn?260:0);
+  }
+
+  function drGo(k){
+    if(k==='wallet'||k==='paw'){
+      drClose(function(){
+        if(!window.SZACC) return;
+        SZACC.openWallet((k==='paw')?{focus:'ref'}:null);
+      });
+      return;
+    }
+    if(k==='themes'||k==='form'){
+      drClose(function(){
+        var res=$('#result');
+        if(res && !res.hidden){ var bh=$('#brandHome'); if(bh) bh.click(); }
+        setTimeout(function(){
+          var t=k==='themes'?$('#themes'):$('#formcard');
+          if(!t) return;
+          t.scrollIntoView({behavior:'smooth',block:k==='form'?'center':'start'});
+        },res && !res.hidden?180:40);
+      });
+      return;
+    }
+    if(k==='login'){ drClose(function(){ if(window.SZACC) SZACC.openAuth('login'); }); return; }
+    if(k==='logout'){ drClose(function(){ if(window.SZACC) SZACC.logout(); toast('로그아웃했어. 또 봐 🦁'); }); return; }
+    if(k==='talk'){ drClose(function(){ toast('문의는 sajutome@gmail.com 으로 보내줘 🦁'); }); return; }
+    drClose();
+  }
+
+  if(dr && drBtn){
+    drBtn.addEventListener('click',function(){ dr.classList.contains('on')?drClose():drOpen(); });
+    dr.querySelector('#szDrawerBack').addEventListener('click',function(){ drClose(); });
+    dr.querySelector('#szDrawerX').addEventListener('click',function(){ drClose(); });
+    dr.addEventListener('click',function(e){
+      var b=e.target.closest('[data-dr]');
+      if(b) drGo(b.getAttribute('data-dr'));
+    });
+    document.addEventListener('keydown',function(e){
+      if(e.key==='Escape' && dr.classList.contains('on')) drClose();
+    });
+  }
 
   /* 브라우저 뒤로가기 / 앞으로가기 연동 */
   window.addEventListener('popstate',function(){

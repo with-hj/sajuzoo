@@ -49,7 +49,7 @@ function copyText(t){
 }
 /* 모달·시트가 하나라도 떠 있으면 본문 스크롤 잠금 (app.js 시트와 충돌 방지) */
 function syncScroll(){
-  var any=document.querySelector('.sheet-overlay.on,.auth-modal,.wallet-modal,.unlock-modal,.share-modal,.card-modal');
+  var any=document.querySelector('.sheet-overlay.on,.auth-modal,.wallet-modal,.unlock-modal,.share-modal,.card-modal,.sz-drawer.on');
   document.body.style.overflow = any ? 'hidden' : '';
 }
 
@@ -566,7 +566,7 @@ function pkgHTML(p,i){
   '</button>';
 }
 
-function openWallet(){
+function openWallet(opt){
   closeWallet();
   var logged=!!U;
   var myPaw=logged?paw():0;
@@ -628,6 +628,16 @@ function openWallet(){
   document.body.appendChild(d);
   syncScroll();
 
+  /* 드로어 '발도장 친구초대' → 지갑을 열고 추천 섹션으로 바로 스크롤 */
+  if(opt && opt.focus==='ref'){
+    var rc=d.querySelector('.ref-card');
+    if(rc) setTimeout(function(){
+      try{ rc.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){ rc.scrollIntoView(); }
+      rc.classList.add('flash');
+      setTimeout(function(){ rc.classList.remove('flash'); },1800);
+    },90);
+  }
+
   d.querySelector('#wmX').addEventListener('click',closeWallet);
   d.querySelector('.wm-back').addEventListener('click',closeWallet);
 
@@ -660,8 +670,13 @@ function openWallet(){
 
   var out=d.querySelector('#wmOut');
   if(out) out.addEventListener('click',function(){
-    DB.cur=null; U=null; saveDB(); closeWallet(); toast('로그아웃했어. 또 봐 🦁');
+    logout(); closeWallet(); toast('로그아웃했어. 또 봐 🦁');
   });
+}
+
+/* 로그아웃 (드로어·지갑 공용) */
+function logout(){
+  DB.cur=null; U=null; saveDB(); renderHeader(); emit();
 }
 
 function pawDots(filled){
@@ -674,15 +689,19 @@ function pawDots(filled){
    상단 헤더 (내 당근 / 로그인)
    ===================================================================== */
 function renderHeader(){
-  var b=$('#walletBtn'); if(!b) return;
+  var b=$('#szWalletChip'); if(!b) return;
   if(U){
     b.className='wallet-btn on';
     b.setAttribute('aria-label','내 지갑 열기. 당근 '+carrot()+'개, 발도장 '+paw()+'개');
-    b.innerHTML='<span class="wb-chip c">🥕 <b>'+carrot()+'</b></span><span class="wb-sep"></span><span class="wb-chip p">🐾 <b>'+paw()+'</b></span>';
+    b.innerHTML='<span class="wb-chip c"><i aria-hidden="true">🥕</i><b>'+carrot()+'</b></span>'+
+      '<span class="wb-sep" aria-hidden="true"></span>'+
+      '<span class="wb-chip p"><i aria-hidden="true">🐾</i><b>'+paw()+'</b></span>';
   }else{
     b.className='wallet-btn';
-    b.setAttribute('aria-label','로그인 또는 내 당근 열기');
-    b.innerHTML='<span class="wb-ico">🥕</span><span class="wb-t">로그인 / 내 당근</span>';
+    b.setAttribute('aria-label','로그인하고 내 당근·발도장 보기');
+    b.innerHTML='<span class="wb-chip c"><i aria-hidden="true">🥕</i><b>0</b></span>'+
+      '<span class="wb-sep" aria-hidden="true"></span>'+
+      '<span class="wb-chip p"><i aria-hidden="true">🐾</i><b>0</b></span>';
   }
 }
 
@@ -702,7 +721,7 @@ function boot(){
     try{ localStorage.setItem(LSR, m[1].toUpperCase()); }catch(e){}
     setTimeout(function(){ toast('🎟️ 친구 초대 코드로 접속함 · 가입하면 친구한테 🐾 발도장 +1'); },900);
   }
-  var b=$('#walletBtn');
+  var b=$('#szWalletChip');
   if(b) b.addEventListener('click',function(){ U?openWallet():openAuth('login',function(){ openWallet(); }); });
   renderHeader();
   /* 다른 탭에서 로그인/충전하면 맞춰 갱신 */
@@ -726,6 +745,8 @@ window.SZACC={
   carrotWon:CARROT_WON,
   openAuth:openAuth,
   openWallet:openWallet,
+  closeWallet:closeWallet,
+  logout:logout,
   requireUnlock:requireUnlock,
   exchangePaw:exchangePaw,
   inviteLink:inviteLink,
