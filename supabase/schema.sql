@@ -201,6 +201,14 @@ revoke update on public.profiles from authenticated, anon;
 grant update (nickname) on public.profiles to authenticated;
 create policy sz_profiles_update on public.profiles for update using (auth.uid() = id) with check (auth.uid() = id);
 
+-- 읽기 권한은 테이블에 직접 준다 (행은 위 RLS 정책이 내 것만 걸러줌).
+-- Supabase 프로젝트에 따라 기본 권한이 없어 "permission denied for table profiles" 가 나므로 명시한다.
+-- 주의: sz_referral_status 뷰는 service_role 전용이라 authenticated 에게 주지 않는다.
+grant select on table public.profiles            to authenticated;
+grant select on table public.carrot_transactions to authenticated;
+grant select on table public.referrals           to authenticated;
+grant select on table public.unlocked_menus      to authenticated;
+
 drop policy if exists sz_ct_read on public.carrot_transactions;
 create policy sz_ct_read on public.carrot_transactions for select using (auth.uid() = user_id);
 

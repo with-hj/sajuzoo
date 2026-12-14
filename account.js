@@ -899,9 +899,14 @@ function checkDbState(dash){
   }).then(function(r){
     return r.text().then(function(t){ var j=null; try{ j=JSON.parse(t); }catch(e){ j=t; } return {ok:r.ok,status:r.status,j:j}; });
   }).then(function(o){
-    if(o.ok){ el.innerHTML='<b class="ok">✓ 회원 DB 연결됨</b> · profiles 테이불 정상'; return; }
-    if(o.status===404 || (o.j&&o.j.code==='PGRST205')){
-      el.innerHTML='<b class="warn">⚠ profiles 테이불 없음</b> · supabase/schema.sql을 SQL Editor에서 한 번 실행해야 이메일 가입이 끝까지 돼.<br>'+
+    if(o.ok){ el.innerHTML='<b class="ok">✓ 회원 DB 연결됨</b> · profiles 테이블 정상'; return; }
+    var code=(o.j&&o.j.code)||'';
+    if(o.status===401 || o.status===403 || code==='42501' || code==='PGRST301'){
+      el.innerHTML='<b class="ok">✓ 회원 DB 연결됨</b> · profiles 테이블 있음 (회원 권한으론 로그인해야 읽힘)';
+      return;
+    }
+    if(o.status===404 || code==='PGRST205'){
+      el.innerHTML='<b class="warn">⚠ profiles 테이블 없음</b> · supabase/schema.sql을 SQL Editor에서 한 번 실행해야 이메일 가입이 끝까지 돼.<br>'+
         '<a class="adm-dash sm" href="'+esc(dash.replace(/\/editor$/,''))+'/sql/new" target="_blank" rel="noopener">SQL Editor 열기 ↗</a>';
       return;
     }
