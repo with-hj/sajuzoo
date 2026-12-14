@@ -1,5 +1,5 @@
 /* =====================================================================
-   사주동물원 v66 — 계정 · 🥕 당근 지갑 · 🐾 발도장 추천제도 · 포트원 결제 계층
+   사주동물원 v67 — 계정 · 🥕 당근 지갑 · 🐾 발도장 추천제도 · 포트원 결제 계층
    ---------------------------------------------------------------------
    · window.SZCONF 의 키가 비어 있으면 = 데모 모드 (localStorage)
      → 4종 로그인 · 당근 충전 · 발도장 교환 · 유료 메뉴 해금 전체 흐름을 즉시 시연
@@ -214,6 +214,7 @@ function demoLogin(provider){
   var label={kakao:'카카오',naver:'네이버',google:'구글',email:'이메일'}[provider]||'간편';
   if(provider!=='email'){
     var acc=makeAccount({provider:provider, nick:label+' 사육사', email:'demo-'+provider+'@sajuzoo.kr'});
+    toast('데모 로그인 완료! (실제 SNS 연동 전 테스트 계정)');
     afterAuth();
     return acc;
   }
@@ -238,13 +239,13 @@ function openAuth(mode, after){
   d.innerHTML=''+
   '<div class="am-back" id="amBack"></div>'+
   '<div class="am-box" role="dialog" aria-modal="true" aria-label="사주동물원 회원가입·로그인">'+
-    '<button type="button" class="am-x" id="amX" aria-label="닫기">✕</button>'+
     '<div class="am-head">'+
+      '<button type="button" class="am-x" id="amX" aria-label="닫기">✕</button>'+
       '<span class="am-tag">ZOO MEMBER</span>'+
       '<h2>3초 가입하고<br><em>내 동물 기록</em> 남기기</h2>'+
+    '</div>'+
       '<p class="am-sub">본캐 기록이 저장되고, 친구 초대하면 <b>🐾 발도장</b>이 쌓여.</p>'+
       (ref?'<p class="am-ref">🎟️ 초대 코드 <b>'+esc(ref)+'</b> 로 입소 중</p>':'')+
-    '</div>'+
     '<div class="am-prov">'+
       '<button type="button" class="prov kakao" data-p="kakao"><i class="pv-ico">💬</i>카카오로 3초 가입</button>'+
       '<button type="button" class="prov naver" data-p="naver"><i class="pv-ico pv-n">N</i>네이버로 3초 가입</button>'+
@@ -394,7 +395,7 @@ function charge(pkgId){
       var inv=findAccountByCode(U.referredBy||'');
       if(inv) inv.carrot += REF_BONUS;
     }
-    saveDB(); toast('🧪 데모 충전 · 🥕 '+pkg.carrots+'당근 들어옴 (실제 결제 없음)');
+    saveDB(); toast('🧪 데모 충전 · 당근 '+pkg.carrots+'개 들어옴 (실제 결제 없음)');
     openWallet();
     return;
   }
@@ -426,7 +427,7 @@ function buyPackage(pkg){
       storeId: CF.PORTONE_STORE_ID,
       channelKey: CF.PORTONE_CHANNEL_KEY,
       paymentId: paymentId,
-      orderName: '사주동물원 🥕 '+pkg.carrots+'당근 ('+pkg.name+')',
+      orderName: '사주동물원 당근 '+pkg.carrots+'개 ('+pkg.name+')',
       totalAmount: pkg.won,
       currency: 'KRW',
       payMethod: CF.PORTONE_PAY_METHOD || 'CARD',
@@ -444,7 +445,7 @@ function buyPackage(pkg){
   }).then(function(res){
     var got=(res && res.carrots)||pkg.carrots;
     return SB.profile().then(function(){
-      toast('🥕 '+got+'당근 충전 완료!'); openWallet();
+      toast('🥕 당근 '+got+'개 충전 완료!'); openWallet();
     });
   }).catch(function(e){
     toast(e && e.message ? e.message : '결제 실패');
@@ -461,7 +462,7 @@ function inviteLink(){
 }
 function exchangePaw(){
   if(!U) { openAuth(); return; }
-  if(paw()<PAW_PER_CARROT){ toast('발도장 '+PAW_PER_CARROT+'개 모여야 1당근이야. 지금 '+paw()+'개'); return; }
+  if(paw()<PAW_PER_CARROT){ toast('발도장 '+PAW_PER_CARROT+'개 모여야 당근 1개야. 지금 '+paw()+'개'); return; }
   if(isDemo()){
     U.paw -= PAW_PER_CARROT; U.carrot += 1; saveDB();
     toast('🐾→🥕 발도장 '+PAW_PER_CARROT+'개를 당근 1개로 바꿈');
@@ -494,12 +495,12 @@ function showUnlockConfirm(menu, onOk){
   '<div class="um-back"></div>'+
   '<div class="um-box" role="dialog" aria-modal="true">'+
     '<span class="um-ico">🥕</span>'+
-    '<h3>'+menu.carrot+'당근 써서 열까?</h3>'+
+    '<h3>당근 '+menu.carrot+'개 써서 열까?</h3>'+
     '<p class="um-sub">'+esc(menu.title)+'</p>'+
-    '<div class="um-bal"><span>지금 <b>🥕 '+carrot()+'</b></span><span class="um-arrow">→</span>'+
-      '<span>쓰고 나면 <b>🥕 '+(carrot()-menu.carrot)+'</b></span></div>'+
+    '<div class="um-bal"><span>지금 <b>🥕 '+carrot()+'개</b></span><span class="um-arrow">→</span>'+
+      '<span>쓰고 나면 <b>🥕 '+(carrot()-menu.carrot)+'개</b></span></div>'+
     '<p class="um-note">한 번 열면 계속 볼 수 있음. 다시 사지 않아도 됨.</p>'+
-    '<div class="um-btns"><button type="button" class="um-ok" id="umOk">'+menu.carrot+'당근 쓰고 열기</button>'+
+    '<div class="um-btns"><button type="button" class="um-ok" id="umOk">당근 '+menu.carrot+'개 쓰고 열기</button>'+
       '<button type="button" class="um-no" id="umNo">닫기</button></div>'+
   '</div>';
   document.body.appendChild(d);
@@ -512,7 +513,7 @@ function showUnlockConfirm(menu, onOk){
       if(carrot()<menu.carrot){ closeUnlock(); showInsufficient(menu); return; }
       U.carrot-=menu.carrot; if((U.unlocked||[]).indexOf(menu.id)<0) U.unlocked.push(menu.id);
       saveDB(); closeUnlock();
-      toast('🥕 '+menu.carrot+'당근 썼어. 이제 계속 볼 수 있음');
+      toast('🥕 당근 '+menu.carrot+'개 썼어. 이제 계속 볼 수 있음');
       onOk();
       return;
     }
@@ -522,7 +523,7 @@ function showUnlockConfirm(menu, onOk){
         if(t===false) throw new Error('당근이 부족해');
         return SB.profile();
       }).then(function(){
-        closeUnlock(); toast('🥕 '+menu.carrot+'당근 썼어. 이제 계속 볼 수 있음'); onOk();
+        closeUnlock(); toast('🥕 당근 '+menu.carrot+'개 썼어. 이제 계속 볼 수 있음'); onOk();
       }).catch(function(e){ btn.disabled=false; toast(e.message||'해금 실패'); });
   });
 }
@@ -537,9 +538,9 @@ function showInsufficient(menu){
   '<div class="um-box" role="dialog" aria-modal="true">'+
     '<span class="um-ico">🥕</span>'+
     '<h3>당근이 '+need+'개 모자라</h3>'+
-    '<p class="um-sub">'+esc(menu.title)+' · '+menu.carrot+'당근 필요</p>'+
-    '<div class="um-bal"><span>지금 <b>🥕 '+carrot()+'</b></span><span class="um-arrow">→</span>'+
-      '<span>필요 <b>🥕 '+menu.carrot+'</b></span></div>'+
+    '<p class="um-sub">'+esc(menu.title)+' · 당근 '+menu.carrot+'개 필요</p>'+
+    '<div class="um-bal"><span>지금 <b>🥕 '+carrot()+'개</b></span><span class="um-arrow">→</span>'+
+      '<span>필요 <b>🥕 '+menu.carrot+'개</b></span></div>'+
     '<p class="um-note">충전소에서 사거나, 친구 초대해서 🐾 발도장으로 바꿔도 됨.</p>'+
     '<div class="um-btns"><button type="button" class="um-ok" id="umGo">🥕 당근 충전소 가기</button>'+
       '<button type="button" class="um-no" id="umNo">닫기</button></div>'+
@@ -558,7 +559,7 @@ function pkgHTML(p,i){
   var clear=p.tag && p.tag.indexOf('올클리어')>=0;
   return '<button type="button" class="pkg'+(p.best?' best':'')+(clear?' major':'')+'" data-pkg="'+p.id+'">'+
     '<span class="pkg-name">'+esc(p.name)+(p.badge?'<b class="pkg-badge">'+esc(p.badge)+'</b>':'')+'</span>'+
-    '<span class="pkg-carrot">🥕 '+p.carrots+'</span>'+
+    '<span class="pkg-carrot">🥕 '+p.carrots+'<i>개</i></span>'+
     '<span class="pkg-deal">'+(p.bonus? p.add+'+'+p.bonus+' 덤 · ' : '')+'개당 '+won(p.unit)+'원</span>'+
     '<span class="pkg-won">'+won(p.won)+'원</span>'+
     (clear?'<span class="pkg-tag">전체메뉴 올클리어 가능</span>':'')+
@@ -586,14 +587,14 @@ function openWallet(){
     '</div>'+
     '<div class="wm-body">'+
       (logged?'':'<button type="button" class="wm-login" id="wmLogin">로그인 / 3초 가입하고 시작하기</button>')+
-      '<div class="wm-sec"><span class="wm-lb">🥕 당근 충전소</span><span class="wm-lbnote">1당근 = '+won(CARROT_WON)+'원</span></div>'+
+      '<div class="wm-sec"><span class="wm-lb">🥕 당근 충전소</span><span class="wm-lbnote">당근 1개 = '+won(CARROT_WON)+'원</span></div>'+
       '<div class="pkg-grid">'+PK.map(pkgHTML).join('')+'</div>'+
-      '<p class="wm-calc">유료 메뉴 9종 = <b>총 24당근</b>('+won(24*CARROT_WON)+'원어치). <b>대주주</b> 한 번이면 전체 올클리어.</p>'+
+      '<p class="wm-calc">유료 메뉴 9종 = <b>총 당근 24개</b>('+won(24*CARROT_WON)+'원어치). <b>동물원 대주주</b> 한 번이면 전체 올클리어.</p>'+
 
       '<div class="ref-card">'+
         '<div class="ref-h"><span class="ref-t">🐾 발도장 추천제도</span>'+
           '<span class="ref-paw">🐾 '+(logged?myPaw:0)+'</span></div>'+
-        '<p class="ref-rule">친구 하나 데려오면 <b>발도장 1개</b>. <b>3개</b> 모으면 <b>🥕 1당근</b>으로 바꿔줌.</p>'+
+        '<p class="ref-rule">친구 하나 데려오면 <b>발도장 1개</b>. <b>3개</b> 모으면 <b>🥕 당근 1개</b>로 바꿔줌.</p>'+
         '<div class="ref-linkrow">'+
           '<input id="refLink" type="text" readonly value="'+esc(logged?inviteLink():'로그인하면 내 초대 링크 나옴')+'">'+
           '<button type="button" class="ref-copy" id="refCopy">복사</button>'+
@@ -603,11 +604,11 @@ function openWallet(){
             '<span class="ref-dots">'+(logged?pawDots(canEx?PAW_PER_CARROT:myPaw):'○○○')+'</span>'+
             '<span class="ref-cnt"><b>'+(logged?(canEx?PAW_PER_CARROT:myPaw):0)+'</b>/'+PAW_PER_CARROT+'</span>'+
           '</div>'+
-          '<button type="button" class="ref-btn" id="refEx"'+(canEx&&logged?'':' disabled')+'>🥕 1당근으로 교환</button>'+
+          '<button type="button" class="ref-btn" id="refEx"'+(canEx&&logged?'':' disabled')+'>🥕 당근 1개로 교환</button>'+
         '</div>'+
         '<ul class="ref-tips">'+
           '<li>친구 가입 1명 = 🐾 1개 <b>(한도 없음)</b></li>'+
-          '<li>초대한 친구가 <b>처음 충전</b>하면 🥕 1당근 보너스</li>'+
+          '<li>초대한 친구가 <b>처음 충전</b>하면 🥕 당근 1개 보너스</li>'+
         '</ul>'+
       '</div>'+
 

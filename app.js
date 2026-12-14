@@ -13,6 +13,11 @@ var state = { ctx:null, input:null, preview:/[?&]preview=1/.test(location.search
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){
   return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function pad2(n){ return (n<10?'0':'')+n; }
+/* 당근 표기: 가격칩은 개수만큼 이모지 반복, 문장은 '당근 N개' */
+function carrotRun(n){
+  var e=''; for(var i=0;i<n;i++) e+='🥕';
+  return '<span class="cr" aria-hidden="true">'+e+'</span><span class="sr-only">당근 '+n+'개</span>';
+}
 
 /* 오행 컬러 (0목 1화 2토 3금 4수) */
 var ELS = [
@@ -475,7 +480,7 @@ var TONES=[{c:'#FF2E93',b:'#FFE8F3'},{c:'#1B62D6',b:'#E6F4FF'},{c:'#5E7A00',b:'#
 function menuCardHTML(m,i){
   var t=TONES[(i||0)%TONES.length];
   var own=(window.SZACC && m.carrot && SZACC.unlocked(m.id)) ? '<span class="mc-own">해금됨</span>' : '';
-  var price=(m.carrot>0) ? '<span class="mc-price">🥕 '+m.carrot+'당근</span>' : '';
+  var price=(m.carrot>0) ? '<span class="mc-price">'+carrotRun(m.carrot)+'</span>' : '';
   return '<button class="menu-card" id="menu-'+m.id+'" data-id="'+m.id+'">'+
     '<span class="mc-top">'+
       '<span class="mc-no">'+m.no+'</span>'+
@@ -545,7 +550,8 @@ function openMenu(m,ctx,partner){
 function openMenuBody(m,ctx,partner){
   var r;
   try{ r=m.build(ctx, partner); }catch(e){ console.error(e); r={lead:['풀이를 못 뽑음. 다시 시도해줘.'],blocks:[]}; }
-  var price=(m.carrot>0) ? '🥕 '+m.carrot+'당근' : (m.price?m.price.toLocaleString()+'원':'FREE 🐾');
+  var chipPrice=(m.carrot>0) ? carrotRun(m.carrot) : (m.price?m.price.toLocaleString()+'원':'FREE 🐾');
+  var price=(m.carrot>0) ? '당근 '+m.carrot+'개' : chipPrice;
   var open = state.preview || (m.id==='free') || (window.SZACC && SZACC.unlocked(m.id));
   var body;
 
@@ -573,7 +579,7 @@ function openMenuBody(m,ctx,partner){
         '<p class="pform-err" id="p-err"></p>'+
         '<button class="btn-main sm" id="p-go">합사 판정하기</button>'+
       '</div>';
-    openSheet(sheetHead(m,price)+'<div class="sheet-body">'+body+'</div>'+sheetFoot(m,open));
+    openSheet(sheetHead(m,chipPrice)+'<div class="sheet-body">'+body+'</div>'+sheetFoot(m,open));
     $('#p-go').addEventListener('click',function(){
       var pn=$('#p-name').value.trim()||'상대';
       var py=+$('#p-year').value, pm=+$('#p-month').value, pd=+$('#p-day').value;
@@ -606,11 +612,11 @@ function openMenuBody(m,ctx,partner){
           '<span class="lock-ico">🔒</span>'+
           '<b>여기부터는 당근 내야 보임</b>'+
           '<span class="lock-sub">'+price+' · 한 번 열면 계속 봄</span>'+
-          '<span class="lock-note">지금 🥕 '+(window.SZACC?SZACC.carrot():0)+'당근 있음</span>'+
+          '<span class="lock-note">지금 🥕 '+(window.SZACC?SZACC.carrot():0)+'개 있음</span>'+
         '</div>'+
       '</div>';
   }
-  openSheet(sheetHead(m,price)+'<div class="sheet-body">'+body+'</div>'+sheetFoot(m,open,price));
+  openSheet(sheetHead(m,chipPrice)+'<div class="sheet-body">'+body+'</div>'+sheetFoot(m,open,price));
   if(!open){
     var bb=$('#btnBuy');
     if(bb) bb.addEventListener('click',function(){
