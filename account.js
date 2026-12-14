@@ -33,8 +33,10 @@ function lsRead(k){ try{ return localStorage.getItem(k); }catch(e){ return null;
 function lsWrite(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,v); }catch(e){} }
 var ADMIN = lsRead(ADMIN_KEY)==='1';                 /* 관리자 모드 자체 */
 var ADMINPASS = lsRead(ADMINPASS_KEY)!=='0';         /* 무료 패스(당근 999·9종 해금) */
-var VIP = false;                                     /* 친구 공유용 무료 체험 (?vip=zoo, 관리자 버튼 없음) */
-/* 주소 파라미터로도 진입 (?admin=0000 은 기기에 저장 · ?preview=1 은 이번 화면에서만 · ?vip=zoo 는 친구 공유용) */
+var VIP_KEY  = 'sz.vip.v78';
+var VIP_EXPIRY = Date.parse('2026-12-17T23:59:59+09:00'); /* 3일간 무료 (~12/17 23:59) */
+var VIP = lsRead(VIP_KEY)==='1' && (Date.now() <= VIP_EXPIRY); /* 친구 공유용 무료 체험 (?vip=zoo, 관리자 버튼 없음) */
+/* 주소 파라미터로도 진입 (?admin=0000 은 기기에 저장 · ?preview=1 은 이번 화면에서만 · ?vip=zoo 는 3일 무료) */
 (function(){
   try{
     var q=new URLSearchParams(location.search);
@@ -43,8 +45,11 @@ var VIP = false;                                     /* 친구 공유용 무료 
       lsWrite(ADMIN_KEY,'1'); lsWrite(ADMINPASS_KEY,'1');
     }else if(q.get('preview')==='1'){
       ADMIN=true; ADMINPASS=true;
-    }else if(q.get('vip')==='zoo'){
-      VIP=true;
+    }else if(q.get('vip')==='zoo' || q.get('vip')==='friend'){
+      if(Date.now() <= VIP_EXPIRY){
+        VIP=true;
+        lsWrite(VIP_KEY,'1');
+      }
     }
   }catch(e){}
 })();
@@ -510,7 +515,7 @@ function closeUnlock(){ var m=$('#unlockModal'); if(m) m.remove(); syncScroll();
 /* =====================================================================
    지갑 상태
    ===================================================================== */
-function carrot(){ if(isAdminPass()) return adminCarrot(); return U ? (U.carrot||0) : 0; }
+function carrot(){ if(isAdminPass() || VIP) return adminCarrot(); return U ? (U.carrot||0) : 0; }
 function paw(){ return U ? (U.paw||0) : 0; }
 function unlocked(id){ if(isAdminPass() || VIP) return true; return !!(U && (U.unlocked||[]).indexOf(id)>=0); }
 
@@ -521,7 +526,7 @@ function charge(pkgId){
   var pkg=null;
   PK.forEach(function(p){ if(p.id===pkgId) pkg=p; });
   if(!pkg) return;
-  if(isAdminPass()){ toast('🛠 관리자 모드 · 결제 없이 유료 9종 전부 열려 있음'); return; }
+  if(isAdminPass() || VIP){ toast(VIP?'🎁 3일 무료 체험 중 · 결제 없이 전부 열려 있음':'🛠 관리자 모드 · 결제 없이 유료 9종 전부 열려 있음'); return; }
   if(!U){ openAuth('login', function(){ openWallet(); }); return; }
   if(isDemo()){
     U.carrot += pkg.carrots;
@@ -719,7 +724,7 @@ function openWallet(opt){
         ? '<div class="wm-bal"><span class="wm-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=76" alt="" width="18" height="18"><b>'+carrot()+'</b></span><span class="wm-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=76" alt="" width="18" height="18"><b>'+myPaw+'</b></span></div>'+
           '<p class="wm-who">'+esc(U.nick)+'님 · 당근 1개 = '+won(CARROT_WON)+'원</p>'
         : '<div class="wm-bal"><span class="wm-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=76" alt="" width="18" height="18"><b>'+carrot()+'</b></span><span class="wm-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=76" alt="" width="18" height="18"><b>'+myPaw+'</b></span></div>'+
-          '<p class="wm-who">'+(isAdminPass()?'관리자 모드 · 유료 9종 전체 열려 있음':'로그인하면 당근이랑 발도장이 여기 쌓임')+'</p>')+
+          '<p class="wm-who">'+(isAdminPass()?'관리자 모드 · 유료 9종 전체 열려 있음':VIP?'🎁 지인 전용 3일 무료 체험 (~12/17)':'로그인하면 당근이랑 발도장이 여기 쌓임')+'</p>')+
     '</div>'+
     '<div class="wm-body">'+
       (logged?'':'<button type="button" class="wm-login" id="wmLogin">로그인 / 3초 가입하고 시작하기</button>')+
