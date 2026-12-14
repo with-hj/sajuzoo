@@ -75,6 +75,7 @@ function richDot(s){ return fmt(s).replace(/\s*[—–]\s*/g,' · ').replace(/^ 
 
 /* ---------------- v5 가독성: 문장 단위 문단 쪼개기 ---------------- */
 var MAX_P=44;                 /* 390px에서 한 문단 2줄 상한(글자수) */
+var SOFT_P=64;                /* 절 경계가 없을 때 한 문단으로 허용하는 길이(3줄) */
 var SUBHEAD_RE=/^([^.!?…\n]{1,12})\s*[—–]\s*([\s\S]+)$/;
 var LABEL_BAD=/(임|함|음|다|요|냐|까|죠|네|지|면)$/;
 function isLabel(x){ x=String(x||'').trim(); return !!x && x.indexOf('.')<0 && !LABEL_BAD.test(x); }
@@ -103,34 +104,44 @@ function sentences(t){
 function cutLong(s){
   var out=[], guard=0;
   while(s.length>MAX_P && guard++<14){
-    var seg=s.slice(0,MAX_P), cut=-1, m, k;
-    /* 1) 절 경계(가장 뒤쪽) */
+    var cut=-1, k;
+    var hi=Math.min(s.length-1, MAX_P+16);   /* 쉼표·절 경계 탐색 상한 */
+    var lo=14;                                /* 너무 짧게 자르지 않는다 */
+    /* 1) 쉼표·절 경계: 목표 길이(44자)에 가장 가까운 쉼표 뒤에서 줄을 바꾼다 */
     var cands=[];
-    ['고, ','는데, ','지만, ','니까, ','면서, ','면, ',', '].forEach(function(d){
-      var i=seg.lastIndexOf(d); if(i>12) cands.push(i+d.length);
+    ['고, ','는데, ','지만, ','니까, ','면서, ','라서, ','면, ',', '].forEach(function(d){
+      var i=s.lastIndexOf(d, hi);
+      if(i>=lo) cands.push(i+d.length);
     });
-    if(cands.length) cut=Math.max.apply(null,cands);
+    if(cands.length){
+      cands.sort(function(a,b){ return Math.abs(a-MAX_P)-Math.abs(b-MAX_P); });
+      cut=cands[0];
+      /* 남는 꼬리가 너무 짧으면 다음 후보로 */
+      for(var ci=0;ci<cands.length;ci++){ if(s.length-cands[ci]>=12){ cut=cands[ci]; break; } }
+    }
     if(cut<0){
-      k=seg.lastIndexOf(' · ');
-      if(k>14){ out.push(s.slice(0,k).trim()+' ·'); s=s.slice(k+3).trim(); continue; }
-      /* 4) 조사(을/를/이/가/은/는/에/의/와/과/도/만/로) 뒤에서 끊지 않는다 */
-      var win=s.slice(0,MAX_P+8);
+      /* 2) 가운데점 나열은 점에서 끊되, 꼬리가 너무 짧으면 그냥 둔다 */
+      k=s.lastIndexOf(' · ', hi);
+      if(k>=lo && s.length-(k+3)>=12){ out.push(s.slice(0,k).trim()+' ·'); s=s.slice(k+3).trim(); continue; }
+      /* 3) 쉼표도 없고 문장이 3줄 안쪽이면 그냥 한 문단으로 둔다(억지로 안 자름) */
+      if(s.length<=SOFT_P) break;
+      /* 4) 어절에서 자르되, 조사(을/를/이/가/은/는/에/의/와/과/도/만/로/서) 뒤는 피한다 */
+      var win=s.slice(0,MAX_P+10);
       k=win.lastIndexOf(' ');
       while(k>14){
         var head=win.slice(0,k).trim();
         var w=head.slice(head.lastIndexOf(' ')+1);
-        if(!/[을를이가은는에의와과도만로]$/.test(w)) break;
+        if(!/[을를이가은는에의와과도만로서]$/.test(w)) break;
         k=win.lastIndexOf(' ', k-1);
+      }
+      /* 꼬리에 한두 단어만 떨어지는 고아 줄 방지 */
+      if(k>14 && (s.length-k)<12){
+        var nx=s.indexOf(' ', k+1);
+        if(nx>0 && nx<s.length-1) k=nx;
       }
       if(k>14) cut=k;
     }
     if(cut<0) break;
-    /* 꼬리에 한 단어만 떨어지는 고아 줄 방지 */
-    if(s.length-cut<9){
-      var alt=-1;
-      for(var j=cut-1;j>8;j--){ if(s[j]===' '){ alt=j; break; } }
-      if(alt>8) cut=alt;
-    }
     /* 따옴표 안은 절대 쪼개지 않는다 */
     var qre=/(&quot;|"|“)([^"“”]{1,14})(&quot;|"|”)/g, qm, qs=[];
     while((qm=qre.exec(s))) qs.push([qm.index, qm.index+qm[0].length]);
@@ -1249,8 +1260,8 @@ function init(){
           '<button type="button" class="dr-out" data-dr="logout">로그아웃</button>'+
         '</div>'+
         '<div class="dr-bal">'+
-          '<span class="drb c"><img class="sz-ico" src="assets/icon-carrot.png?v=70" alt="" width="16" height="16"><b>'+SZACC.carrot()+'</b></span>'+
-          '<span class="drb p"><img class="sz-ico" src="assets/icon-paw.png?v=70" alt="" width="16" height="16"><b>'+SZACC.paw()+'</b></span>'+
+          '<span class="drb c"><img class="sz-ico" src="assets/icon-carrot.png?v=71" alt="" width="16" height="16"><b>'+SZACC.carrot()+'</b></span>'+
+          '<span class="drb p"><img class="sz-ico" src="assets/icon-paw.png?v=71" alt="" width="16" height="16"><b>'+SZACC.paw()+'</b></span>'+
         '</div>';
     }else{
       box.innerHTML=
@@ -1304,6 +1315,7 @@ function init(){
       return;
     }
     if(k==='login'){ drClose(function(){ if(window.SZACC) SZACC.openAuth('login'); }); return; }
+    if(k==='admin'){ drClose(function(){ if(window.SZACC) SZACC.panel(); }); return; }
     if(k==='logout'){ drClose(function(){ if(window.SZACC) SZACC.logout(); toast('로그아웃했어. 또 봐 🦁'); }); return; }
     if(k==='talk'){ drClose(function(){ toast('문의는 sajutome@gmail.com 으로 보내줘 🦁'); }); return; }
     drClose();

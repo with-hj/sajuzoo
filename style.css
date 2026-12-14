@@ -1213,6 +1213,35 @@ p,li,td,th,.li-s,.li-lb,.hook-l,.sl,.st-d,.st-t,.card-note,.pz-note,.body-p,.sum
 }
 .wallet-btn .ad-tag{margin-right:1px}
 
+/* ---- v71 헤더 🛠 관리자 바로가기 (지갑 칩 옆) ---- */
+.adm-quick{
+  display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 10px;flex:0 0 auto;
+  border:1.5px solid #FF2E93;border-radius:999px;background:#FF2E93;color:#fff;
+  font-family:inherit;font-size:11px;font-weight:900;letter-spacing:-.02em;line-height:1;
+  box-shadow:0 3px 10px rgba(255,46,147,.28);-webkit-appearance:none;appearance:none;
+  transition:transform .1s ease,box-shadow .12s ease;
+}
+.adm-quick span{font-size:12px;line-height:1}
+.adm-quick b{font-weight:900}
+.adm-quick:active{transform:translateY(1px);box-shadow:0 1px 5px rgba(255,46,147,.22)}
+.adm-quick.pass{background:#fff;color:#FF2E93;box-shadow:0 2px 8px rgba(255,92,168,.16)}
+.adm-quick[hidden],.dr-admin[hidden]{display:none!important}
+@media (max-width:420px){
+  .adm-quick{height:31px;padding:0 8px;font-size:10px;gap:3px}
+  .adm-quick span{font-size:11px}
+}
+
+/* ---- v71 드로어 관리자 패널 버튼 ---- */
+.dr-admin{
+  display:flex;align-items:center;gap:9px;width:calc(100% - 20px);margin:12px 10px 0;padding:9px 10px;
+  border:1.5px solid #FF2E93;border-radius:14px;background:#FFF5FA;color:var(--ink);
+  font-family:inherit;text-align:left;-webkit-appearance:none;appearance:none;
+}
+.dr-admin:active{background:#FFE8F3}
+.dr-ai{flex:0 0 auto;font-size:15px;line-height:1}
+.dr-admin b{flex:0 0 auto;font-size:13px;font-weight:900;letter-spacing:-.03em;color:#FF2E93}
+.dr-an{flex:1 1 auto;min-width:0;font-size:10px;font-weight:700;color:#B0437B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 /* ---- 관리자 모드 모달 ---- */
 .adm-modal{position:fixed;inset:0;z-index:110;display:flex;align-items:center;justify-content:center;padding:18px}
 .adm-back{position:absolute;inset:0;background:rgba(15,23,42,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}

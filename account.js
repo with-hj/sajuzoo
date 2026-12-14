@@ -49,6 +49,29 @@ function isAdmin(){ return !!ADMIN; }
 function isAdminPass(){ return !!(ADMIN && ADMINPASS); }
 function adminCarrot(){ return isAdminPass() ? ADMIN_CARROT : 0; }
 
+/* ---------- 대표 계정 자동 관리자 (v71) ----------
+   CF.OWNER_EMAILS 에 적힌 메일로 로그인하면 0000 입력 없이 관리자 모드 + 무료 패스가 자동으로 켜짐.
+   그 계정에서 로그아웃하면 일반 손님 모드로 돌아감. */
+var OWNER_KEY='sz.owner.v71';
+var OWNER_EMAILS=(CF.OWNER_EMAILS||[]).map(function(e){ return String(e).toLowerCase().trim(); });
+var OWNER = lsRead(OWNER_KEY)==='1';
+var OWNER_OFF=false;   /* 이번 화면에서 대표가 직접 관리자 모드를 끈 경우 */
+var OWNER_SEEN='';
+function isOwnerEmail(e){ e=String(e||'').toLowerCase().trim(); return !!e && OWNER_EMAILS.indexOf(e)>=0; }
+function autoOwner(){
+  if(!U) return isAdmin();          /* 세션 복구 전엔 건드리지 않음 */
+  if(isOwnerEmail(U.email)){
+    if(OWNER_SEEN!==U.email){ OWNER_SEEN=U.email; OWNER_OFF=false; }
+    if(OWNER_OFF) return true;
+    if(!ADMIN||!ADMINPASS){ ADMIN=true; ADMINPASS=true; lsWrite(ADMIN_KEY,'1'); lsWrite(ADMINPASS_KEY,'1'); }
+    if(!OWNER){ OWNER=true; lsWrite(OWNER_KEY,'1'); }
+    return true;
+  }
+  if(OWNER){ OWNER=false; OWNER_SEEN=''; OWNER_OFF=false; ADMIN=false; ADMINPASS=true;
+    lsWrite(OWNER_KEY,null); lsWrite(ADMIN_KEY,null); lsWrite(ADMINPASS_KEY,null); }
+  return false;
+}
+
 /* ---------- 유틸 ---------- */
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){
   return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -266,6 +289,53 @@ function naverOAuth(){
     +'&client_id='+encodeURIComponent(CF.NAVER_CLIENT_ID)
     +'&redirect_uri='+encodeURIComponent(uri)
     +'&state='+encodeURIComponent(st);
+}
+
+/* 네이버 로그인 콜백(?code=…&state=…) 처리 — v71 */
+function naverCallback(){
+  var q; try{ q=new URLSearchParams(location.search); }catch(e){ return false; }
+  var code=q.get('code'), state=q.get('state')||'';
+  if(!code) return false;
+  var saved=''; try{ saved=sessionStorage.getItem('sz.naver.state')||''; }catch(e){}
+  var same = !saved || !state || saved===state;
+  /* 주소에서 code·state만 지우고 ?ref= ?k= ?preview= ?admin= 같은 나머지는 남긴다 */
+  try{
+    var keep=new URLSearchParams(location.search);
+    keep.delete('code'); keep.delete('state');
+    var qs=keep.toString();
+    history.replaceState({},'',location.pathname+(qs?('?'+qs):'')+(location.hash||''));
+  }catch(e){}
+  try{ sessionStorage.removeItem('sz.naver.state'); }catch(e){}
+  if(!same){ toast('네이버 로그인 확인값이 달라. 다시 시도해줘'); return true; }
+  if(isDemo()){ demoLogin('naver'); return true; }
+  toast('네이버 로그인 확인 중…');
+  fetch(SB.fn()+'/naver-auth',{method:'POST',
+    headers:{'Content-Type':'application/json',apikey:SB.key()},
+    body:JSON.stringify({code:code, state:state, ref:savedRef()||''})})
+    .then(function(r){
+      return r.text().then(function(t){
+        var d=null; try{ d=t?JSON.parse(t):null; }catch(e){ d=t; }
+        if(!r.ok){
+          var m=(d&&(d.error||d.message||d.msg))||('HTTP '+r.status);
+          throw new Error(typeof m==='string'?m:'네이버 로그인 실패');
+        }
+        return d;
+      });
+    })
+    .then(function(res){
+      if(!res||!res.access_token) throw new Error('네이버 세션이 없음');
+      SB.setSession({access_token:res.access_token, refresh_token:res.refresh_token||'', uid:res.user_id||(res.user&&res.user.id)||''});
+      return SB.profile();
+    })
+    .then(function(){
+      clearSavedRef(); renderHeader(); emit();
+      toast('입소 완료! 어서 와, '+(U?U.nick:'사육사')+' 🦁');
+    })
+    .catch(function(e){
+      toast(e&&e.message?e.message:'네이버 로그인 실패');
+      try{ SB.setSession(null); }catch(_){}
+    });
+  return true;
 }
 
 function demoLogin(provider){
@@ -622,7 +692,7 @@ function pkgHTML(p,i){
   var clear=p.tag && p.tag.indexOf('올클리어')>=0;
   return '<button type="button" class="pkg'+(p.best?' best':'')+(clear?' major':'')+'" data-pkg="'+p.id+'">'+
     '<span class="pkg-name">'+esc(p.name)+(p.badge?'<b class="pkg-badge">'+esc(p.badge)+'</b>':'')+'</span>'+
-    '<span class="pkg-carrot"><img class="sz-ico" src="assets/icon-carrot.png?v=70" alt="" width="16" height="16"> '+p.carrots+'<i>개</i></span>'+
+    '<span class="pkg-carrot"><img class="sz-ico" src="assets/icon-carrot.png?v=71" alt="" width="16" height="16"> '+p.carrots+'<i>개</i></span>'+
     '<span class="pkg-deal">'+(p.bonus? p.add+'+'+p.bonus+' 덤 · ' : '')+'개당 '+won(p.unit)+'원</span>'+
     '<span class="pkg-won">'+won(p.won)+'원</span>'+
     (clear?'<span class="pkg-tag">'+esc(p.tag)+'</span>':'')+
@@ -643,19 +713,19 @@ function openWallet(opt){
       '<button type="button" class="am-x" id="wmX" aria-label="닫기">✕</button>'+
       '<span class="wm-tag">MY ZOO WALLET</span>'+(isAdmin()?'<span class="ad-tag">ADMIN</span>':'')+
       (logged
-        ? '<div class="wm-bal"><span class="wm-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=70" alt="" width="18" height="18"><b>'+carrot()+'</b></span><span class="wm-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=70" alt="" width="18" height="18"><b>'+myPaw+'</b></span></div>'+
+        ? '<div class="wm-bal"><span class="wm-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=71" alt="" width="18" height="18"><b>'+carrot()+'</b></span><span class="wm-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=71" alt="" width="18" height="18"><b>'+myPaw+'</b></span></div>'+
           '<p class="wm-who">'+esc(U.nick)+'님 · 당근 1개 = '+won(CARROT_WON)+'원</p>'
-        : '<div class="wm-bal"><span class="wm-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=70" alt="" width="18" height="18"><b>'+carrot()+'</b></span><span class="wm-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=70" alt="" width="18" height="18"><b>'+myPaw+'</b></span></div>'+
+        : '<div class="wm-bal"><span class="wm-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=71" alt="" width="18" height="18"><b>'+carrot()+'</b></span><span class="wm-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=71" alt="" width="18" height="18"><b>'+myPaw+'</b></span></div>'+
           '<p class="wm-who">'+(isAdminPass()?'관리자 모드 · 유료 9종 전체 열려 있음':'로그인하면 당근이랑 발도장이 여기 쌓임')+'</p>')+
     '</div>'+
     '<div class="wm-body">'+
       (logged?'':'<button type="button" class="wm-login" id="wmLogin">로그인 / 3초 가입하고 시작하기</button>')+
-      '<div class="wm-sec"><span class="wm-lb"><img class="sz-ico" src="assets/icon-carrot.png?v=70" alt="" width="18" height="18">당근 충전소</span><span class="wm-lbnote">당근 1개 = '+won(CARROT_WON)+'원</span></div>'+
+      '<div class="wm-sec"><span class="wm-lb"><img class="sz-ico" src="assets/icon-carrot.png?v=71" alt="" width="18" height="18">당근 충전소</span><span class="wm-lbnote">당근 1개 = '+won(CARROT_WON)+'원</span></div>'+
       '<div class="pkg-grid">'+PK.map(pkgHTML).join('')+'</div>'+
 
       '<div class="ref-card">'+
-        '<div class="ref-h"><span class="ref-t"><img class="sz-ico" src="assets/icon-paw.png?v=70" alt="" width="18" height="18">발도장 추천제도</span>'+
-          '<span class="ref-paw"><img class="sz-ico" src="assets/icon-paw.png?v=70" alt="" width="18" height="18"> '+(logged?myPaw:0)+'</span></div>'+
+        '<div class="ref-h"><span class="ref-t"><img class="sz-ico" src="assets/icon-paw.png?v=71" alt="" width="18" height="18">발도장 추천제도</span>'+
+          '<span class="ref-paw"><img class="sz-ico" src="assets/icon-paw.png?v=71" alt="" width="18" height="18"> '+(logged?myPaw:0)+'</span></div>'+
         '<p class="ref-rule">친구 하나 데려오면 <b>발도장 1개</b>. <b>3개</b> 모으면 <b>🥕 당근 1개</b>로 바꿔줌.</p>'+
         '<div class="ref-linkrow">'+
           '<input id="refLink" type="text" readonly value="'+esc(logged?inviteLink():'로그인하면 내 초대 링크 나옴')+'">'+
@@ -738,7 +808,13 @@ function openWallet(opt){
 
 /* 로그아웃 (드로어·지갑 공용) */
 function logout(){
-  DB.cur=null; U=null; saveDB(); renderHeader(); emit();
+  DB.cur=null; U=null;
+  if(!isDemo()){ try{ SB.setSession(null); }catch(e){} }
+  if(OWNER){   /* 대표 계정 로그아웃 → 관리자 모드도 같이 내려서 손님 화면으로 */
+    OWNER=false; OWNER_SEEN=''; OWNER_OFF=false; ADMIN=false; ADMINPASS=true;
+    lsWrite(OWNER_KEY,null); lsWrite(ADMIN_KEY,null); lsWrite(ADMINPASS_KEY,null);
+  }
+  saveDB(); renderHeader(); emit();
 }
 
 function pawDots(filled){
@@ -751,16 +827,26 @@ function pawDots(filled){
    상단 헤더 (내 당근 / 로그인)
    ===================================================================== */
 function renderHeader(){
+  autoOwner();
   var b=$('#szWalletChip'); if(!b) return;
   b.className='wallet-btn'+(U?' on':'')+(isAdmin()?' admin':'');
   b.setAttribute('aria-label', isAdmin()
     ? '관리자 모드 · 당근 '+carrot()+'개, 발도장 '+paw()+'개 · 누르면 지갑'
     : (U ? '내 지갑 열기. 당근 '+carrot()+'개, 발도장 '+paw()+'개' : '로그인하고 내 당근·발도장 보기'));
   b.innerHTML=(isAdmin()?'<span class="ad-tag">ADMIN</span>':'')+
-    '<span class="wb-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=70" alt="" width="18" height="18"><b>'+carrot()+'</b></span>'+
+    '<span class="wb-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=71" alt="" width="18" height="18"><b>'+carrot()+'</b></span>'+
     '<span class="wb-sep" aria-hidden="true"></span>'+
-    '<span class="wb-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=70" alt="" width="18" height="18"><b>'+paw()+'</b></span>';
+    '<span class="wb-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=71" alt="" width="18" height="18"><b>'+paw()+'</b></span>';
   renderAdminBtn();
+  renderAdminQuick();
+}
+
+/* 헤더 지갑 칩 옆 · 드로어 상단의 🛠 관리자 바로가기 버튼 */
+function renderAdminQuick(){
+  var q=$('#szAdminQuick');
+  if(q){ q.hidden=!isAdmin(); q.style.display=isAdmin()?'':'none'; q.classList.toggle('pass', isAdminPass()); }
+  var dd=$('#szDrAdmin');
+  if(dd){ dd.hidden=!isAdmin(); dd.style.display=isAdmin()?'':'none'; }
 }
 
 /* 푸터 맨 아래 작은 '관리자' 링크 상태 */
@@ -776,13 +862,14 @@ function renderAdminBtn(){
    ===================================================================== */
 function setAdmin(on,silent){
   ADMIN=!!on;
+  OWNER_OFF = !ADMIN;
   lsWrite(ADMIN_KEY, ADMIN?'1':null);
   if(!ADMIN) lsWrite(ADMINPASS_KEY,null);
   renderHeader(); emit();
   if(!silent) toast(ADMIN?'🛠 관리자 모드 ON · 당근 999 · 유료 9종 전체 열림':'관리자 모드 꺼짐 · 일반 손님 화면이야');
 }
 function setAdminPass(on,silent){
-  ADMINPASS=!!on; lsWrite(ADMINPASS_KEY, ADMINPASS?'1':'0');
+  ADMINPASS=!!on; OWNER_OFF = !ADMINPASS; lsWrite(ADMINPASS_KEY, ADMINPASS?'1':'0');
   renderHeader(); emit();
   if(!silent) toast(ADMINPASS?'유료 9종 무료 패스 ON':'무료 패스 OFF · 잠금 화면으로 보임');
 }
@@ -965,11 +1052,16 @@ function boot(){
     try{ localStorage.setItem(LSR, m[1].toUpperCase()); }catch(e){}
     setTimeout(function(){ toast('🎟️ 친구 초대 코드로 접속함 · 가입하면 친구한테 🐾 발도장 +1'); },900);
   }
+  /* 네이버 로그인 콜백이면 ?code=&state= 를 교환해서 로그인 처리 */
+  naverCallback();
   var b=$('#szWalletChip');
   if(b) b.addEventListener('click',function(){ (U||isAdmin())?openWallet():openAuth('login',function(){ openWallet(); }); });
   /* 푸터 맨 아래 '관리자' · ?admin=0000 · ?preview=1 */
   var ab=$('#szAdminBtn');
   if(ab) ab.addEventListener('click',function(){ isAdmin()?openAdminPanel():openAdminGate(); });
+  /* 헤더 지갑 칩 옆 🛠 관리자 버튼 */
+  var qb=$('#szAdminQuick');
+  if(qb) qb.addEventListener('click',function(){ isAdmin()?openAdminPanel():openAdminGate(); });
   renderHeader();
   /* 다른 탭에서 로그인/충전하면 맞춰 갱신 */
   window.addEventListener('storage',function(e){
@@ -990,6 +1082,7 @@ window.SZACC={
   unlocked:unlocked,
   isAdmin:isAdmin,
   isAdminPass:isAdminPass,
+  isOwnerEmail:isOwnerEmail,
   setAdmin:setAdmin,
   setAdminPass:setAdminPass,
   panel:openAdminPanel,

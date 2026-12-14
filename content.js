@@ -287,6 +287,247 @@ function punchLine(ctx){
   return t;
 }
 
+/* ==================================================================
+   v71 — 현재 시점 흐름 + 원국 심층 분석
+   · 오늘 기준 세운(nowYear)과 앞으로 n개월 월운(nextMonths)
+   · 월지 본기(그릇) · 계절 조후 · 신살 · 대운 상호작용
+   ================================================================== */
+var BR_MAIN_STEM=[9,5,0,1,4,2,3,5,6,7,4,8];
+var SEASON_OF_BR=['겨울','겨울','봄','봄','봄','여름','여름','여름','가을','가을','가을','겨울'];
+var BOWL_SAY={
+  '비견':'내 힘으로 서는 그릇','겁재':'판을 키우는 그릇','식신':'만들어서 보여주는 그릇',
+  '상관':'말로 뒤집는 그릇','편재':'크게 굴리는 그릇','정재':'차곡차곡 쌓는 그릇',
+  '편관':'밀어붙여 뚫는 그릇','정관':'맡은 자리를 지키는 그릇','편인':'혼자 파고드는 그릇',
+  '정인':'받아서 오래 쓰는 그릇'
+};
+var NEED_ACT={
+  0:'한 번 더 먼저 시작해보는 쪽',1:'말로 먼저 표현하는 쪽',2:'중간에 포기하지 않고 버티는 쪽',
+  3:'싫은 걸 싫다고 끊는 쪽',4:'감정을 식히고 나서 판단하는 쪽'
+};
+var CLIMATE_SAY={
+  '한랭':'얼어 있는 쪽이라 확인을 받아야 데워지는 사람',
+  '조열':'마른 쪽이라 표현이 먼저 나가고 금방 타버리는 사람',
+  '건조':'톱날 위에 선 쪽이라 말이 정확한 대신 차가운 사람',
+  '습함':'젖은 땅 쪽이라 다 받아주다 혼자 무거워지는 사람',
+  '무난':'사계절 다 버티는 쪽이라 극단이 없는 사람'
+};
+
+/* 오늘 기준 세운 */
+function nowYear(R){
+  var yr=(new Date()).getFullYear();
+  var idx=((yr-4)%60+60)%60;
+  return {year:yr, idx:idx, stem:idx%10, branch:idx%12, god:S.tenGod(R.dStem, idx%10)};
+}
+/* 앞으로 n개월 월운 (그 달 15일 기준 절기 계산) */
+function nextMonths(R,n){
+  var d=new Date(), y=d.getFullYear(), m=d.getMonth()+1, out=[];
+  for(var i=0;i<n;i++){
+    var R2=S.computeSaju({y:y,m:m,d:15,hasTime:false,gender:'f',tsoff:0});
+    var mi=R2.mIdx;
+    out.push({y:y,m:m,label:m+'월', idx:mi, stem:mi%10, branch:mi%12, god:S.tenGod(R.dStem, mi%10)});
+    m++; if(m>12){ m=1; y++; }
+  }
+  return out;
+}
+/* 월지 본기 — 이 사주가 타고난 그릇 */
+function monthBowl(R){
+  var st=BR_MAIN_STEM[R.mIdx%12];
+  var god=S.tenGod(R.dStem, st);
+  return {stem:st, god:god, g:godGroup(god), season:SEASON_OF_BR[R.mIdx%12],
+          txt:(BOWL_SAY[god]||god)};
+}
+/* 계절 조후 — 월지 계절과 중심 기둥이 만나는 온도 */
+function climate(R){
+  var br=R.mIdx%12, el=R.dayEl, p=R.pct;
+  var winter=[11,0,1].indexOf(br)>=0, summer=[5,6,7].indexOf(br)>=0, autumn=[8,9,10].indexOf(br)>=0, spring=[2,3,4].indexOf(br)>=0;
+  function mk(key,need,eln,base,fullTxt){
+    var full=(p[need]>=25);
+    return {key:key, need:need, el:eln, full:full, have:p[need], txt: full?fullTxt:base};
+  }
+  if(winter&&(el===0||el===1)) return mk('한랭',1,'불',
+    '겨울 판에 '+EL_KO[el]+'로 태어나서 몸이 얼어 있는 사주임. 불이 없으면 재능은 있는데 시작이 안 붙음.',
+    '겨울 판에 '+EL_KO[el]+'로 태어났는데 불이 '+(p[1])+'%로 넉넉해서 얼었던 게 풀린 사주임. 대신 불이 과해져서 급해지는 게 흠임.');
+  if(summer&&(el===3||el===4)) return mk('조열',4,'물',
+    '여름 판에 '+EL_KO[el]+'로 태어나서 마르기 쉬운 사주임. 물이 없으면 버티다가 판단부터 갈라짐.',
+    '여름 판에 '+EL_KO[el]+'로 태어났는데 물이 '+(p[4])+'%로 넉넉해서 마르지 않은 사주임. 대신 물이 과해져서 결정이 늦어지는 게 흠임.');
+  if(autumn&&el===0) return mk('건조',4,'물',
+    '가을 판에 '+EL_KO[el]+'로 태어나서 톱날 위에 선 사주임. 물이 없으면 끊는 말이 먼저 나감.',
+    '가을 판에 '+EL_KO[el]+'로 태어났는데 물이 '+(p[4])+'%로 있어서 톱날이 무뎌진 사주임. 대신 결단이 늦어지는 게 흠임.');
+  if(spring&&el===2) return mk('습함',1,'불',
+    '봄 판에 '+EL_KO[el]+'로 태어나서 땅이 젖어 있는 사주임. 불이 없으면 마음이 굳기 전에 무거워짐.',
+    '봄 판에 '+EL_KO[el]+'로 태어났는데 불이 '+(p[1])+'%로 있어서 땅이 마른 사주임. 대신 조급해지는 게 흠임.');
+  return {key:'무난', need:null, el:null, full:false, have:0,
+    txt:'계절과 중심 기둥이 크게 부딪히지 않는 사주임. 그래서 사계절 다 버팀.'};
+}
+/* 신살 — 이름과 뜻을 같이 돌려준다 */
+function sinsalNamed(R){
+  var brs=pillarsOf(R).map(function(p){ return p.idx%12; });
+  var out=[];
+  if(brs.some(function(b){ return [0,3,6,9].indexOf(b)>=0; })) out.push({n:'도화', why:'사람이 붙는 자리'});
+  if(brs.some(function(b){ return [2,5,8,11].indexOf(b)>=0; })) out.push({n:'역마', why:'자리를 옮기는 자리'});
+  if(brs.some(function(b){ return [1,4,7,10].indexOf(b)>=0; })) out.push({n:'화개', why:'혼자 파고드는 자리'});
+  var noble={0:[1,7],4:[1,7],6:[1,7],1:[0,8],5:[0,8],2:[11,9],3:[11,9],7:[2,6],8:[5,3],9:[5,3]};
+  if(brs.some(function(b){ return (noble[R.dStem]||[]).indexOf(b)>=0; })) out.push({n:'천을귀인', why:'막힐 때 누가 손을 잡아주는 자리'});
+  return out;
+}
+/* 원국 심층 프로필 — 일간·월지·오행·신강약·합충·대운·신살 한 번에 */
+function deepProfile(ctx){
+  var R=ctx.R, pct=ctx.pct;
+  var bowl=monthBowl(R), cl=climate(R), dn=daeunNow(R);
+  var needEl, needWhy;
+  if(R.strength==='강'){
+    needEl=(pct[(R.dayEl+3)%5]<=15)?(R.dayEl+3)%5:(R.dayEl+1)%5;
+    needWhy='기운이 센 사주라 더 채우면 독이 되고, 빼거나 눌러야 판이 열림';
+  } else if(R.strength==='약'){
+    needEl=(pct[(R.dayEl+4)%5]<=15)?(R.dayEl+4)%5:R.dayEl;
+    needWhy='기운이 얇은 사주라 나를 살리는 쪽을 먼저 대줘야 버팀';
+  } else {
+    needEl=(pct[(R.dayEl+4)%5]>pct[R.dayEl])?(R.dayEl+4)%5:R.dayEl;
+    needWhy='반반이라 어느 쪽도 넘치지 않게 유지하는 게 맞음';
+  }
+  if(cl.need!==null && pct[cl.need]<=15){ needEl=cl.need; needWhy='계절이 요구하는 게 '+cl.el+'인데 그게 비어서 사주가 먼저 아픔'; }
+  return {
+    bowl:bowl, climate:cl, dn:dn,
+    rels:wonkukRel(R), srels:stemRelList(R), sins:sinsalNamed(R),
+    needEl:needEl, needWhy:needWhy,
+    dRel:brRel(dn.cur.idx%12, R.dBranch), dRelM:brRel(dn.cur.idx%12, R.mIdx%12),
+    strength:R.strength
+  };
+}
+/* 시주(시간 입력했을 때) — 말년·속마음 쪽 해석용 */
+function hourPillar(R){
+  if(R.hIdxP===null||R.hIdxP===undefined) return null;
+  var hs=R.hIdxP%10, hb=R.hIdxP%12, god=S.tenGod(R.dStem, hs);
+  return {hs:hs, hb:hb, god:god, g:godGroup(god),
+          txt:STEM_READ[hs]+BR_READ[hb]+' '+BR_EMO[hb]+' '+godKo(god)};
+}
+
+/* ==================================================================
+   테마별 상단 팩폭 — 어느 테마를 열어도 첫 박스가 겹치지 않게 따로 씀
+   ================================================================== */
+function punchLove(ctx){
+  var g=ctx.gc, d=deepProfile(ctx);
+  var dw=d.sins.some(function(s){return s.n==='도화';}), hw=d.sins.some(function(s){return s.n==='화개';});
+  var t='연애에서 네 발목을 잡는 건 상대가 아니라 속도임, 마음은 사흘 만에 정해지는데 말은 석 달 뒤에 나오는 사주라서, 그 사이에 상대가 다른 데로 감. ';
+  t+= hw?'화개 자리가 있어서 좋아하는 마음은 혼자 다 키워놓고, 정작 상대는 시작도 안 한 상태가 되기 쉬움. '
+    : dw?'도화 자리가 있어서 사람은 잘 붙는데, 한 명을 고르는 기준이 없어서 제일 늦게 고름. '
+    :'사람을 오래 재는 편이라 첫 만남에 판단을 미루는데, 그 미룸이 상대한테는 관심 없음으로 보임. ';
+  t+= '지금 10년은 '+godKo(d.dn.curGod)+' 대운이라, '+(d.dn.curG==='관성'?'연애보다 책임과 자리가 먼저라 마음이 있어도 "이 사람과 되나"부터 재게 됨. '
+    :d.dn.curG==='재성'?'조건표가 먼저 켜지는 구간이라 설렘보다 계산이 빨라서 좋은 사람을 지나침. '
+    :d.dn.curG==='식상'?'먼저 말하고 먼저 다가가는 구간이라 잘하면 썸이고 삐끗하면 사건이 됨. '
+    :d.dn.curG==='인성'?'혼자 상상이 커지는 구간이라 만나서 확인하기 전에 머릿속에서 결론부터 냄. '
+    :'사람이 몰리는 구간이라 연애보다 정리가 먼저인 시기임. ');
+  t+= '비어 있는 '+EL_KO[d.needEl]+'이 있어서, '+NEED_ACT[d.needEl]+'이 관계의 성패를 가름.';
+  return t;
+}
+function punchHabsa(ctx, partner){
+  if(!partner) return '상대 생년월일만 넣으면 바로 나옴, 누가 먼저 물어뜯는지 3초 안에 판정함 ㅋㅋ';
+  var d=deepProfile(ctx), pd=deepProfile(partner);
+  var b=window.SZOO.animalFor(partner.R.dStem);
+  var rel=brRel(ctx.R.dBranch, partner.R.dBranch), srel=stemRel(ctx.R.dStem, partner.R.dStem);
+  var t='이 조합의 쟁점은 성격이 아니라 온도임, 너는 '+CLIMATE_SAY[d.climate.key]+', 걔는 '+CLIMATE_SAY[pd.climate.key]+'. ';
+  t+= (rel==='충')?'자리가 정면으로 부딪히니 첫 만남부터 긴장이 설렘으로 포장돼서, 초반엔 오히려 강렬함. '
+    : (rel==='육합')?'자리가 잘 붙는 조합이라 첫 만남이 유난히 편한데, 그 편함이 설렘을 대신해버릴 수 있음. '
+    : (rel==='삼형'||rel==='자형')?'서로를 자극하는 조합이라 싸우는 방식까지 닮아서 끝이 안 남. '
+    : (srel==='천간합')?'중심 기둥이 서로 당기는 조합이라 말이 안 통해도 끌림. '
+    : '자리끼리 크게 부딪히지도 당기지도 않아서, 말을 해야만 통하는 조합임. ';
+  t+= '지금은 네가 '+godKo(d.dn.curGod)+' 대운, 걔가 '+godKo(pd.dn.curGod)+' 대운이라 '+
+    (d.dn.curG===pd.dn.curG?'두 사람이 같은 쪽으로 흐르는 시기라 같이 결정하면 빨리 굳음.'
+     :'서로 다른 쪽으로 흐르는 시기라, 같은 사건을 다르게 기억하게 됨.');
+  return t;
+}
+function punchEscape(ctx){
+  var g=ctx.gc, d=deepProfile(ctx);
+  var t='회사에서 네 문제는 상사가 아니라 네가 참는 방식임, 체면·참을성 '+g['관성']+'개에 말빨·끼 '+g['식상']+'개라 불만은 단톡방에서 다 하고 회의실에선 한 마디도 안 함. ';
+  t+= '월지가 '+godKo(d.bowl.god)+' 자리라 '+d.bowl.txt+'인데, '+
+    (g['관성']>g['식상']?'그 그릇을 남의 기준에 맞추느라 5년이 가는 구조임. ':'그 그릇을 말로만 지키고 결정은 안 내려서 판이 안 바뀜. ');
+  t+= '지금 10년은 '+godKo(d.dn.curGod)+' 대운이고, 대운 자리가 네 '+(d.dRel==='충'?'나 자리와 부딪히는 중이라':d.dRel==='육합'?'나 자리와 붙는 중이라':'나 자리와 특별히 얽히지 않는 중이라')+', '+
+    (d.dn.curG==='관성'?'이 10년을 그냥 보내면 다음 10년에도 같은 상사를 만남.'
+     :d.dn.curG==='식상'?'말이 세지는 10년이라 이직도 말에서 시작될 확률이 높음.'
+     :d.dn.curG==='재성'?'돈이 판단의 중심이 되는 10년이라 연봉 협상이 승부처임.'
+     :d.dn.curG==='인성'?'준비하는 10년이라 자격을 하나 더 따두면 다음이 편해짐.'
+     :'사람 인연이 판을 바꾸는 10년이라 소개로 움직일 확률이 높음.');
+  return t;
+}
+function punchMoney(ctx){
+  var g=ctx.gc, d=deepProfile(ctx), mos=nextMonths(ctx.R,6);
+  var risk=mos.filter(function(m){ return ['겁재','편재','상관'].indexOf(m.god)>=0 || brRel(m.branch,ctx.R.dBranch)==='충'; }).slice(0,2).map(function(m){ return m.label; });
+  var t='돈은 버는 쪽보다 새는 쪽에서 갈리는 사주임, 지갑은 사람 앞에서 열리고 계산은 결제하고 나서 켜짐. ';
+  t+= '돈 냄새 '+g['재성']+'개인데 '+EL_KO[ctx.minEl]+josaI(EL_KO[ctx.minEl])+' '+ctx.pct[ctx.minEl]+'%로 비어서, 지출이 늘 그 자리로 뚫림. ';
+  t+= (risk.length?'앞으로 6개월 중 '+risk.join('·')+'에 한 번 크게 나감, 그 달만 결제 전에 하루 미루면 1년치가 남음.':'앞으로 6개월은 큰 구멍이 안 보이는 대신, 고정 지출이 조금씩 올라가는 쪽임.');
+  return t;
+}
+function punchNewyear(ctx){
+  var g=ctx.gc, R=ctx.R, d=deepProfile(ctx), y=year2027(R.dStem);
+  var t='2027년은 네가 잘해서 되는 해가 아니라, 아무 때나 움직이면 깨지는 해임, ';
+  t+= '올해 들어오는 기운은 '+godKo(y.god)+'이고, '+
+    (d.climate.key!=='무난'?d.climate.txt+' 그래서 이 해는 그 빈 자리를 채우는 달에만 판이 열림. '
+      :'계절과 중심 기둥이 부딪히지 않아서 크게 깨지진 않는데, 대신 애매하게 오래 아픔. ');
+  t+= (R.strength==='약'?'기운이 얇아서 몰아치면 반드시 중간에 꺼지니, 짧게 치고 빠지는 쪽으로 짜야 함.'
+    :R.strength==='강'?'기운이 세서 밀어붙이면 되는데, 문제는 그 힘을 12월까지 쓰는 게 아니라 3월에 다 쓴다는 거임.'
+    :'반반이라 극단은 안 가는데, "이 정도면 됐다"에서 멈추는 습관이 이 해를 반쪽으로 만듦.');
+  return t;
+}
+function punchExlove(ctx){
+  var g=ctx.gc, d=deepProfile(ctx);
+  var hw=d.sins.some(function(s){return s.n==='화개';});
+  var t='헤어진 뒤가 더 바쁜 사주임, 생각·멘탈 '+g['인성']+'개가 지난 대화를 문장 단위로 다시 읽고 안 한 말을 지어내서 붙임. ';
+  t+= hw?'화개 자리까지 있어서 혼자 파고드는 힘이 세니, 걔가 없는 시간에 걔를 더 오래 만나게 됨. '
+    :'그 복기가 밤에 몰리는 편이라, 새벽 두 시의 판단은 늘 네 쪽에 불리하게 끝남. ';
+  t+= '지금 10년은 '+godKo(d.dn.curGod)+' 대운이라 '+(d.dn.curG==='인성'?'미련이 지식처럼 쌓이는 구간임. 정리하려면 몸을 먼저 움직여야 함. '
+    :d.dn.curG==='관성'?'체면이 앞서는 구간이라 "내가 먼저 연락은 못 함"이 원칙이 되고, 그 원칙이 밤을 길게 만듦. '
+    :d.dn.curG==='식상'?'말로 정리하는 구간이라 헤어짐도 말로 끝내는데, 그 말이 상대를 다시 부름. '
+    :d.dn.curG==='재성'?'손익이 먼저 남는 구간이라 미련보다 계산이 오래 감. '
+    :'사람이 몰리는 구간이라 미련을 덮을 자리가 생기는데, 그게 또 다른 미련이 되기도 함. ');
+  t+= '비어 있는 '+EL_KO[d.needEl]+'이 안 채워지면, '+NEED_ACT[d.needEl]+'을 못 해서 같은 자리로 돌아감.';
+  return t;
+}
+function punchSpouse(ctx){
+  var g=ctx.gc, R=ctx.R, d=deepProfile(ctx);
+  var sp=SPOUSE[R.dBranch%12];
+  var t='결혼에서 네 장점은 안 흔들리는 거고, 단점은 그 안 흔들림이 상대한테 서운함으로 읽힌다는 거임. ';
+  t+= '배우자 자리가 '+BR_WORD[R.dBranch]+' '+BR_EMO[R.dBranch]+'라 '+sp.job+' 쪽 사람이 붙음. 정확히 그 직업이 아니라 '+"일하는 방식"+'이 그쪽인 사람을 보셈. ';
+  t+= '월지 그릇은 '+d.bowl.txt+'이고 '+(R.strength==='강'?'기운이 세서 집안 규칙을 네가 정하게 됨. 그래서 첫해에 정한 게 10년 감. '
+    :R.strength==='약'?'기운이 얇아서 상대 컨디션에 네 하루가 흔들림. 사람 고르는 데만 진심을 쓰셈. '
+    :'반반이라 둘 다 물러서는 타이밍이 같아서, 싸우면 둘 다 조용히 사라짐. ');
+  t+= '지금 10년은 '+godKo(d.dn.curGod)+' 대운이고, '+(d.dn.curG==='관성'?'자리가 정해지는 쪽이라 결혼·계약 이야기가 붙기 좋은 구간임. '
+    :d.dn.curG==='재성'?'조건이 맞는 사람이 빨리 붙는 구간이라 감정은 뒤에 따라옴. '
+    :d.dn.curG==='인성'?'소개보다 오래 아는 사이에서 붙는 구간임. '
+    :d.dn.curG==='식상'?'새로운 자리에서 붙고 그게 오래 가는 구간임. '
+    :'사람이 몰리는 구간이라 고르는 게 일임.');
+  return t;
+}
+function punchBattery(ctx){
+  var g=ctx.gc, R=ctx.R, d=deepProfile(ctx);
+  var bat=Math.max(8,Math.min(88, 74 - g['관성']*7 - (ctx.pct[ctx.minEl]<=10?9:0) + (R.strength==='강'?6:-4) + g['인성']*1));
+  var t='네 기력은 일이 아니라 순서에서 샘, 아침에 남의 메시지부터 보면 하루가 통째로 남의 리듬으로 감. ';
+  t+= '지금 잔량 '+bat+'%인데, 이건 게을러서가 아니라 '+EL_KO[ctx.minEl]+josaI(EL_KO[ctx.minEl])+' '+ctx.pct[ctx.minEl]+'%로 얇아서 '+NEED_ACT[ctx.minEl]+'에 힘이 안 남아 있기 때문임. ';
+  t+= (d.dRel==='충'?'게다가 지금 대운 자리가 네 나 자리와 부딪히는 중이라, 잘 때도 머리가 안 꺼지는 시기임. '
+    :'지금 10년은 '+godKo(d.dn.curGod)+' 대운이라 '+(d.dn.curG==='관성'?'남의 기준이 계속 들어오는 구간에서 특히 꺼짐. '
+      :d.dn.curG==='비겁'?'사람 많은 자리에서 특히 꺼지는 구간임. '
+      :d.dn.curG==='인성'?'생각이 많아져서 잠이 얕아지는 구간임. '
+      :'해야 할 목록이 늘어나는 구간이라 목록을 반으로 줄이는 게 충전임. '));
+  t+= '의지로 버티는 건 이 사주한테 제일 비싼 방법임.';
+  return t;
+}
+function punchExam(ctx){
+  var g=ctx.gc, R=ctx.R, d=deepProfile(ctx);
+  var noble=d.sins.some(function(s){return s.n==='천을귀인';});
+  var t='시험은 재능보다 앉아 있는 시간으로 갈리는데, 이 사주는 앉으면 붙고 안 앉으면 아무 일도 안 일어남. ';
+  t+= '월지가 '+godKo(d.bowl.god)+' 자리라 '+d.bowl.txt+'인데, 시험에서는 '+(d.bowl.g==='관성'?'기준을 지키는 쪽에서 강하고, 즉흥 질문에서 약함. '
+    :d.bowl.g==='인성'?'파고드는 쪽에서 강하고, 실전 말하기에서 약함. '
+    :d.bowl.g==='식상'?'면접에서 강하고, 필기에서 방심하면 그대로 떨어짐. '
+    :d.bowl.g==='재성'?'실무 감각이 좋아서 서류·실기는 강한데, 이론 암기에서 새는 편임. '
+    :'사람과 함께할 때 강하고, 혼자 파는 시간을 못 버팀. ');
+  t+= (noble?'천을귀인 자리가 있어서 막히는 순간에 누가 손을 잡아주는데, 그 손은 물어보는 사람에게만 옴. '
+    :'귀인은 얇은 대신 혼자 정리하는 힘이 있어서, 남 기대지 않는 쪽이 맞음. ');
+  t+= (R.strength==='약'?'기운이 얇아서 시험 당일 컨디션에서 갈리니, 전날 판을 바꾸지만 마셈. '
+    :R.strength==='강'?'기운이 세서 밀어붙이면 되는데, 마지막 단계에서 조급해져서 스스로 판을 흔드는 게 문제임. '
+    :'반반이라 실력보다 흔들림에서 지니, 안 흔들리게 만드는 게 곧 합격 확률임. ');
+  t+= '지금 10년 흐름은 '+godKo(d.dn.curGod)+'이라 '+(d.dn.curG==='관성'?'시험·채용에 유리한 구간임.':d.dn.curG==='인성'?'공부가 잘 붙는 구간임.':d.dn.curG==='식상'?'면접에 유리한 구간임.':d.dn.curG==='재성'?'일이 먼저 눈에 들어와 집중이 흔들리는 구간임.':'비교에 흔들리면 그대로 무너지는 구간임.');
+  return t;
+}
+
 var HAP_P=[[0,1],[2,11],[3,10],[4,9],[5,8],[6,7]];
 var CHUNG_P=[[0,6],[1,7],[2,8],[3,9],[4,10],[5,11]];
 var HAE_P=[[0,7],[1,6],[2,5],[3,4],[8,11],[9,10]];
@@ -417,20 +658,25 @@ function godSummary(g){
 /* 02. 발정기 주의보 --------------------------------------------------- */
 function buildLove(ctx){
   var g=ctx.gc, R=ctx.R, a=ctx.animal;
-  var y=year2027(R.dStem);
+  var d=deepProfile(ctx), dn=d.dn, now=nowYear(R), mos=nextMonths(R,6);
   var brs=pillarsOf(R).map(function(p){ return p.idx%12; });
   var dohwaN=brs.filter(function(b){ return [0,3,6,9].indexOf(b)>=0; }).length;
   var sins=sinsal(R);
-  var dn=daeunNow(R);
   var female=(ctx.input && ctx.input.gender)==='f';
   var loveGod = female?'관성':'재성';
   var loveStem = stemForGod(R.dStem, female?'정관':'정재');
   var riskyStem= stemForGod(R.dStem, female?'편관':'편재');
   var friendStem=stemForGod(R.dStem,'겁재');
 
-  var score=46 + dohwaN*8 + (g[loveGod])*4 + (g['식상']>=2?6:0) + (g['인성']>=2?-3:0);
-  if(['정재','편재','정관','편관'].indexOf(y.god)>=0) score+=8;
-  else if(y.god==='식신'||y.god==='상관') score+=4;
+  var score=44 + dohwaN*8 + (g[loveGod])*4 + (g['식상']>=2?6:0) + (g['인성']>=2?-3:0);
+  /* 지금 시점: 현재 10년 대운과 올해 세운이 연애 쪽 문을 열어주나 */
+  if((dn.curG==='재성'&&!female)||(dn.curG==='관성'&&female)) score+=7;
+  else if(dn.curG==='식상') score+=5;
+  else if(dn.curG==='인성') score-=3;
+  if(['정재','편재','정관','편관'].indexOf(now.god)>=0) score+=5;
+  else if(now.god==='식신'||now.god==='상관') score+=3;
+  if(d.dRel==='충') score-=4;
+  if(d.climate.need!==null && ctx.pct[d.climate.need]<=15) score-=3;
   if(score>96) score=96; if(score<31) score=31;
 
   var pat = (g['식상']>=g['재성']&&g['식상']>=g['관성']) ? '설렘 과다형'
@@ -475,7 +721,7 @@ function buildLove(ctx){
   };
   var cnt={in:0,talk:0,self:0,friend:0,shake:0,grow:0};
   function nxt(k){ var v=pickVary(LN[k],cnt[k]); cnt[k]++; return v; }
-  var monthRows = y.months.map(function(m){
+  var monthRows = mos.map(function(m){
     var r=brRel(m.branch, R.dBranch);
     var key, verdict;
     if(['정재','편재','정관','편관'].indexOf(m.god)>=0){ key='in'; verdict='인연 들어옴'; }
@@ -490,30 +736,29 @@ function buildLove(ctx){
   var blocks=[];
 
   blocks.push({
-    h:'2027 연애 에너지 점수',
-    kicker:'💘 2027 총점',
+    h:'지금 연애 에너지 점수',
+    kicker:'💘 지금 총점',
     cards:[
       {lb:'총점', v:score+'점', s:'100점 만점'},
       {lb:'이성 끌림', v:dohwaN+'개', s:'타고난 자리 기준'},
       {lb:'이성 자리', v:g[loveGod]+'개', s:godKo(female?'관성':'재성')},
       {lb:'표현력', v:g['식상']+'개', s:'말빨·끼'},
-      {lb:'2027년 운', v:godKo(y.god), s:'한 해 기운'},
+      {lb:'지금 10년', v:godKo(dn.curGod), s:dn.cur.from+'~'+dn.cur.to+'세'},
       {lb:'최강 기운', v:EL_KO[ctx.maxEl], s:ctx.pct[ctx.maxEl]+'%'}
     ],
     ps:[
-      '점수 매기는 기준은 이거임. 타고난 자리 중에 이성한테 끌리는 자리가 몇 개 있냐, 나를 다뤄주는 자리가 몇 개 있냐, 표현(말빨·끼)이 받쳐주냐, 그리고 2027년 운이 연애 쪽으로 문을 열어주냐.',
+      '점수 기준은 이거임. 타고난 자리 중에 이성한테 끌리는 자리가 몇 개 있냐, 나를 다뤄주는 자리가 몇 개 있냐, 표현(말빨·끼)이 받쳐주냐, 그리고 지금 10년 대운이 연애 쪽으로 문을 열어줬냐.',
       '네 타고난 자리는 '+brs.map(function(b){ return BR_WORD[b]+BR_EMO[b]; }).join('·')+' — 그중 **이성 끌림 '+dohwaN+'개**. '+
         (dohwaN===0?'이성 끌림이 없으면 사람이 극적으로 꼬이진 않음. 대신 한 번 마음 가면 오래 감. 느린 게 흠이 아니라, 그 사이에 상대가 다른 데로 간다는 게 흠임.'
         :dohwaN===1?'이성 끌림 1개는 딱 좋은 양임. 분위기는 만들 수 있고, 사람이 몰려서 곤란해지지도 않음. 문제는 그 한 명을 고르는 데 걸리는 시간임.'
         :'이성 끌림이 '+dohwaN+'개면 사람이 붙는 게 네 분위기 때문임. 문제는 그중 누가 진짜인지 네가 제일 늦게 안다는 거. 판단이 늦는 게 아니라, 판단할 때가 없어서 늦는 거임.'),
-      '2027년 운은 '+pzKo(y.idx)+' '+BR_EMO[y.branch]+' — '+godKo(y.god)+' 기운으로 들어옴. '+
-        (y.god==='편관'?'편관은 "밀어붙이는 사람"이 들어오는 해임. 설렘이 아니라 압박으로 시작되는 관계가 많고, 그 압박을 네가 애정으로 착각하기 쉬움.'
-        :y.god==='정관'?'정관은 "제대로 된 사람"이 들어오는 해임. 문제는 네가 그걸 심사하느라 시작을 안 한다는 거. 심사는 3개월이면 충분함.'
-        :y.god==='편재'?'편재는 판이 넓어지는 해임. 사람도 선택지도 많아짐. 그래서 더 못 고름 ㅋㅋ 선택지가 많을 때는 지우는 기준부터 정하셈.'
-        :y.god==='정재'?'정재는 현실이 먼저 오는 해임. 조건 맞는 사람이 먼저 눈에 들어옴. 조건이 맞으면 마음이 따라오는지 한 번만 확인해보셈.'
-        :(y.god==='식신'||y.god==='상관')?'말빨·끼는 네가 먼저 말하고 먼저 다가가는 해임. 잘하면 되고, 삐끗하면 썸이 아니라 사건이 됨. 말의 양보다 타이밍임.'
-        :(y.god==='편인'||y.god==='정인')?'생각·멘탈은 상상이 앞서는 해임. 혼자 마음 다 키워놓고 상대는 시작도 안 한 상태가 되기 쉬움. 이 해엔 상상보다 연락 한 번이 남음.'
-        :'고집·자존심은 사람이 몰리는 해임. 연애보다 인간관계 정리에 시간이 더 들어감. 그 정리에서 남는 사람이 진짜임.')
+      '지금 시점은 이렇게 봄. 10년 큰 흐름이 '+dn.curHan+'('+godKo(dn.curGod)+') '+dn.cur.from+'~'+dn.cur.to+'세이고, 올해 들어온 기운은 '+pzKo(now.idx)+' '+BR_EMO[now.branch]+'('+godKo(now.god)+')임. '+
+        (dn.curG==='관성'?'체면·참을성의 10년이라 연애가 "자리"로 평가되는 구간임. 설렘보다 조건이 먼저 보이고, 그 조건이 맞으면 마음이 뒤에 따라옴.'
+        :dn.curG==='재성'?'돈 냄새의 10년이라 판이 넓어지고 선택지가 많아짐. 그래서 더 못 고름 ㅋㅋ 선택지가 많을 때는 지우는 기준부터 정하셈.'
+        :dn.curG==='식상'?'말빨·끼의 10년이라 네가 먼저 말하고 먼저 다가가는 구간임. 잘하면 되고, 삐끗하면 썸이 아니라 사건이 됨. 말의 양보다 타이밍임.'
+        :dn.curG==='인성'?'생각·멘탈의 10년이라 상상이 먼저 가는 구간임. 혼자 마음 다 키워놓고 상대는 시작도 안 한 상태가 되기 쉬움. 이 구간엔 상상보다 연락 한 번이 남음.'
+        :'고집·자존심의 10년이라 사람이 몰리는 구간임. 연애보다 인간관계 정리에 시간이 더 들어가고, 그 정리에서 남는 사람이 진짜임.'),
+      '그리고 이 사주는 '+d.climate.txt+' 그래서 연애에서도 '+(d.climate.need!==null?(d.climate.full?'그 온도가 이미 채워져 있어서 극단으로 안 가는 대신, '+NEED_ACT[d.needEl]+'이 오히려 숙제로 남음. 그래서 데워지는 자리에서 편해지는 게 아니라, 텐션이 비슷한 사람 옆에서 편해짐.':d.climate.el+'이 채워지는 자리에서 사람이 편해짐. '+EL_KO[d.needEl]+'이 비어 있으니 '+NEED_ACT[d.needEl]+'을 연습하는 게 곧 연애 실력임.'):'온도가 극단으로 안 가서 상대가 어떤 쪽이든 크게 안 부딪힘. 대신 그 무던함이 "관심 없음"으로 읽히는 게 함정임.')
     ]
   });
 
@@ -526,7 +771,14 @@ function buildLove(ctx){
         (g['식상']>=2?'말빨·끼 '+g['식상']+'개가 말을 앞세우고':'말빨·끼가 약해서 말이 늦고')+', '+
         (g['인성']>=2?'생각·멘탈 '+g['인성']+'개가 생각을 길게 만듦. 그래서 좋아하는 마음과 표현 사이에 시차가 생김.'
         :'생각·멘탈이 얇아서 생각을 정리해줄 창고가 없음. 그래서 감정이 오면 바로 말로 나가고, 나가고 나서 후회함.'),
-      '동물로 보면 '+a.name+'. '+(a.bad[0])+' — 이 성질이 연애에서 그대로 나옴. 이건 고칠 게 아니라 미리 알아두면 되는 거임. 알아두면 "또 이렇게 됐네"에서 멈출 수 있음.'
+      '동물로 보면 '+a.name+'. '+(a.bad[0])+' — 이 성질이 연애에서 그대로 나옴. 이건 고칠 게 아니라 미리 알아두면 되는 거임. 알아두면 "또 이렇게 됐네"에서 멈출 수 있음.',
+      '한 겹 더 들어가면 이럼. 월지가 '+godKo(d.bowl.god)+' 자리라서 '+d.bowl.txt+'이고, '+d.climate.txt+' 그래서 연애에서 네가 반복해서 하는 짓은 '+
+        (d.bowl.g==='관성'?'상대를 기준으로 심사하고, 심사에 통과해야 내 사람이라고 느끼는 것임. 그런데 그 심사는 상대가 아니라 네 불안이 만든 시험임.'
+        :d.bowl.g==='인성'?'만나기 전에 이미 머릿속으로 관계를 다 살아보는 것임. 그래서 실제 상대보다 상상 속 상대가 더 익숙해짐.'
+        :d.bowl.g==='식상'?'말과 재치로 분위기를 만들고, 그 분위기가 식으면 관계도 식었다고 느끼는 것임. 조용한 구간을 못 견딤.'
+        :d.bowl.g==='재성'?'상대의 생활력과 조건을 먼저 재는 것임. 그 계산이 틀린 건 아닌데, 계산이 끝나기 전에 마음이 닫힘.'
+        :'상대를 내 편으로 만들려고 먼저 퍼주는 것임. 그래서 늘 네가 더 많이 준 관계가 되고, 그게 서운함으로 쌓임.')+
+        (function(){ var hp=hourPillar(R); return hp?(' 그리고 시주가 '+hp.txt+'라, 이 성향이 '+(hp.g==='관성'?'겉으로 드러나는 자리':hp.g==='인성'?'속으로만 돌아가는 자리':hp.g==='식상'?'말로 먼저 나가는 자리':hp.g==='재성'?'현실 판단으로 바뀌는 자리':'사람 관계에서 터지는 자리')+'에 한 번 더 붙음.'):''; })()
     ]
   });
 
@@ -538,7 +790,7 @@ function buildLove(ctx){
       '네가 끌리는 쪽은 '+loveAnimal+'임. 네 중심 기둥 기준 '+godKo(female?'정관':'정재')+' 자리라 "나를 제대로 다뤄주는 사람" 느낌으로 옴. 첫 만남에 이 사람은 다르다고 느끼는 이유가 여기 있음. 근데 이 느낌은 상대가 특별해서가 아니라, 네 사주가 그 자리를 원해서 생김.',
       '위험한 쪽은 '+riskyAnimal+'임. '+godKo(female?'편관':'편재')+' 자리라 밀어붙이고 판을 키우는 타입. 처음엔 리드하는 모습이 매력인데, 3개월 지나면 그 리드가 네 생활 전체로 번짐. 네가 "좀 천천히" 말하는 순간 이 사람은 재미없어함.',
       '그리고 조심할 쪽은 '+friendAnimal+'임. '+godKo('겁재')+' 자리라 편한 사람. 편해서 좋은데, 편한 사람에게 연애 감정이 안 생기는 게 문제가 아니라, 생겼을 때 말을 못 해서 관계를 통째로 잃는 게 문제임.',
-      '정리하면 이렇게 됨. 설렘은 '+loveAnimal+', 위험은 '+riskyAnimal+', 후회는 '+friendAnimal+'. 2027년에 이 셋이 동시에 오면 답은 하나임 — 위험한 쪽이 제일 먼저 연락함. 그 연락을 하루 미루면 판이 바뀜.'
+      '정리하면 이렇게 됨. 설렘은 '+loveAnimal+', 위험은 '+riskyAnimal+', 후회는 '+friendAnimal+'. 지금 이 셋이 동시에 오면 답은 하나임 — 위험한 쪽이 제일 먼저 연락함. 그 연락을 하루 미루면 판이 바뀜.'
     ]
   });
 
@@ -558,13 +810,13 @@ function buildLove(ctx){
   });
 
   blocks.push({
-    h:'2027 월별 연애 타이밍',
-    kicker:'📅 호황 월 · 주의 월',
+    h:'앞으로 6개월 연애 타이밍',
+    kicker:'📅 지금부터 호황 월 · 주의 월',
     table:{head:['월','그 달','기운','판정','한 줄'], rows:monthRows},
     ps:[
-      '이 표는 2027년 열두 달의 그 달 기운을 네 중심 기둥 기준 성향으로 바꾸고, 그 달 자리가 내 자리와 잘 붙는지 부딪히는지까지 본 거임. 같은 "인연 들어옴"이라도 내 자리와 부딪히는 달은 사람이 와도 오래 못 감.',
-      '호황 월은 '+(monthNames(monthsByGod(y,['정재','편재','정관','편관']).slice(0,3))||'5월·9월 전후')+'. 이 달엔 밖에 나가 있으셈. 집에 있으면 인연이 문을 두드리는 게 아니라 그냥 지나감.',
-      '주의 월은 '+(function(){ var z=monthRows.filter(function(r){ return r[3]==='흔들림 주의'; }).map(function(r){ return r[0]; }); return z.length?z.join('·'):'3월·9월 전후'; })()+'. 이 달엔 고백도 정리도 미루는 게 좋음. 감정이 아니라 네 자리가 흔들리는 달이라, 무슨 말을 해도 다르게 들림.'
+      '이 표는 오늘부터 여섯 달을 본 거임. 그 달 기운을 네 중심 기둥 기준 성향으로 바꾸고, 그 달 자리가 내 자리와 붙는지 부딪히는지까지 봤음. 같은 "인연 들어옴"이라도 내 자리와 부딪히는 달은 사람이 와도 오래 못 감.',
+      '호황 월은 '+(monthNames(mos.filter(function(m){ return ['정재','편재','정관','편관'].indexOf(m.god)>=0; }).slice(0,3))||'다음 달 전후')+'. 이 달엔 밖에 나가 있으셈. 집에 있으면 인연이 문을 두드리는 게 아니라 그냥 지나감.',
+      '주의 월은 '+(function(){ var z=monthRows.filter(function(r){ return r[3]==='흔들림 주의'; }).map(function(r){ return r[0]; }); return z.length?z.join('·'):'딱히 없음'; })()+'. 이 달엔 고백도 정리도 미루는 게 좋음. 감정이 아니라 네 자리가 흔들리는 달이라, 무슨 말을 해도 다르게 들림.'
     ]
   });
 
@@ -599,13 +851,13 @@ function buildLove(ctx){
       '네 사주는 이별을 혼자 준비하는 쪽임. '+(g['인성']>=2?'생각·멘탈 '+g['인성']+'개가 머릿속에서 먼저 정리해버려서, 상대는 어느 날 갑자기 통보받음. 그때 네 마음은 이미 세 달 전에 정리된 상태임.'
         :'생각을 오래 안 하는 대신, 어느 날 갑자기 확정해버림. 그래서 상대는 늘 당황하고 너는 늘 "원래 그럴 생각이었어"라고 함.'),
       '이번엔 다르게 해보셈. 정리하고 싶어지는 순간에 한 번만 말로 꺼내기. 그 한 번이 관계를 살리는 게 아니라, 너를 살림. 통보는 상대에게는 폭력이고 너에게는 습관이 됨.',
-      '마지막으로 점수 '+score+'점은 올해 연애가 잘될 확률이 아니라, 네가 움직일 수 있는 힘임. 점수가 낮게 나왔으면 사주 탓 말고 움직이는 횟수를 늘리셈. 이 사주는 움직이면 점수가 따라오는 구조임.'
+      '마지막으로 점수 '+score+'점은 연애가 잘될 확률이 아니라, 네가 움직일 수 있는 힘임. 점수가 낮게 나왔으면 사주 탓 말고 움직이는 횟수를 늘리셈. 이 사주는 움직이면 점수가 따라오는 구조임.'
     ]
   });
 
   return {
-    hook:{tone:'lime', text:punchLine(ctx)},
-    lead:['**2027년 네 연애**, 대충 이렇게 흘러감.',
+    hook:{tone:'lime', text:punchLove(ctx)},
+    lead:['**지금 네 연애**, 이렇게 흘러가고 있음.',
           '부제: 썸 타다 우리 탈출. 나가는 쪽이 너가 아닐 수도 있음 ㅋㅋ'],
     blocks:blocks
   };
@@ -691,6 +943,30 @@ function buildHabsa(ctx, partner){
         :'한 명은 밀고 한 명은 버팀. 이 구도는 초반엔 안정적인데, 버티는 쪽이 지치는 순간 관계가 통째로 흔들림.'),
       '타고난 자리 관계는 이거임. '+brTxt,
       stemRelTxt
+    ]
+  });
+
+  var dA=deepProfile(ctx), dB=deepProfile(partner);
+  blocks.push({
+    h:'두 사람 그릇과 지금 시기',
+    kicker:'🧬 한 겹 더',
+    table:{head:['항목','나','걔'],
+      rows:[
+        ['월지 그릇', godKo(dA.bowl.god)+' · '+dA.bowl.txt, godKo(dB.bowl.god)+' · '+dB.bowl.txt],
+        ['계절 온도', dA.climate.key, dB.climate.key],
+        ['지금 10년', godKo(dA.dn.curGod)+' ('+dA.dn.cur.from+'~'+dA.dn.cur.to+'세)', godKo(dB.dn.curGod)+' ('+dB.dn.cur.from+'~'+dB.dn.cur.to+'세)']
+      ]},
+    ps:[
+      '월지 그릇이 두 사람의 일하는 방식과 자존심을 정함. 너는 '+dA.bowl.txt+'이고, 걔는 '+dB.bowl.txt+'임. '+
+        (dA.bowl.g===dB.bowl.g?'같은 그릇이라 목표를 세우는 방식이 비슷함. 대신 같은 지점에서 같이 무너지기 때문에, 한 명이 흔들리면 둘 다 흔들림.'
+          :'다른 그릇이라 같은 일도 다르게 처리함. 이걸 틀렸다고 보면 끝없이 싸우고, 역할이 다르다고 보면 서로가 편해짐.'),
+      '온도도 다름. 너는 '+CLIMATE_SAY[dA.climate.key]+', 걔는 '+CLIMATE_SAY[dB.climate.key]+'. '+
+        (dA.climate.key===dB.climate.key?'둘 다 같은 온도라 뜨거울 때 같이 뜨겁고 식을 때 같이 식음. 그래서 싸움도 관계도 길게 감.'
+          :'온도차가 있어서 한 명이 데우려 할 때 다른 한 명은 이미 지쳐 있음. 그래서 "네가 나를 안 챙긴다"가 반복해서 나옴.'),
+      '지금 시기도 다름. 너는 '+godKo(dA.dn.curGod)+' 대운 중이고 걔는 '+godKo(dB.dn.curGod)+' 대운 중임. 대운은 10년짜리라 이 안에서 관계의 속도가 정해짐. '+
+        (dA.dn.curG===dB.dn.curG?'같은 기운이라 지금은 두 사람이 같은 방향으로 밑고 당길 수 있음. 관계를 굳히기엔 지금이 맞는 시기임.'
+          :'서로 다른 기운이라, 한 명은 미래를 말하고 한 명은 오늘을 말함. 이 시기엔 계획을 세울 때 시점을 반드시 맞춰야 함.'),
+      '그리고 이 비교표는 좋고 나쁨이 아님. 두 사람이 어느 판에서 태어났고 지금 어느 방에 있는지를 보여주는 지도임. 지도가 있으면 길을 잃어도 다시 돌아올 수 있음.'
     ]
   });
 
@@ -804,16 +1080,15 @@ function buildHabsa(ctx, partner){
     ]
   });
 
-  return {hook:{tone:'sky', text:punchLine(ctx)},
+  return {hook:{tone:'sky', text:punchHabsa(ctx,partner)},
           lead:['판정 완료.','상대 개체 **'+b.name+'** — 같은 우리에 넣기 전에 아래 읽어봐.'], blocks:blocks};
 }
 
 /* 04. 야생 방생 타이밍 ------------------------------------------------ */
 function buildEscape(ctx){
   var g=ctx.gc, R=ctx.R, a=ctx.animal;
-  var y=year2027(R.dStem);
-  var dn=daeunNow(R);
-  var rels=wonkukRel(R);
+  var d=deepProfile(ctx), dn=d.dn, now=nowYear(R), mos=nextMonths(R,6);
+  var rels=d.rels;
 
   var verdict, vsub;
   if(g['식상']>g['관성']){
@@ -821,7 +1096,7 @@ function buildEscape(ctx){
     vsub='단, 조건 하나 있음. 네가 말을 해야 헤어짐. 말 안 하면 또 1년 감.';
   } else if(g['관성']>g['식상']+1){
     verdict='못 헤어짐.';
-    vsub='정확히는 마음은 떠났는데 몸이 출근함. 올해도 그럴 확률 높음. 근데 이유는 상사가 아니라 네 사주 구조임.';
+    vsub='정확히는 마음은 떠났는데 몸이 출근함. 지금도 그럴 확률 높음. 근데 이유는 상사가 아니라 네 사주 구조임.';
   } else {
     verdict='헤어지긴 함.';
     vsub='문제는 다음 우리도 비슷하다는 거. 상사 바꾸는 게 아니라 네 대응을 바꿔야 함.';
@@ -831,16 +1106,18 @@ function buildEscape(ctx){
             : g['관성']>=2?'규칙대로 하는 상사 — 규칙과 보고를 중시함. 싫어도 형식만 맞추면 크게 안 부딪힘. 네가 힘든 건 지시가 아니라 그 사람의 무관심일 때가 많음.'
             : '체면·참을성이 약한 타고난 본판이라 사실 상사보다 "조직의 공기"에 지침. 누가 시켜서가 아니라 매일 반복돼서 힘든 쪽임. 그래서 사람을 바꿔도 공기가 비슷하면 또 지침.';
 
-  var leaveMonths = monthsByGod(y,['정관','편관','정재','편재']).map(function(m){ return m.label+'('+godKo(m.god)+')'; });
+  var leaveMonths = mos.filter(function(m){ return ['정관','편관','정재','편재'].indexOf(m.god)>=0; }).map(function(m){ return m.label+'('+godKo(m.god)+')'; });
 
-  var seunTxt = (y.god==='정관'||y.god==='편관')?'체면·참을성의 해임. 조직·직장 이슈가 그대로 드러나니까, 이직 서류 넣기엔 가장 현실적인 해임. 대신 이 해엔 "준비됐다"는 확신이 안 옴. 확신은 원래 안 오니까 서류부터 넣으셈.'
-    :(y.god==='정재'||y.god==='편재')?'돈 냄새의 해임. 조건과 연봉이 먼저 보임. 이직을 "돈 계산"으로 접근하면 잘 굴러감. 감정으로 접근하면 같은 자리에서 또 맴돎.'
-    :(y.god==='식신'||y.god==='상관')?'말빨·끼의 해임. 네가 말을 하게 되는 해. 이직은 말에서 시작됨 — 누가 "요즘 어떠냐" 물을 때가 타이밍임. 그 질문에 "그냥 그래"라고 답하면 1년이 또 감.'
-    :'생각·멘탈의 해임. 준비하고 공부하긴 좋은데 시작은 늦음. 이 해에 자격·포트폴리오 끝내고, 실제 이동은 그다음에 잡으셈. 이 해에 서류를 안 넣으면 다음 해에도 같은 말을 함.';
+  var seunTxt = (now.god==='정관'||now.god==='편관')?'그리고 올해는 체면·참을성 기운이 들어와서 조직·직장 이슈가 그대로 드러나는 중임. 이직 서류 넣기엔 현실적인 해인데, 문제는 이 해에 "준비됐다"는 확신이 안 온다는 거. 확신은 원래 안 오니까 서류부터 넣으셈.'
+    :(now.god==='정재'||now.god==='편재')?'그리고 올해는 돈 냄새 기운이라 조건과 연봉이 먼저 보이는 중임. 이직을 "돈 계산"으로 접근하면 잘 굴러가고, 감정으로 접근하면 같은 자리에서 또 맴돎.'
+    :(now.god==='식신'||now.god==='상관')?'그리고 올해는 말빨·끼 기운이라 네가 말을 하게 되는 중임. 이직은 말에서 시작되니, 누가 "요즘 어떠냐" 물을 때가 타이밍임. 그 질문에 "그냥 그래"라고 답하면 또 1년 감.'
+    :(now.god==='정인'||now.god==='편인')?'그리고 올해는 생각·멘탈 기운이라 준비하고 공부하긴 좋은데 시작은 늦는 중임. 자격·포트폴리오를 올해 끝내고 실제 이동은 그다음에 잡으셈.'
+    :'그리고 올해는 고집·자존심 기운이라 사람이 몰리는 중임. 이직도 소개·입소문으로 될 확률이 높으니, 아는 사람에게 먼저 물어보셈.';
 
-  /* 분기별 */
-  var quarters=[{lb:'1분기 (1~3월)',ms:y.months.slice(0,3)},{lb:'2분기 (4~6월)',ms:y.months.slice(3,6)},
-                {lb:'3분기 (7~9월)',ms:y.months.slice(6,9)},{lb:'4분기 (10~12월)',ms:y.months.slice(9,12)}];
+  /* 앞으로 6개월을 두 달씩 세 구간으로 */
+  var quarters=[{lb:'이번 달~'+(mos[1]?mos[1].label:''),ms:mos.slice(0,2)},
+                {lb:(mos[2]?mos[2].label:'')+'~'+(mos[3]?mos[3].label:''),ms:mos.slice(2,4)},
+                {lb:(mos[4]?mos[4].label:'')+'~'+(mos[5]?mos[5].label:''),ms:mos.slice(4,6)}];
   var QV={
     move:['면접·지원·상담을 실제로 넣는 구간. 마음만 먹는 달이 아니라 서류가 나가는 달임.',
           '결과가 나오는 구간. 많이 넣기보다 한 곳을 정해서 밀어붙이는 게 맞음.',
@@ -902,7 +1179,14 @@ function buildEscape(ctx){
         :dn.curG==='재성'?'돈 냄새 10년 큰 흐름이라 돈 계산이 판단의 중심이 됨. 이 구간의 이직은 연봉 협상이 승부처임. 마음보다 조건을 먼저 보셈.'
         :dn.curG==='인성'?'생각·멘탈 10년 큰 흐름이라 배우고 준비하는 쪽으로 기움. 이 구간에 자격을 하나 더 따두면 다음 10년이 편해짐.'
         :'고집·자존심 10년 큰 흐름이라 사람 인연이 판을 바꾸는 구간임. 이직도 소개로 될 확률이 높음. 아는 사람에게 "요즘 어떠냐"를 먼저 물어보셈.')+
-        ' 다음 10년 큰 흐름은 '+dn.nxtHan+'('+godKo(dn.nxtGod)+') '+dn.nxt.from+'세부터임. 지금 정리해두면 다음 10년 큰 흐름이 시작될 때 몸이 가벼움.'
+        ' 다음 10년 큰 흐름은 '+dn.nxtHan+'('+godKo(dn.nxtGod)+') '+dn.nxt.from+'세부터임. 지금 정리해두면 다음 10년 큰 흐름이 시작될 때 몸이 가벼움.',
+      '그리고 이 사주는 월지가 '+godKo(d.bowl.god)+' 자리라 '+d.bowl.txt+'인데, '+d.climate.txt+' 그래서 직장에서 네가 버티는 방식이 '+
+        (d.bowl.g==='관성'?'남이 정한 기준을 내 기준으로 착각하는 쪽으로 굳어 있음. 그래서 잘해도 인정이 없으면 불안하고, 그 불안이 5년을 만듦.'
+          :d.bowl.g==='인성'?'혼자 이해하고 혼자 정리하는 쪽으로 굳어 있음. 그래서 불만을 말하기 전에 이미 세 번 검토한 상태가 되고, 말할 때는 통보가 됨.'
+          :d.bowl.g==='식상'?'말로 풀고 말로 잊는 쪽으로 굳어 있음. 그래서 회의실에서 말이 안 나오면 그것도 네 선택임.'
+          :d.bowl.g==='재성'?'조건과 손익으로 판단하는 쪽으로 굳어 있음. 그래서 연봉이 맞으면 참고, 안 맞으면 바로 여기서 마음이 떠남.'
+          :'사람과의 의리로 버티는 쪽으로 굳어 있음. 그래서 회사가 아니라 사람 때문에 못 떠남.'),
+      '대운 자리도 봐야 함. 지금 대운 '+dn.curHan+'가 네 '+(d.dRel==='충'?'나 자리와 부딪히고 '+d.dRelM+' 자리도 부딪혀서 몸과 판이 동시에 흔들리는 구간임. 이 구간엔 큰 결정을 내리면 두 배로 되돌아옴.':d.dRel==='육합'?'나 자리와 붙어서 버티는 힘이 생기는 구간임. 그래서 지금은 움직이는 것보다 자리를 다지는 쪽이 맞음.':d.dRelM==='충'?'달 자리와 부딪혀서 조직·상사 쪽이 먼저 흔들리는 구간임. 이직을 생각한다면 바로 이 구간임.':'나 자리와 특별히 얽히지 않아서 판이 조용한 구간임. 조용할 때 준비하는 사람이 다음에 이김.')
     ]
   });
 
@@ -927,28 +1211,28 @@ function buildEscape(ctx){
   });
 
   blocks.push({
-    h:'2027 분기 이동운',
+    h:'앞으로 6개월 이동 창',
     kicker:'📅 언제 나갈까',
     steps:qSteps,
     ps:[
-      '분기 판정은 그 달의 그 달 기운이 네 중심 기둥 기준으로 체면·참을성·돈 냄새(실행)인지 생각·멘탈(준비)인지로 계산한 거임. 실행이 많으면 서류가 나가고, 준비가 많으면 마음만 커짐.',
-      '문이 열리는 달: '+(leaveMonths.length?leaveMonths.slice(0,4).join(', '):'4월, 9월 전후')+'. 이 달에 면접·지원·상담을 실제로 넣으셈. 마음만 먹는 달 아님. 이 달을 놓치면 다음 문은 3개월 뒤에 열림.',
-      '버텨야 하는 달: '+(monthsByGod(y,['정인','편인']).length?monthNames(monthsByGod(y,['정인','편인']).slice(0,3)):'2월, 11월 전후')+'. 이 달엔 결정을 미루는 게 맞음. 생각·멘탈 달에 나가면 준비가 아니라 도망이 되고, 새 우리에서 같은 사람을 다시 만남.',
+      '이건 오늘부터 여섯 달을 두 달씩 세 구간으로 나눠서 본 거임. 그 달 기운이 네 중심 기둥 기준으로 실행(체면·돈)인지 준비(생각)인지로 계산해서, 실행이 많으면 서류가 나가고 준비가 많으면 마음만 커짐.',
+      '문이 열리는 달: '+(leaveMonths.length?leaveMonths.slice(0,4).join(', '):'해당 없음 — 다음 달부터 직접 정하셈')+'. 이 달에 면접·지원·상담을 실제로 넣으셈. 마음만 먹는 달 아님. 이 달을 놓치면 다음 문은 석 달 뒤에 열림.',
+      '버텨야 하는 달: '+(function(){ var z=mos.filter(function(m){ return m.god==='정인'||m.god==='편인'; }).map(function(m){ return m.label; }); return z.length?z.join(', '):'딱히 없음 — 대신 마음이 조급한 주에 스스로를 멈추셈'; })()+'. 이 달엔 결정을 미루는 게 맞음. 생각·멘탈 달에 나가면 준비가 아니라 도망이 되고, 새 우리에서 같은 사람을 다시 만남.',
       '한 가지만 기억하셈. 나가는 달은 정해져 있는데, 준비는 어느 달에 해도 됨. 그래서 순서는 늘 **"버티는 달에 준비, 열리는 달에 실행"**임. 이 순서를 거꾸로 하면 지원서는 내는데 면접에서 말이 안 나옴.'
     ]
   });
 
   blocks.push({
-    h:'2027년 운 — 이 해에 나가면',
-    kicker:'🌊 한 해 흐름',
+    h:'지금 10년 — 이 대운에 나가면',
+    kicker:'🌊 지금 흐름',
     quote:'나가는 쪽 아픔은 6개월이면 끝나고, 버티는 쪽 아픔은 끝나는 날이 없음.',
     ps:[
-      '2027년은 '+pzKo(y.idx)+' '+BR_EMO[y.branch]+'('+godKo(y.god)+')임. '+seunTxt,
-      '올해 운과 10년 큰 흐름이 겹치는 지점도 봐야 함. 지금 10년 큰 흐름 '+godKo(dn.curGod)+'('+godKo(dn.curG)+')에 올해 운 '+godKo(y.god)+josaI(godKo(y.god))+' 오면, '+
-        ((dn.curG==='관성'&&(y.god==='식신'||y.god==='상관'))||(dn.curG==='식상'&&(y.god==='정관'||y.god==='편관'))?'서로 부딪히는 조합임. 말하고 싶은데 책임이 잡는 구조라, 이 해엔 결정이 유난히 안 됨. 대신 말한 걸 문서로 남기면 다음 해에 그게 근거가 됨.'
-        :(dn.curG===godGroup(y.god))?'같은 기운이 두 번 오는 해임. 이 흐름은 크게 바뀌지 않고 방향만 굳어짐. 바꾸고 싶으면 의식적으로 반대쪽 행동을 해야 함.'
-        :'서로 다른 결이 겹치는 해임. 이 흐름이면 이직 같은 큰 변화가 어색하지 않게 붙음. 다만 준비 없이 나가면 새 자리에서 첫 3개월이 힘듦.'),
-      '결론적으로 이 해는 "나가도 되는 해"임. 나가는 게 쉬운 해는 아니지만, 안 나가면 내년에도 같은 계산을 하고 있을 해임.'
+      '지금은 '+dn.curHan+'('+godKo(dn.curGod)+') '+dn.cur.from+'~'+dn.cur.to+'세 대운이고, 올해는 '+pzKo(now.idx)+' '+BR_EMO[now.branch]+'('+godKo(now.god)+')가 들어와 있음. '+seunTxt,
+      '대운과 올해가 겹치는 지점도 봐야 함. 대운 '+dn.curHan+'('+godKo(dn.curGod)+')에 올해 '+godKo(now.god)+josaI(godKo(now.god))+' 오면, '+
+        ((dn.curG==='관성'&&(now.god==='식신'||now.god==='상관'))||(dn.curG==='식상'&&(now.god==='정관'||now.god==='편관'))?'서로 부딪히는 조합임. 말하고 싶은데 책임이 잡는 구조라, 이 시기엔 결정이 유난히 안 됨. 대신 말한 걸 문서로 남기면 그게 다음 근거가 됨.'
+        :(dn.curG===godGroup(now.god))?'같은 기운이 두 번 오는 흐름임. 크게 바뀌지 않고 방향만 굳어지니, 바꾸고 싶으면 의식적으로 반대쪽 행동을 해야 함.'
+        :'서로 다른 결이 겹치는 흐름임. 이 흐름이면 이직 같은 변화가 어색하지 않게 붙음. 다만 준비 없이 나가면 새 자리 첫 3개월이 힘듦.'),
+      '결론적으로 지금은 "나가도 되는 시기"임. 나가는 게 쉬운 시기는 아니지만, 안 나가면 다음 10년 흐름이 시작될 때 같은 계산을 또 하고 있을 시기임.'
     ]
   });
 
@@ -996,7 +1280,7 @@ function buildEscape(ctx){
   });
 
   return {
-    hook:{tone:'pink', text:punchLine(ctx)},
+    hook:{tone:'pink', text:punchEscape(ctx)},
     lead:['결론부터. **'+verdict+'**', vsub],
     blocks:blocks
   };
@@ -1005,8 +1289,7 @@ function buildEscape(ctx){
 /* 05. 사료값 털이범 추적 ---------------------------------------------- */
 function buildMoney(ctx){
   var g=ctx.gc, R=ctx.R, a=ctx.animal;
-  var y=year2027(R.dStem);
-  var dn=daeunNow(R);
+  var d=deepProfile(ctx), dn=d.dn, now=nowYear(R), mos=nextMonths(R,6);
 
   var culprit, why, evidence;
   if(g['식상']>=Math.max(g['비겁'],g['재성'],g['인성'],g['관성'])){
@@ -1026,8 +1309,8 @@ function buildMoney(ctx){
     evidence='체면·참을성 '+g['관성']+'개. 사람과 자리를 아끼는 사주라, 그 자리의 값을 네가 냄. 그리고 아무도 모름. 이게 제일 억울한 지출임.';
   }
 
-  var leakMonths = monthsByGod(y,['겁재','편재','상관']).map(function(m){ return m.label; });
-  var gainMonths = monthsByGod(y,['정재','정관','식신']).map(function(m){ return m.label; });
+  var leakMonths = mos.filter(function(m){ return ['겁재','편재','상관'].indexOf(m.god)>=0; }).map(function(m){ return m.label; });
+  var gainMonths = mos.filter(function(m){ return ['정재','정관','식신'].indexOf(m.god)>=0; }).map(function(m){ return m.label; });
   var MN={
     leak:['새는 기운이 겹침 — 결제 전에 하루 미루셈',
           '충동이 올라오는 달. 앱 결제 버튼이 제일 위험함',
@@ -1048,7 +1331,7 @@ function buildMoney(ctx){
   };
   var mcnt={leak:0,gain:0,watch:0,chung:0,hap:0};
   function mnext(k){ var v=pickVary(MN[k],mcnt[k]); mcnt[k]++; return v; }
-  var monthRows = y.months.map(function(m){
+  var monthRows = mos.map(function(m){
     var r=brRel(m.branch,R.dBranch);
     var key, verdict;
     if(['겁재','편재','상관'].indexOf(m.god)>=0){ key='leak'; verdict='털리는 달'; }
@@ -1099,7 +1382,13 @@ function buildMoney(ctx){
         :'가장 센 '+EL_KO[ctx.maxEl]+josaI(EL_KO[ctx.maxEl])+' '+ctx.pct[ctx.maxEl]+'%라, 돈도 이 기운 쪽으로 움직임. 이 기운이 과하면 그 방식에 끌려서 지출이 반복됨.'),
       '타고난 기운은 '+strengthTxt(R)+' 쪽. '+(R.strength==='강'?'기운이 세서 돈을 버는 힘은 좋은데, 그 힘으로 "내가 관리하면 되지"를 반복함. 관리한다고 생각하는 지출이 제일 큼.'
         :R.strength==='약'?'기운이 약해서 큰 결제 앞에서 판단이 흔들림. 그래서 결제 전에 한 명에게 물어보는 장치가 꼭 필요함. 혼자 하면 늘 같은 자리에서 삼.'
-        :'반반이라 극단은 안 감. 대신 "이 정도면 괜찮다"에서 멈추는 습관이 있어서, 그 "정도"가 매달 조금씩 커짐.')
+        :'반반이라 극단은 안 감. 대신 "이 정도면 괜찮다"에서 멈추는 습관이 있어서, 그 "정도"가 매달 조금씩 커짐.'),
+      '한 겹 더 보면, 월지가 '+godKo(d.bowl.god)+' 자리라 '+d.bowl.txt+'이고 '+d.climate.txt+' 그래서 돈이 새는 방식도 이렇게 굳어 있음. '+
+        (d.bowl.g==='식상'?'기분이 재료인 구조라 지출은 즐거울 때 나고, 기록은 안 남음. 이 구조는 통장을 나누지 않으면 구조적으로 못 잡음.'
+          :d.bowl.g==='재성'?'돈을 아는 구조인데, 그래서 "이건 투자"라는 말에 약함. 그 투자 목록을 한 번 써서 돌아온 게 뭔지 세어보셈.'
+          :d.bowl.g==='관성'?'체면이 재료인 구조라 남이 보는 자리에서 나감. 혼자 있는 날의 지출은 의외로 작다는 게 증거임.'
+          :d.bowl.g==='인성'?'불안이 재료인 구조라 밤에 결제가 나감. 새벽 결제는 물건을 사는 게 아니라 불안을 덮는 것임.'
+          :'사람이 재료인 구조라 혼자 있을 땐 안 쓰고 같이 있을 때 씀. 내역을 보면 누구와 있었는지가 보일 정도임.')
     ]
   });
 
@@ -1143,13 +1432,13 @@ function buildMoney(ctx){
   });
 
   blocks.push({
-    h:'2027 돈 달력',
+    h:'앞으로 6개월 돈 달력',
     kicker:'💸 들어오는 달 · 털리는 달',
     table:{head:['월','그 달','기운','판정','한 줄'], rows:monthRows},
     ps:[
-      '이 표는 2027년 열두 달의 그 달 기운을 네 중심 기둥 기준으로 풀고, 그 달 자리가 내 자리와 부딪히는지까지 본 거임. 같은 "털리는 달"이라도 나 자리와 부딪히는 달이 겹치면 금액이 두 배가 됨.',
-      '들어오는 달: '+(gainMonths.length?gainMonths.join(', '):'5월, 10월 전후')+'. 들어오는 달에 "이번엔 남기자"를 하면 다음 달에 또 털림. 들어오는 날에 먼저 떼어놓으셈. 순서가 반대면 구조가 안 잡힘.',
-      '털리는 달: '+(leakMonths.length?leakMonths.join(', '):'3월, 8월 전후')+'. 이 달엔 카드 알림을 켜두셈. 감시가 아니라 관찰임. 알림을 보는 것만으로 금액이 줄어드는 게 이 사주임.'
+      '이 표는 오늘부터 여섯 달을 본 거임. 그 달 기운을 네 중심 기둥 기준으로 풀고, 그 달 자리가 내 자리와 부딪히는지까지 봤음. 같은 "털리는 달"이라도 나 자리와 부딪히는 달이 겹치면 금액이 두 배가 됨.',
+      '들어오는 달: '+(gainMonths.length?gainMonths.join(', '):'특별히 없음 — 들어오는 날 바로 떼는 규칙만 지키셈')+'. 들어오는 달에 "이번엔 남기자"를 하면 다음 달에 또 털림. 들어오는 날에 먼저 떼어놓으셈. 순서가 반대면 구조가 안 잡힘.',
+      '털리는 달: '+(leakMonths.length?leakMonths.join(', '):'특별히 없음 — 경고등이 안 켜지는 달이 제일 위험함')+'. 이 달엔 카드 알림을 켜두셈. 감시가 아니라 관찰임. 알림을 보는 것만으로 금액이 줄어드는 게 이 사주임.'
     ]
   });
 
@@ -1160,10 +1449,13 @@ function buildMoney(ctx){
       investWhy,
       '테크닉보다 중요한 건 순서임. 이 사주는 '+(R.strength==='강'?'벌고 나서 관리하는 순서가 맞음. 관리부터 하려 들면 답답해서 못 버팀.':'관리하고 나서 버는 순서가 맞음. 버는 것부터 하려 들면 관리가 안 돼서 새는 금액이 더 커짐.')+
         ' 그리고 이 구조에서 제일 효과 있는 한 가지는 '+(g['재성']<=2?'자동이체임. 손이 닿지 않게 만드는 게 유일한 방법임.':'기준을 정하는 것임. 얼마부터 결정하고 보는 습관 하나가 나머지 계산을 다 바꿈.'),
-      '2027년 운은 '+pzKo(y.idx)+' '+BR_EMO[y.branch]+'('+godKo(y.god)+'). '+(y.god==='정재'||y.god==='편재'?'돈 냄새의 해라 돈 이야기가 판을 바꾸는 해임. 이 해에 기준을 정하면 다음 해가 편하고, 안 정하면 같은 액수로 1년을 또 씀.'
-        :y.god==='정관'||y.god==='편관'?'체면·참을성의 해라 고정 지출이 정리되는 해임. 구독·보험·통신비를 이 해에 한 번 훑으면 1년치가 남음.'
-        :y.god==='식신'||y.god==='상관'?'말빨·끼의 해라 돈이 표현으로 나가는 해임. 이 해엔 "사는 대신 만들어보기"가 제일 큰 절약임.'
-        :'생각·멘탈의 해라 배움에 돈이 드는 해임. 배우되 자격·결과물이 남는 것만 고르셈. 안 남는 배움은 취미값이 됨.')
+      '지금 시점은 '+pzKo(now.idx)+' '+BR_EMO[now.branch]+'('+godKo(now.god)+')에 '+dn.curHan+'('+godKo(dn.curGod)+') 대운 구간임. '+
+        (dn.curG==='재성'?'돈 냄새 10년이라 돈이 주제인 구간임. 이 구간에 구조를 안 잡으면 10년 내내 같은 액수로 샘.'
+        :dn.curG==='관성'?'체면·참을성 10년이라 고정 지출이 정리되는 구간임. 구독·보험·통신비를 한 번 훑으면 1년치가 남음.'
+        :dn.curG==='식상'?'말빨·끼 10년이라 돈이 표현으로 나가는 구간임. 이 구간엔 "사는 대신 만들어보기"가 제일 큰 절약임.'
+        :dn.curG==='인성'?'생각·멘탈 10년이라 배움에 돈이 드는 구간임. 배우되 자격·결과물이 남는 것만 고르셈. 안 남는 배움은 취미값이 됨.'
+        :'고집·자존심 10년이라 사람에게 나가는 돈이 커지는 구간임. 혼자 쓰는 돈보다 같이 쓰는 돈이 문제임.')+
+        ' 그리고 올해는 '+(now.god==='정재'||now.god==='편재'?'돈 냄새가 한 번 더 들어와서 돈 이야기가 판을 바꾸는 중임. 올해 기준을 정하면 내년이 편해짐.':now.god==='정관'||now.god==='편관'?'체면·참을성이 들어와 고정 지출을 정리하기 좋은 해임. 지금 한 번 훑으셈.':now.god==='식신'||now.god==='상관'?'말빨·끼가 들어와 돈이 표현으로 나가는 해임. 이럴 때일수록 자동이체가 답임.':'생각·멘탈이 들어와 새벽 결제가 늘기 쉬운 해임. 잠드는 시간을 앞당기는 게 곧 절약임.')
     ]
   });
 
@@ -1223,7 +1515,7 @@ function buildMoney(ctx){
   });
 
   return {
-    hook:{tone:'lime', text:punchLine(ctx)},
+    hook:{tone:'lime', text:punchMoney(ctx)},
     banner:{big:culprit, sub:'사료값 털이범: '+why},
     lead:['수사 결과, 네 지갑 구멍 낸 범인은 **이 우리 안에** 있었음.',
           '체포는 안 함. 대신 다음 달부터 관리함.'],
@@ -1241,8 +1533,16 @@ function buildMoney(ctx){
 /* 01. 2027년 어떻게 버팀? --------------------------------------------- */
 function buildNewyear(ctx){
   var g=ctx.gc, R=ctx.R, a=ctx.animal, y=year2027(R.dStem);
-  var rels=wonkukRel(R);
+  var d=deepProfile(ctx);
+  var rels=d.rels;
+  var hp=hourPillar(R);
   var minEl=ctx.minEl;
+  var dnTxt=d.dn.curHan+'('+godKo(d.dn.curGod)+') '+d.dn.cur.from+'~'+d.dn.cur.to+'세 대운';
+  var dnWhy=(d.dn.curG==='관성'?'자리와 책임이 주제임. 그 안에서 2027년은 버티는 칸임.'
+    :d.dn.curG==='재성'?'돈과 조건이 주제임. 그 안에서 2027년은 계산이 맞아야 움직이는 칸임.'
+    :d.dn.curG==='식상'?'말과 결과물이 주제임. 그 안에서 2027년은 밖으로 나가는 칸임.'
+    :d.dn.curG==='인성'?'배움과 정리가 주제임. 그 안에서 2027년은 안으로 모으는 칸임.'
+    :'사람이 주제임. 그 안에서 2027년은 누구를 남길지 정하는 칸임.');
 
   var NY={
     honey:['이번 생에 제일 값싼 도파민이 이 달에 옴. 밖에 나가 있으면 뭐라도 됨',
@@ -1314,6 +1614,33 @@ function buildNewyear(ctx){
     ]
   });
 
+  var needMonths=y.months.filter(function(m){ return S.elOfStem(m.stem)===d.needEl || S.elOfBranch(m.branch)===d.needEl; }).map(function(m){ return m.label; });
+  var sinsTxt=d.sins.length?d.sins.map(function(s){ return s.n+'('+s.why+')'; }).join(' · '):'딱히 없는 편';
+  blocks.push({
+    h:'2027년을 네 사주로 다시 뜯으면',
+    kicker:'🔬 한 겹 더',
+    table:{head:['보는 눈','이 사주','2027년엔 이렇게'],
+      rows:[
+        ['계절·조후', d.bowl.season+' 출생 · '+d.climate.key, (d.climate.need!==null?EL_KO[d.climate.need]+'이 있는 달에 판이 열림':'사계절 다 버팀')],
+        ['월지 그릇', godKo(d.bowl.god)+' · '+d.bowl.txt, (d.bowl.g==='관성'?'자리를 지키는 게 성과가 되는 해':d.bowl.g==='인성'?'배우고 정리하는 게 성과가 되는 해':d.bowl.g==='식상'?'말과 결과물이 성과가 되는 해':d.bowl.g==='재성'?'돈과 조건이 먼저 보이는 해':'사람을 고르는 게 성과가 되는 해')],
+        ['신살', sinsTxt, (d.sins.some(function(s){return s.n==='역마';})?'이사·이동·출장이 겹침':d.sins.some(function(s){return s.n==='화개';})?'혼자 파는 시간이 길어짐':d.sins.some(function(s){return s.n==='도화';})?'사람이 붙어서 정리가 필요함':'사건보다 사람으로 풀리는 해')],
+        ['지금 10년', dnTxt, dnWhy]
+      ]},
+    ps:[
+      d.climate.txt+' 그래서 2027년은 '+EL_KO[d.needEl]+'이 들어오는 달에 판이 열리고, '+EL_KO[ctx.maxEl]+'이 과하게 들어오는 달에 미끄러짐. '+NEED_ACT[d.needEl]+'이 이 해의 숙제임.',
+      '월지 그릇이 '+godKo(d.bowl.god)+' 자리라 '+d.bowl.txt+'인데, 이 그릇은 2027년에 '+
+        (d.bowl.g==='관성'?'"버티면 이긴다"로 작동함. 그래서 안 해도 되는 책임을 받으면 그게 이 해의 지뢰가 됨.'
+        :d.bowl.g==='인성'?'"정리하면 이긴다"로 작동함. 그래서 결정을 미루는 게 아니라 순서를 정하는 데 쓰셈.'
+        :d.bowl.g==='식상'?'"말하면 이긴다"로 작동함. 그래서 말로 되는 일과 기록으로 남는 일을 구분해야 함.'
+        :d.bowl.g==='재성'?'"계산하면 이긴다"로 작동함. 그래서 돈이 걸린 결정에서 다른 사람을 이기면 관계를 잃음.'
+        :'"사람이 이긴다"로 작동함. 그래서 이 해에 누구를 남길지가 다음 3년을 정함.'),
+      '신살은 이렇게 읽음 — '+sinsTxt+'. 신살은 사건이 아니라 소재임. 역마가 있으면 이동이 소재가 되고, 화개가 있으면 혼자가 소재가 되고, 도화가 있으면 사람이 소재가 됨. 소재를 알면 그 달에 무슨 말이 나올지 미리 압 수 있음.',
+      '마지막으로 대운. '+dnTxt+'이라 '+dnWhy+' 2027년은 이 10년의 한 칸임. 그래서 이 해에 다 해결하려는 게 제일 위험함. 한 칸만 넘기셈.',
+      hp?('시주 '+hp.txt+'까지 넣었으니 이 해 계산은 네 칸 전부 반영된 거임. 시주가 붙으면 말년·속마음 쪽 무게가 달라지는데, 네 경우 '+(hp.g==='관성'?'책임이 먼저 오는 쪽':hp.g==='인성'?'생각이 먼저 오는 쪽':hp.g==='식상'?'말이 먼저 나가는 쪽':hp.g==='재성'?'현실이 먼저 오는 쪽':'사람이 먼저 오는 쪽')+'이라, 2027년 결정도 그쪽으로 기울어 있음. 그 기울기를 알면 같은 결정도 덜 후회함.')
+        :'시간을 넣으면 이 표가 더 날카로워짐. 시주는 말년·속마음 자리라서, 넣는 순간 하반기 판정과 기운 비율이 바뀔 수 있음. 부모님이 기억하시면 꼭 한 번 더 뽑아보셈.'
+    ]
+  });
+
   var honeySteps=[];
   honeyM.slice(0,3).forEach(function(lb,i){
     honeySteps.push({
@@ -1364,7 +1691,13 @@ function buildNewyear(ctx){
     ps:[
       '이 표는 2027년 열두 달의 그 달 기운을 네 중심 기둥 기준으로 바꾸고, 그 달 자리가 네 자리와 붙는지 부딪히는지까지 본 거임. 같은 \"꿀빨기\"라도 부딪히는 달은 꿀이 아니라 사탕발림임.',
       '읽는 법은 간단함. 꿀빨기 달에 큰 걸 던지고, 무난한 달에 그걸 유지하고, 불지옥 달엔 아무것도 안 하면 됨. 이 순서만 지켜도 2027년 점수가 두 배로 올라감.',
-      '그리고 하나 — 네가 태어난 시간을 몰라서 시주 한 칸이 비어 있음. 그래도 큰 방향은 안 바뀜. 다만 9월 이후 흐름은 시주에 따라 조금 달라질 수 있으니, 부모님이 기억하시면 꼭 넣고 다시 뽑아보셈.'
+      hp?('그리고 이번엔 시주까지 넣고 봤음. 시주가 '+hp.txt+'라 '+(hp.g==='관성'?'말년과 책임 쪽에 무게가 붙음. 그래서 2027년 하반기에 "자리를 지켜야 한다"는 압박이 특히 세짐. 거절할 것 하나를 지금 정해두셈.'
+        :hp.g==='인성'?'생각과 정리 쪽에 무게가 붙음. 그래서 2027년 하반기에 혼자 결론 내리기 쉬움. 결론은 말로 한 번 꺼낸 뒤에 내리셈.'
+        :hp.g==='식상'?'표현 쪽에 무게가 붙음. 그래서 2027년에 말이 밖으로 나가는 일이 많아짐. 그 말이 기록으로 남는 자리만 조심하셈.'
+        :hp.g==='재성'?'현실과 돈 쪽에 무게가 붙음. 그래서 2027년 하반기에 돈 이야기가 판을 바꿈. 숫자를 먼저 정해두면 편해짐.'
+        :'사람 쪽에 무게가 붙음. 그래서 2027년에 사람 때문에 달력이 바뀌는 일이 생김. 정리할 사람 하나를 지금 정해두셈.')
+        +' 네 시주 '+STEM_READ[hp.hs]+BR_READ[hp.hb]+'가 들어가면서 네 칸 전체 기운 비율도 다시 계산됐으니, 위 표는 시주 포함 기준임.')
+        :('그리고 하나 — 네가 태어난 시간을 몰라서 시주 한 칸이 비어 있음. 그래도 큰 방향은 안 바뀜. 다만 하반기 흐름은 시주에 따라 조금 달라질 수 있으니, 부모님이 기억하시면 꼭 넣고 다시 뽑아보셈.')
     ]
   });
 
@@ -1395,7 +1728,7 @@ function buildNewyear(ctx){
   });
 
   return {
-    hook:{tone:'sky', text:punchLine(ctx)},
+    hook:{tone:'sky', text:punchNewyear(ctx)},
     lead:['**2027년 네 인생 난이도**, 미리 뽑아봄.',
           '꿀빨기 구간이랑 불지옥 구간이 둘 다 있음. 문제는 순서임 ㅋㅋ'],
     blocks:blocks
@@ -1404,13 +1737,14 @@ function buildNewyear(ctx){
 
 /* 06. 전애인 소각장 --------------------------------------------------- */
 function buildExlove(ctx){
-  var g=ctx.gc, R=ctx.R, a=ctx.animal, y=year2027(R.dStem);
+  var g=ctx.gc, R=ctx.R, a=ctx.animal;
+  var d=deepProfile(ctx), dn=d.dn, now=nowYear(R), mos=nextMonths(R,6);
   var minEl=ctx.minEl;
 
-  var backfire=Math.max(12,Math.min(92, 38 + g['인성']*7 + (R.strength==='약'?8:0) - g['식상']*2));
-  var myCall = Math.max(10,Math.min(88, 46 + g['인성']*5 + (g['비겁']>=2?6:0) - g['관성']*4));
+  var backfire=Math.max(12,Math.min(92, 36 + g['인성']*7 + (R.strength==='약'?8:0) - g['식상']*2 + (d.dRel==='충'?5:0)));
+  var myCall = Math.max(10,Math.min(88, 44 + g['인성']*5 + (g['비겁']>=2?6:0) - g['관성']*4));
   var redo   = Math.max(6, Math.min(58, 22 + g['인성']*4 + (g['비겁']>=3?8:0) - g['재성']*3));
-  var ember  = Math.max(5, Math.min(95, 30 + g['인성']*8 + (ctx.pct[minEl]<=10?10:0)));
+  var ember  = Math.max(5, Math.min(95, 28 + g['인성']*8 + (ctx.pct[minEl]<=10?10:0) + (d.sins.some(function(s){return s.n==='화개';})?6:0)));
 
   var EX={
     come:['연락 옴. 단, 용건 있는 척함. 그게 이 사람 방식임',
@@ -1429,7 +1763,7 @@ function buildExlove(ctx){
   var c1=0,c2=0,c3=0;
   function nx(k){ if(k==='come'){var v=pickVary(EX.come,c1);c1++;return v;} if(k==='me'){var w=pickVary(EX.me,c2);c2++;return w;} var z=pickVary(EX.die,c3);c3++;return z; }
 
-  var rows=y.months.slice(0,6).map(function(m){
+  var rows=mos.map(function(m){
     var rel=brRel(m.branch,R.dBranch);
     var k = (rel==='충')?'come':((m.god==='정인'||m.god==='편인')?'me':'die');
     var verdict = (k==='come')?'연락 올 달':(k==='me')?'네가 무너질 달':'조용한 달';
@@ -1458,7 +1792,18 @@ function buildExlove(ctx){
         :g['관성']>=3?'체면·참을성이 세서 겉으로는 완벽하게 정리된 척함. 근데 속은 정리 안 됐고, 그 겉과 속의 차이가 제일 오래 감.'
         :g['식상']>=3?'말빨·끼가 세서 헤어짐도 말로 정리함. 문제는 그 말이 상대에게 계속 각인돼서, 상대가 가끔 그 말에 기대어 돌아옴.'
         :'돈 냄새가 세서 손해 본 시간·돈을 계산함. 그 계산이 미련보다 오래 감. 이 사주는 감정보다 손익이 먼저 남음.'),
-      '그리고 하나 더. 미련 잔량이 '+ember+'%인데, 이 숫자는 네가 아직 사랑한다는 뜻이 아님. 아직 결론이 안 났다는 뜻임. 결론이 안 난 일은 계속 머리에 남음.'
+      '그리고 하나 더. 미련 잔량이 '+ember+'%인데, 이 숫자는 네가 아직 사랑한다는 뜻이 아님. 아직 결론이 안 났다는 뜻임. 결론이 안 난 일은 계속 머리에 남음.',
+      '한 겹 더 보면, 월지가 '+godKo(d.bowl.god)+' 자리라 '+d.bowl.txt+'이고 '+d.climate.txt+' 그래서 걔를 잊는 방식도 이 그릇을 따라감. '+
+        (d.bowl.g==='인성'?'이해하려는 쪽으로 굳어 있음. 이해가 끝나면 잊히는 게 아니라, 이해하는 동안 계속 살아남.'
+          :d.bowl.g==='관성'?'정리하는 쪽으로 굳어 있음. 정리한 문장이 서면 잊혀지는데, 그 문장을 못 쓰고 있음.'
+          :d.bowl.g==='식상'?'말로 푸는 쪽으로 굳어 있음. 누군가한테 다 말한 뒤에야 가벼워짐. 혼자 삼키면 오래 감.'
+          :d.bowl.g==='재성'?'손익을 재는 쪽으로 굳어 있음. 아까운 게 뭔지를 명확히 하면 미련이 줄어듬.'
+          :'사람으로 채우는 쪽으로 굳어 있음. 그래서 걔 자리에 누가 들어오면 빨리 잊히는데, 그게 또 다른 미련을 만듬.'),
+      '지금 10년은 '+dn.curHan+'('+godKo(dn.curGod)+') '+dn.cur.from+'~'+dn.cur.to+'세 대운임. '+(d.dn.curG==='인성'?'생각이 깊어지는 구간이라 미련이 지식처럼 쌓임. 그래서 이 구간엔 이해보다 행동이 먼저임.'
+        :d.dn.curG==='관성'?'체면이 앞서는 구간이라 "먼저 연락은 못 한다"가 원칙이 됨. 그 원칙이 밤을 길게 만듬.'
+        :d.dn.curG==='식상'?'말이 세지는 구간이라 미련도 말로 나감. 한 사람에게 다 쏟아내면 가벼워짐.'
+        :d.dn.curG==='재성'?'현실이 먼저 보이는 구간이라, 아까운 시간과 돈을 계산하다 보면 미련이 줄어듬.'
+        :'사람이 몰리는 구간이라 새 인연이 미련을 덮어줌. 다만 덮은 것과 뚫린 것은 다름.')
     ]
   });
 
@@ -1476,11 +1821,11 @@ function buildExlove(ctx){
   });
 
   blocks.push({
-    h:'2027 상반기 후폭풍 달력',
+    h:'앞으로 6개월 후폭풍 달력',
     kicker:'📅 연락·검색 타이밍',
     table:{head:['달','그 달','판정','한 줄'], rows:rows},
     ps:[
-      '여섯 달만 잘라봤음. 상반기가 미련이 제일 쏠리는 구간이라 여기만 넘기면 하반기는 훨씬 가벼움.',
+      '오늘부터 여섯 달만 잘라봤음. 미련은 시간이 지나서 타는 게 아니라, 달이 바뀌며 흔들릴 때 다시 타오름. 그래서 여섯 달만 알고 있으면 나머지는 가벼움.',
       '연락 올 달은 걔 쪽 사정이 흔들리는 달임. 네가 뭘 해도 오고, 안 해도 옴. 그래서 이 달엔 아무것도 안 하는 게 답임.',
       '네가 무너질 달은 네 생각·멘탈이 과열되는 달임. 이 달엔 폰을 침대 밖에 두고, 새벽엔 검색창을 안 여는 것만으로 절반은 막힘.'
     ]
@@ -1532,7 +1877,7 @@ function buildExlove(ctx){
   });
 
   return {
-    hook:{tone:'pink', text:punchLine(ctx)},
+    hook:{tone:'pink', text:punchExlove(ctx)},
     lead:['**전애인**, 아직 네 머릿속에서 살아 있음.',
           '걔가 올지, 네가 갈지, 둘 다 아닐지 — 지금 판 갈라봄 🔥'],
     blocks:blocks
@@ -1640,15 +1985,15 @@ var SPOUSE=[
 ];
 
 function buildSpouse(ctx){
-  var g=ctx.gc, R=ctx.R, a=ctx.animal, y=year2027(R.dStem);
+  var g=ctx.gc, R=ctx.R, a=ctx.animal;
+  var d=deepProfile(ctx), dn=d.dn, now=nowYear(R), mos=nextMonths(R,6);
   var br=R.dBranch;
   var sp=SPOUSE[br%12];
   var branchName=BR_WORD[br]+' '+BR_EMO[br];
-  var dn=daeunNow(R);
 
   var meetN = 2 + (g['인성']>=3?1:0) + (g['식상']>=3?1:0);
-  var honey=monthsByGod(y,['정재','편재','정관','편관']);
-  var honeyTxt=honey.length?monthNames(honey.slice(0,3)):'5월·9월 전후';
+  var honey=mos.filter(function(m){ return ['정재','편재','정관','편관'].indexOf(m.god)>=0; });
+  var honeyTxt=honey.length?honey.slice(0,3).map(function(m){ return m.label; }).join('·'):'딱히 없음';
 
   var life = Math.max(30,Math.min(96, 62 + g['재성']*5 + (R.strength==='강'?8:0) - g['식상']*2));
   var aff  = Math.max(28,Math.min(96, 48 + g['식상']*7 + (g['인성']>=3?-6:0)));
@@ -1668,7 +2013,13 @@ function buildSpouse(ctx){
     ps:[
       '네 자리가 '+branchName+'. 이 자리가 \"같이 사는 사람\"의 자리임. 그래서 지금 뽑힌 이 동물은 네가 좋아하는 타입이 아니라, 네 판이 실제로 붙는 타입임. 좋아하는 타입과 붙는 타입이 다르면 그게 인생 흔들리는 지점임.',
       '이 사람 첫인상은 이럼 — '+sp.first+'. 처음엔 매력으로 보이거나 별로로 보이거나 둘 중 하나임. 어느 쪽이든 6개월 뒤에는 반대로 느낌. 이 자리는 처음 인상이 오래 안 감.',
-      '직업 쪽으로 보면 '+sp.job+' 쪽. 정확히 이 직업만 고집하진 말고, 이 사람의 \"일하는 방식\"을 기준으로 보셈. 혼자 판 만들고 손으로 마무리하는 일이면 다 가까움.'
+      '직업 쪽으로 보면 '+sp.job+' 쪽. 정확히 이 직업만 고집하진 말고, 이 사람의 \"일하는 방식\"을 기준으로 보셈. 혼자 판 만들고 손으로 마무리하는 일이면 다 가까움.',
+      '월지 그릇도 같이 봐야 함. 네 월지가 '+godKo(d.bowl.god)+' 자리라 '+d.bowl.txt+'인데, 이 그릇이 배우자를 고르는 진짜 기준임. 그래서 '+
+        (d.bowl.g==='관성'?'책임지는 사람에게 끌림. 말은 안 하지만, 약속을 지키는지 보고 마음이 정해짐.'
+          :d.bowl.g==='인성'?'나를 이해해주는 사람에게 끌림. 설명을 많이 하지 않아도 알아주는 쪽이면 마음이 열림.'
+          :d.bowl.g==='식상'?'같이 있으면 재밌는 사람에게 끌림. 조용한 사람은 좋은 사람이어도 3주를 못 넘김.'
+          :d.bowl.g==='재성'?'생활이 되는 사람에게 끌림. 감정보다 통장·습관·일정이 맞는지부터 봄.'
+          :'나를 내 편으로 만들어주는 사람에게 끌림. 그래서 의리가 애정보다 먼저 오는 경우가 많음.')
     ]
   });
 
@@ -1716,14 +2067,14 @@ function buildSpouse(ctx){
     kicker:'📍 만남 좌표',
     ps:[
       '만나는 자리는 크게 세 곳임 — '+sp.meet+', 그리고 네가 \"일 때문에 어쩔 수 없이\" 가는 자리. 이 사주는 준비된 소개보다 어쩔 수 없이 간 자리에서 붙음.',
-      '2027년에 사람이 붙는 달은 '+honeyTxt+'. 이 달엔 밖에 나가 있는 게 중요함. 집에 있으면 인연이 문을 두드리는 게 아니라 그냥 지나감.',
+      '앞으로 여섯 달 중 사람이 붙는 달은 '+honeyTxt+'. 이 달엔 밖에 나가 있는 게 중요함. 집에 있으면 인연이 문을 두드리는 게 아니라 그냥 지나감.',
       '시기로 보면 지금 10년 큰 흐름이 '+dn.curHan+'('+godKo(dn.curGod)+') '+dn.cur.from+'~'+dn.cur.to+'세 구간임. '+
         (dn.curG==='관성'?'체면·참을성의 10년이라 \"자리가 정해지는\" 쪽으로 감. 결혼·계약·책임이 주제인 구간이라 지금이 정리하기 좋은 때임.'
         :dn.curG==='재성'?'돈 냄새의 10년이라 현실 조건이 먼저 보임. 이 구간엔 조건이 맞는 사람이 빨리 붙음. 감정은 뒤에 따라옴.'
         :dn.curG==='인성'?'생각·멘탈의 10년이라 혼자 정리하는 쪽으로 감. 이 구간엔 소개보다 오래 아는 사이에서 붙음.'
         :dn.curG==='식상'?'말빨·끼의 10년이라 밖으로 나가는 힘이 셈. 이 구간엔 새로운 자리에서 붙고, 그게 오래 감.'
         :'고집·자존심의 10년이라 사람이 몰림. 이 구간엔 고르는 게 일임. 다 받으면 판이 엉킴.'),
-      '결혼 시기를 딱 하나로 말하긴 어렵지만, 이 사주는 \"자리가 정해지는 해\"에 결혼이 붙음. 2027년 중 '+honeyTxt+' 쪽에 그 냄새가 남.'
+      '결혼 시기를 딱 하나로 말하긴 어렵지만, 이 사주는 \"자리가 정해지는 흐름\"에 결혼이 붙음. 지금 대운이 그 흐름이고, 그 안에서 '+honeyTxt+' 쪽에 사람 붙는 냄새가 남. '+(d.climate.need!==null?'그리고 이 사주는 '+d.climate.txt+' '+(d.climate.full?'그래서 온도가 비슷한 사람 옆에서 유난히 편해짐. 반대로 텐션이 다른 사람은 좋은 사람이어도 3개월이 지치게 됨.':d.climate.el+' 기운을 가진 사람 옆에서 유난히 편해짐. 그게 배우자 고르는 실질 기준임.'):'')
     ]
   });
 
@@ -1766,7 +2117,7 @@ function buildSpouse(ctx){
   });
 
   return {
-    hook:{tone:'sky', text:punchLine(ctx)},
+    hook:{tone:'sky', text:punchSpouse(ctx)},
     lead:['네 배우자 자리, 몽타주로 뽑아봄. **'+sp.name+'** — '+sp.job+' 쪽임.',
           '평생 먹여 살릴 각오가 되는지 아래에서 확인하셈 ㅋㅋ'],
     blocks:blocks
@@ -1775,10 +2126,11 @@ function buildSpouse(ctx){
 
 /* 08. 배터리 1% 방전주의보 -------------------------------------------- */
 function buildBattery(ctx){
-  var g=ctx.gc, R=ctx.R, a=ctx.animal, y=year2027(R.dStem);
+  var g=ctx.gc, R=ctx.R, a=ctx.animal;
+  var d=deepProfile(ctx), dn=d.dn, now=nowYear(R), mos=nextMonths(R,4);
   var minEl=ctx.minEl;
 
-  var bat=Math.max(8,Math.min(88, 74 - g['관성']*7 - (ctx.pct[minEl]<=10?9:0) + (R.strength==='강'?6:-4) + g['인성']*1));
+  var bat=Math.max(8,Math.min(88, 74 - g['관성']*7 - (ctx.pct[minEl]<=10?9:0) + (R.strength==='강'?6:-4) + g['인성']*1 + (d.dRel==='충'?-4:0)));
 
   var drain=[
     {k:'관성', n:g['관성'], what:'남의 기준·책임', d:'남이 정한 마감과 눈치. 네 일이 아닌데 네 몫으로 넘어오는 일이 제일 많이 빨아감'},
@@ -1791,7 +2143,7 @@ function buildBattery(ctx){
   var top1=top3[0];
   var charge = g['인성']>=3?'혼자 있는 시간':(g['비겁']>=3?'편한 사람 한 명':(g['식상']>=3?'말로 털어내기':(g['관성']>=3?'규칙 줄이기':'숫자 놓기')));
 
-  var rows=y.months.slice(0,4).map(function(m){
+  var rows=mos.map(function(m){
     var rel=brRel(m.branch,R.dBranch);
     var low=(rel==='충')||(m.god==='편관'||m.god==='정관');
     var up=(rel==='육합')||(m.god==='정인'||m.god==='편인'||m.god==='식신'||m.god==='상관');
@@ -1818,6 +2170,12 @@ function buildBattery(ctx){
       '잔량 '+bat+'%는 \"네가 게을러서\"가 아니라 구조임. '+godSummary(g)+' — 이 조합에서 '+top1.what+'이 제일 많이 빨아감. 아무리 의지로 버텨도 이 구멍은 안 막힘.',
       '네 타고난 네 글자는 '+wonkukTxt(R)+'. 이 판은 '+EL_KO[ctx.maxEl]+josaI(EL_KO[ctx.maxEl])+' 세고 '+EL_KO[minEl]+josaI(EL_KO[minEl])+' 얇은 구조임. 그래서 '+EL_KO[ctx.maxEl]+' 쪽으로는 과하게 쓰고, '+EL_KO[minEl]+' 쪽은 늘 부족함. 그 부족이 피로로 옴.',
       '그리고 이 사주는 '+a.name+' — '+a.watch+'. 이 문장이 농담이 아니라 실제 사용 설명서임. 이 개체는 관리 안 하면 조용히 꺼짐.',
+      '한 겹 더 보면, 월지가 '+godKo(d.bowl.god)+' 자리라 '+d.bowl.txt+'이고 '+d.climate.txt+' 그래서 기력도 이쪽에서 셀 수 있음. '+
+        (d.bowl.g==='관성'?'남의 기준을 지키느라 꺼짐. 네 일이 아닌데도 기준을 맞추려는 습관이 충전기를 뽑아감.'
+          :d.bowl.g==='인성'?'혼자 파느라 꺼짐. 생각을 끝내지 못하고 계속 굴리는 게 제일 큰 소모임.'
+          :d.bowl.g==='식상'?'말하고 나서 꺼짐. 재밌게 놀고 집에 오면 완전 방전임. 그게 사람 문제가 아니라 그릇 문제임.'
+          :d.bowl.g==='재성'?'숫자를 봄으로 꺼짐. 잔고·가계부·할인 이익을 하루에 몇 번씩 다시 계산함.'
+          :'사람 사이에서 꺼짐. 인연을 관리하느라 기력을 씀. 그래서 혼자인 시간이 충전이 아니라 유일한 회복임.'),
       '잔량을 올리는 방법은 딱 두 가지임. 하나는 덜 쓰기, 다른 하나는 먼저 채우기. 이 사주는 둘 다 안 하고 "버티기"로 가는데, 버티기는 기력을 쓰는 방식이지 아끼는 방식이 아님. 그래서 버틸수록 잔량이 빨리 줄어듦.'
     ]
   });
@@ -1867,7 +2225,7 @@ function buildBattery(ctx){
       '네 충전 방식은 '+charge+'임. '+(
         g['인성']>=3?'혼자 있는 시간. 이 사주는 사람과 있으면 충전이 아니라 소모됨. 혼자 있는 걸 미안해하지 마셈.'
         :g['비겁']>=3?'편한 사람 한 명. 여럿 말고 한 명. 이 사주는 사람 수가 늘면 기력이 샘.'
-        :g['식상']>=3?'말로 털어내기. 이 사주는 말을 안 하면 몸이 먼저 아픔. 한 명에게 다 쏟아내셈.'
+        :g['식상']>=3?'말을 안 하면 몸이 먼저 아픔. 혼자 삼키지 말고 한 명에게 다 쏟아내셈.'
         :g['관성']>=3?'규칙을 줄이기. 이 사주는 해야 할 목록이 많을수록 꺼짐. 목록을 반으로 줄이는 게 충전임.'
         :'돈 계산을 멈추기. 이 사주는 숫자를 놓으면 편해지고, 숫자를 붙잡으면 잠이 얕아짐.')
     ]
@@ -1879,7 +2237,7 @@ function buildBattery(ctx){
     table:{head:['달','그 달','판정','한 줄'], rows:rows},
     ps:[
       '방전 위험 달은 일이 몰리는 달이 아니라, 네가 거절을 못 하는 달임. 그래서 위험 달엔 일정을 비워두는 게 제일 좋은 대비임.',
-      '이 표는 1~4월만 봤음. 봄에 꺼지면 여름까지 끌고 가는 사주라, 봄만 넘기면 한 해가 편해짐.'
+      '이 표는 오늘부터 넉 달만 봤음. 지금 꺼지면 다음 계절까지 끌고 가는 사주라, 이 넉 달만 버티면 흐름이 바뀜.'
     ]
   });
 
@@ -1901,7 +2259,7 @@ function buildBattery(ctx){
   });
 
   return {
-    hook:{tone:'lime', text:punchLine(ctx)},
+    hook:{tone:'lime', text:punchBattery(ctx)},
     lead:['네 배터리 지금 **'+bat+'%** 나옴.',
           '주범은 사람도 일도 아닐 수 있음. 순서일 확률이 높음 ㅋㅋ'],
     blocks:blocks
@@ -1910,12 +2268,13 @@ function buildBattery(ctx){
 
 /* 09. 합격자 명단에 내 이름 있을까? ------------------------------------- */
 function buildExam(ctx){
-  var g=ctx.gc, R=ctx.R, a=ctx.animal, y=year2027(R.dStem);
+  var g=ctx.gc, R=ctx.R, a=ctx.animal;
+  var d=deepProfile(ctx), dn=d.dn, now=nowYear(R), mos=nextMonths(R,6);
   var sins=sinsal(R);
   var noble=sins.indexOf('천을귀인')>=0;
   var female=(ctx.input && ctx.input.gender)==='f';
 
-  var score=44 + g['관성']*5 + g['인성']*4 + g['식상']*4 + (noble?8:0) + (R.strength==='강'?4:0);
+  var score=44 + g['관성']*5 + g['인성']*4 + g['식상']*4 + (noble?8:0) + (R.strength==='강'?4:0) + (dn.curG==='관성'?4:0) + (dn.curG==='인성'?3:0);
   if(score>95) score=95; if(score<38) score=38;
 
   var pw=Math.max(30,Math.min(96, 46+g['인성']*8+g['관성']*4));
@@ -1952,12 +2311,17 @@ function buildExam(ctx){
       '점수는 이렇게 뽑았음 — 체면·참을성(관성)은 시험을 견디는 힘, 생각·멘탈(인성)은 공부하는 힘, 말빨·끼(식상)는 면접의 힘. 여기에 귀인 자리가 있으면 +, 기운이 세면 +.',
       '네 타고난 네 글자는 '+wonkukTxt(R)+'. 기운은 '+godSummary(g)+'. 이 조합에서 시험 합격을 결정하는 건 재능이 아니라 \"앉아 있는 시간\"임. 이 사주는 앉아 있으면 되고, 안 앉으면 아무 일도 안 일어남.',
       '운·귀인 '+lw+'점은 '+(noble?'귀인 자리가 있음. 이건 남이 안 되는 자리에서 네가 붙는 힘임. 대신 귀인은 \"물어보는 사람\"에게만 옴. 혼자 끙끙대면 귀인은 그냥 지나감.':'귀인이 얇은 편임. 이건 나쁜 게 아니라, 남 기대지 말고 혼자 정리하는 쪽이 맞다는 뜻임. 대신 정보는 꼭 물어보셈.'),
-      '2027년 운은 '+pzKo(y.idx)+' '+BR_EMO[y.branch]+' — '+godKo(y.god)+'. '+
-        (godGroup(y.god)==='관성'?'체면·참을성의 해라 시험·채용에 유리한 기운임. 이 해에 지원서를 넣으면 판이 붙어줌.'
-        :godGroup(y.god)==='인성'?'생각·멘탈의 해라 공부가 잘 붙는 해임. 대신 시험 날 실전이 약해질 수 있으니 말로 연습을 꼭 하셈.'
-        :godGroup(y.god)==='식상'?'말빨·끼의 해라 면접에 유리함. 대신 필기에서 방심하면 그대로 떨어짐.'
-        :godGroup(y.god)==='재성'?'돈 냄새의 해라 현실 감각이 좋아지는 해임. 시험보다 일이 먼저 눈에 들어와서 집중이 흔들릴 수 있음.'
-        :'고집·자존심의 해라 사람이 몰리는 해임. 스터디는 좋은데 비교에 휘둘리면 그대로 무너짐.')
+      '지금 시점은 '+pzKo(now.idx)+' '+BR_EMO[now.branch]+'('+godKo(now.god)+')가 들어와 있고, 10년 흐름은 '+dn.curHan+'('+godKo(dn.curGod)+') '+dn.cur.from+'~'+dn.cur.to+'세임. '+
+        (d.dn.curG==='관성'?'시험·채용에 유리한 10년이라 준비한 사람이 붙는 구간임.'
+        :d.dn.curG==='인성'?'공부가 붙는 10년이라 앉아 있는 시간이 그대로 점수가 되는 구간임.'
+        :d.dn.curG==='식상'?'말이 세지는 10년이라 면접에서 강하고 필기에서 약한 구간임.'
+        :d.dn.curG==='재성'?'현실이 먼저 보이는 10년이라 시험보다 일이 눈에 들어오는 구간임.'
+        :'사람이 몰리는 10년이라 스터디는 좋은데 비교에 취약한 구간임.')+' '+
+        '그리고 올해는 '+(godGroup(now.god)==='관성'?'체면·참을성이 들어와서 시험·채용에 유리한 흐름임. 이 시기에 지원서를 넣으면 판이 붙어줌.'
+        :godGroup(now.god)==='인성'?'생각·멘탈이 들어와 공부가 잘 붙는 흐름임. 대신 실전이 약해질 수 있으니 말로 연습을 꼭 하셈.'
+        :godGroup(now.god)==='식상'?'말빨·끼가 들어와 면접에 유리한 흐름임. 대신 필기에서 방심하면 그대로 떨어짐.'
+        :godGroup(now.god)==='재성'?'돈 냄새가 들어와 현실 감각이 좋아지는 흐름임. 시험보다 일이 먼저 눈에 들어와 집중이 흔들릴 수 있음.'
+        :'고집·자존심이 들어와 사람이 몰리는 흐름임. 스터디는 좋은데 비교에 휘둘리면 그대로 무너짐.')
     ]
   });
 
@@ -1971,7 +2335,15 @@ function buildExam(ctx){
         (pat==='필기로 먹는 형'?'필기 점수가 높아도 면접에서 표정이 굳으면 끝임. 면접은 지식이 아니라 얼굴로 평가됨.'
         :pat==='면접에서 뒤집는 형'?'면접에서 분위기를 잡아도 필기에서 걸리면 기회가 없음. 컷만 넘기면 뒤집을 수 있음.'
         :pat==='운빨·귀인형'?'한 번 붙었다고 다음도 붙는 게 아님. 준비 없이 기대면 두 번째에서 깨짐.'
-        :'속도가 느린 게 아니라 턴이 긴 거임. 조급해서 방향을 바꾸면 지금까지 쌓은 게 다 날아감.')
+        :'속도가 느린 게 아니라 턴이 긴 거임. 조급해서 방향을 바꾸면 지금까지 쌓은 게 다 날아감.'),
+      '월지 그릇도 같이 보셈. 네 월지는 '+godKo(d.bowl.god)+' 자리라 '+d.bowl.txt+'인데, 시험에서는 이렇게 작동함. '+
+        (d.bowl.g==='관성'?'기준을 지키는 쪽에서 강하고, 즉흥 질문에서 약함. 예상 밖 질문 하나에 무너지는 타입임.'
+          :d.bowl.g==='인성'?'파고드는 쪽에서 강하고, 실전 말하기에서 약함. 이해가 깊은데 인출이 느림.'
+          :d.bowl.g==='식상'?'면접에서 강하고 필기에서 약함. 말은 잘 나오는데 앉아 있는 시간이 부족함.'
+          :d.bowl.g==='재성'?'실무·서류·실기에서 강하고 이론 암기에서 샘. 숫자로 남는 건 잘하는데 글로 남는 걸 놓침.'
+          :'같이 할 때 강하고 혼자 팔 때 약함. 스터디가 있으면 붙고, 혼자면 시작을 못 함.'),
+      '계절 쪽도 한 줄. '+d.climate.txt+' 그래서 시험장에 '+(d.climate.need!==null?'온도·조명·물 한 병처럼 '+d.climate.el+'에 가까운 조건을 챙기셈. 사소해 보이는데 이 사주는 컨디션에서 5점이 갈림.':'될 수 있으면 컨디션을 균일하게 유지하셈. 이 사주는 컨디션 때 배팅이 제일 약함.')+
+        (function(){ var hp=hourPillar(R); return hp?(' 시주 '+hp.txt+'까지 넣었으니, 면접 자리에서는 '+(hp.g==='관성'?'예의와 순서':hp.g==='인성'?'준비한 근거':hp.g==='식상'?'말의 속도':hp.g==='재성'?'구체적인 숫자':'사람 사이의 분위기')+'가 승부처가 될 확률이 높음.'):''; })()
     ]
   });
 
@@ -2041,7 +2413,7 @@ function buildExam(ctx){
   });
 
   return {
-    hook:{tone:'pink', text:punchLine(ctx)},
+    hook:{tone:'pink', text:punchExam(ctx)},
     lead:['**합격자 명단에 네 이름**, 있을지 없을지 지금 갈라봄.',
           '공시·취준·면접 다 같은 판임. 끝나는 턴이 정해져 있음 ㅋㅋ'],
     blocks:blocks

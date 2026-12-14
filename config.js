@@ -19,14 +19,23 @@ window.SZCONF = {
   PORTONE_CHANNEL_KEY: '',          // 예: 'channel-key-xxxxxxxx'
   PORTONE_PAY_METHOD: 'CARD',       // CARD | EASY_PAY(카카오·네이버페이 간편결제)
 
-  /* ---- 네이버 로그인 ---- */
-  NAVER_CLIENT_ID: '',
-  NAVER_REDIRECT_URI: '',           // 비우면 현재 페이지 URL 자동 사용
+  /* ---- 네이버 로그인 (v71 켜짐) ---- */
+  NAVER_CLIENT_ID: 'l6owZeHN72mEFHcZrsHo',
+  NAVER_REDIRECT_URI: 'https://with-hj.github.io/sajuzoo/',   // 네이버 개발자센터 등록값과 동일하게
 
   /* ---- 관리자 모드 (대표 전용 체험 · 푸터 '관리자'에서 진입) ----
      ?admin=0000 또는 ?preview=1 로 들어와도 켜짐 */
   ADMIN_PW: '0000',
   ADMIN_CARROT: 999,
+
+  /* ---- 대표 계정 자동 관리자 (v71) ----
+     여기 적힌 메일로 로그인하면 0000 입력 없이 자동으로 관리자 모드 + 무료 패스가 켜짐.
+     로그아웃하면 일반 손님 모드로 돌아감. */
+  OWNER_EMAILS: [
+    'haj110@hanmail.net',
+    'haj00011000@gmail.com',
+    'gojinhouse25@naver.com'
+  ],
 
   /* ---- 당근 단가 ----
      당근 1개 = 600원. 유료 메뉴 9종 합계 당근 24개 = 14,400원어치 */

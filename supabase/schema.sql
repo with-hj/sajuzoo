@@ -90,7 +90,14 @@ declare
   v_nick     text;
   v_provider text;
 begin
-  v_nick     := coalesce(nullif(new.raw_user_meta_data->>'nickname',''), '익명의 사육사');
+  v_nick     := coalesce(
+                  nullif(new.raw_user_meta_data->>'name',''),
+                  nullif(new.raw_user_meta_data->>'full_name',''),
+                  nullif(new.raw_user_meta_data->>'nickname',''),
+                  nullif(new.raw_user_meta_data->>'user_name',''),
+                  nullif(new.raw_user_meta_data->>'preferred_username',''),
+                  '익명의 사육사'
+                );
   v_ref      := upper(coalesce(nullif(new.raw_user_meta_data->>'ref',''), ''));
   v_provider := coalesce(new.raw_app_meta_data->>'provider', 'email');
   v_code     := public.sz_gen_ref_code();

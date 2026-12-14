@@ -35,11 +35,31 @@ Deno.serve(async (req) => {
   const SERVICE_KEY  = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
   const ANON_KEY     = Deno.env.get('SUPABASE_ANON_KEY')!;
 
-  let body: { accessToken?: string; ref?: string };
+  let body: { accessToken?: string; code?: string; state?: string; ref?: string };
   try { body = await req.json(); } catch { return json({ error: '요청 형식 오류' }, 400); }
-  const accessToken = String(body.accessToken ?? '').trim();
+  let accessToken = String(body.accessToken ?? '').trim();
+  const code = String(body.code ?? '').trim();
+  const state = String(body.state ?? '').trim();
   const ref = String(body.ref ?? '').trim().toUpperCase();
-  if (!accessToken) return json({ error: '네이버 access_token 이 없음' }, 400);
+
+  if (!accessToken && code) {
+    const clientId = Deno.env.get('NAVER_CLIENT_ID') ?? '';
+    const clientSecret = Deno.env.get('NAVER_CLIENT_SECRET') ?? '';
+    if (!clientId || !clientSecret) return json({ error: '서버에 네이버 키가 설정되지 않음' }, 500);
+    const tkUrl = new URL('https://nid.naver.com/oauth2.0/token');
+    tkUrl.searchParams.set('grant_type', 'authorization_code');
+    tkUrl.searchParams.set('client_id', clientId);
+    tkUrl.searchParams.set('client_secret', clientSecret);
+    tkUrl.searchParams.set('code', code);
+    if (state) tkUrl.searchParams.set('state', state);
+    const tr = await fetch(tkUrl.toString());
+    const tj = await tr.json();
+    if (!tr.ok || !tj?.access_token) {
+      return json({ error: tj?.error_description || tj?.error || '네이버 코드 교환 실패' }, 401);
+    }
+    accessToken = String(tj.access_token).trim();
+  }
+  if (!accessToken) return json({ error: '네이버 인증 정보(code/accessToken)가 없음' }, 400);
 
   /* ---------- 1. 네이버 토큰으로 프로필 조회 ---------- */
   const nr = await fetch('https://openapi.naver.com/v1/nid/me', {
