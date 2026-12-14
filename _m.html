@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사주동물원 모바일 검수 프레임</title>
+<style>
+  html,body{margin:0;padding:0;background:#dfe6ee;font-family:system-ui,sans-serif}
+  body{display:flex;justify-content:center;align-items:flex-start;min-height:100vh}
+  #wrap{width:390px;height:844px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px #c3ccd6,0 8px 24px rgba(15,23,42,.12)}
+  #f{width:390px;height:844px;border:0;display:block}
+  #note{position:fixed;left:8px;top:8px;font-size:11px;color:#64748b}
+</style>
+</head>
+<body>
+<span id="note">390 × 844 검수 프레임</span>
+<div id="wrap"><iframe id="f" title="사주동물원 모바일" src="about:blank"></iframe></div>
+<script>
+(function(){
+  var q = new URLSearchParams(location.search).get('u') || '?preview=1';
+  if(q.charAt(0) !== '?') q = '?' + q;
+  document.getElementById('f').src = '/sajuzoo/' + q;
+})();
+</script>
+</body>
+</html>
