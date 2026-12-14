@@ -544,7 +544,10 @@ function charge(pkgId){
     toast('포트원 키가 아직 안 붙었어. 결제창은 키 넣으면 바로 뜸.');
     return;
   }
-  buyPackage(pkg);
+  var who=walletPayInfo();
+  if(who.err){ toast(who.err); if(who.focus){ try{ who.focus(); }catch(e){} } return; }
+  savePay(who.email, who.phone);
+  buyPackage(pkg, who);
 }
 
 var _po=null;
@@ -561,7 +564,34 @@ function loadPortOne(){
   return _po;
 }
 
-function buyPackage(pkg){
+/* =====================================================================
+   v84 · 실결제 구매자 정보 — KG이니시스 V2는 이메일·휴대폰이 필수
+   ===================================================================== */
+var PA_EMAIL='sz_pay_email_v1', PA_PHONE='sz_pay_phone_v1';
+function payEmailOk(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v||'').trim()); }
+function payPhoneFmt(v){
+  var d=String(v||'').replace(/[^0-9]/g,'');
+  if(d.length===11) return d.slice(0,3)+'-'+d.slice(3,7)+'-'+d.slice(7);
+  if(d.length===10) return d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6);
+  return '';
+}
+function savedPay(kind){
+  try{ return localStorage.getItem(kind==='email'?PA_EMAIL:PA_PHONE)||''; }catch(e){ return ''; }
+}
+function savePay(email,phone){
+  try{ localStorage.setItem(PA_EMAIL,email); localStorage.setItem(PA_PHONE,phone); }catch(e){}
+}
+function walletPayInfo(){
+  var e=document.getElementById('wmPayEmail'), p=document.getElementById('wmPayPhone');
+  var email=String((e?e.value:savedPay('email'))||'').trim();
+  var phone=payPhoneFmt(p?p.value:savedPay('phone'));
+  if(!payEmailOk(email)) return {err:'결제 확인서 받을 이메일을 확인해 주세요', focus:e};
+  if(!phone) return {err:'휴대폰 번호를 확인해 주세요 (KG이니시스 필수)', focus:p};
+  return {email:email, phone:phone};
+}
+
+function buyPackage(pkg, who){
+  who=who||{email:savedPay('email'), phone:payPhoneFmt(savedPay('phone'))};
   var paymentId='sz-'+Date.now()+'-'+randCode(5).toLowerCase();
   loadPortOne().then(function(P){
     return P.requestPayment({
@@ -572,7 +602,7 @@ function buyPackage(pkg){
       totalAmount: pkg.won,
       currency: 'CURRENCY_KRW',
       payMethod: CF.PORTONE_PAY_METHOD || 'CARD',
-      customer: { fullName: U.nick, email: U.email || undefined }
+      customer: { fullName: (U&&U.nick)?U.nick:'사주동물원 이용자', email: who.email||undefined, phoneNumber: who.phone||undefined }
     });
   }).then(function(r){
     if(r && r.code) throw new Error(r.message||'결제가 취소됐어');
@@ -729,6 +759,13 @@ function openWallet(opt){
     '<div class="wm-body">'+
       (logged?'':'<button type="button" class="wm-login" id="wmLogin">로그인 / 3초 가입하고 시작하기</button>')+
       '<div class="wm-sec"><span class="wm-lb"><img class="sz-ico" src="assets/icon-carrot.png?v=84" alt="" width="18" height="18">당근 충전소</span><span class="wm-lbnote">당근 1개 = '+won(CARROT_WON)+'원</span></div>'+
+      (isDemo()?'':'<div class="wm-paywho">'+
+        '<p class="wm-paywho-cap">결제 확인서 받을 이메일 · 휴대폰 <i>(KG이니시스 필수)</i></p>'+
+        '<div class="wm-paywho-row">'+
+          '<input id="wmPayEmail" class="wm-paywho-in" type="email" inputmode="email" autocomplete="email" placeholder="이메일" value="'+esc(savedPay('email')||((U&&U.email)||''))+'">'+
+          '<input id="wmPayPhone" class="wm-paywho-in" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" value="'+esc(savedPay('phone'))+'">'+
+        '</div>'+
+      '</div>')+
       '<div class="pkg-grid">'+PK.map(pkgHTML).join('')+'</div>'+
 
       '<div class="ref-card">'+

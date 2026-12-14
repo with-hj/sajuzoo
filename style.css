@@ -952,6 +952,17 @@ p,li,td,th,.li-s,.li-lb,.hook-l,.sl,.st-d,.st-t,.card-note,.pz-note,.body-p,.sum
 .wm-sec{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 8px}
 .wm-lb{font-size:13.5px;font-weight:900;letter-spacing:-.02em}
 .wm-lbnote{font-size:10px;font-weight:700;color:var(--gray-400)}
+/* v84 · 실결제 구매자 정보 — KG이니시스 V2 필수(이메일·휴대폰) */
+.wm-paywho{margin:0 0 12px}
+.wm-paywho-cap{font-size:10px;font-weight:700;color:var(--gray-400);letter-spacing:-.01em;margin:0 0 6px}
+.wm-paywho-cap i{font-style:normal;font-weight:700;color:var(--gray-400)}
+.wm-paywho-row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.wm-paywho-in{
+  width:100%;height:40px;padding:0 12px;border:1.5px solid var(--gray-200);border-radius:12px;
+  background:#fff;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--ink);letter-spacing:-.01em;
+}
+.wm-paywho-in::placeholder{color:var(--gray-400);font-weight:600}
+.wm-paywho-in:focus{outline:0;border-color:var(--navy)}
 
 .pkg-grid{display:flex;flex-direction:column;gap:7px;margin:0 0 14px}
 .pkg{
