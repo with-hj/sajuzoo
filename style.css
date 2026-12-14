@@ -1334,3 +1334,33 @@ p,li,td,th,.li-s,.li-lb,.hook-l,.sl,.st-d,.st-t,.card-note,.pz-note,.body-p,.sum
   .adm-box{padding:16px 13px 14px}
   .foot-biz{font-size:9px}
 }
+
+/* =====================================================================
+   v77 — 표 글씨 겹침·고아 줄 제거
+   · 고정 px 폭 + nowrap 이 1열 글자를 옆 칸으로 밀어내던 문제를 없앤다.
+   · 표 종류별로 폭을 %로 나눠 390px에서도 4칸이 다 보이게 한다.
+   ===================================================================== */
+.blk-tablewrap{overflow-x:visible}
+.blk-table{min-width:0 !important;width:100% !important;table-layout:fixed !important}
+.blk-table th,.blk-table td{word-break:keep-all !important;overflow-wrap:break-word;hyphens:none;white-space:normal !important;letter-spacing:-.03em}
+.blk-table th{white-space:normal !important;line-height:1.35;padding:9px 6px}
+.blk-table td{padding:10px 7px}
+/* 4칸 A: 월/단계 · 그 달 기운/점수 · 판정 · 한 줄 */
+.blk-table.t-list th:nth-child(1),.blk-table.t-list td:nth-child(1){width:15% !important}
+.blk-table.t-list th:nth-child(2),.blk-table.t-list td:nth-child(2){width:22% !important}
+.blk-table.t-list th:nth-child(3),.blk-table.t-list td:nth-child(3){width:19% !important}
+.blk-table.t-list th:nth-child(4),.blk-table.t-list td:nth-child(4){width:44% !important}
+/* 4칸 B: 항목 · 나 · 걔 · 판정 */
+.blk-table.t-cmp th:nth-child(1),.blk-table.t-cmp td:nth-child(1){width:24% !important}
+.blk-table.t-cmp th:nth-child(2),.blk-table.t-cmp td:nth-child(2){width:25% !important}
+.blk-table.t-cmp th:nth-child(3),.blk-table.t-cmp td:nth-child(3){width:25% !important}
+.blk-table.t-cmp th:nth-child(4),.blk-table.t-cmp td:nth-child(4){width:26% !important}
+.blk-table.t-cmp td.rowh,.blk-table.t-3 td.rowh{text-align:left !important;padding-left:8px}
+.blk-table.t-cmp td:nth-child(4){text-align:center !important}
+/* 3칸: 항목 · 값 · 값 */
+.blk-table.t-3 th:nth-child(1),.blk-table.t-3 td:nth-child(1){width:29% !important}
+.blk-table.t-3 th:nth-child(2),.blk-table.t-3 td:nth-child(2){width:33% !important}
+.blk-table.t-3 th:nth-child(3),.blk-table.t-3 td:nth-child(3){width:38% !important}
+.blk-table.t-3 td:nth-child(2),.blk-table.t-3 td:nth-child(3){text-align:left !important}
+.blk-table.t-3 th{text-align:left !important}
+.blk-table td:nth-child(2){white-space:pre-line !important}

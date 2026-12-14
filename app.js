@@ -786,7 +786,11 @@ function tableHTML(t){
       return [r[0], r[1]+'\n'+r[2], r[3], r[4]];
     })};
   }
-  var h='<div class="blk-tablewrap"><table class="blk-table cols-'+((t.head||[]).length)+'"><thead><tr>';
+  var hd=t.head||[];
+  var tcls='cols-'+hd.length;
+  if(hd.length===4) tcls += (hd[3]==='한 줄')?' t-list':' t-cmp';
+  if(hd.length===3) tcls += ' t-3';
+  var h='<div class="blk-tablewrap"><table class="blk-table '+tcls+'"><thead><tr>';
   (t.head||[]).forEach(function(x){ h+='<th>'+richDot(x)+'</th>'; });
   h+='</tr></thead><tbody>';
   (t.rows||[]).forEach(function(r){
