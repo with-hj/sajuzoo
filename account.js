@@ -700,7 +700,7 @@ function pkgHTML(p,i){
   var clear=p.tag && p.tag.indexOf('올클리어')>=0;
   return '<button type="button" class="pkg'+(p.best?' best':'')+(clear?' major':'')+'" data-pkg="'+p.id+'">'+
     '<span class="pkg-name">'+esc(p.name)+(p.badge?'<b class="pkg-badge">'+esc(p.badge)+'</b>':'')+'</span>'+
-    '<span class="pkg-carrot"><img class="sz-ico" src="assets/icon-carrot.png?v=76" alt="" width="16" height="16"> '+p.carrots+'<i>개</i></span>'+
+    '<span class="pkg-carrot"><img class="sz-ico" src="assets/icon-carrot.png?v=80" alt="" width="16" height="16"> '+p.carrots+'<i>개</i></span>'+
     '<span class="pkg-deal">'+(p.bonus? p.add+'+'+p.bonus+' 덤 · ' : '')+'개당 '+won(p.unit)+'원</span>'+
     '<span class="pkg-won">'+won(p.won)+'원</span>'+
     (clear?'<span class="pkg-tag">'+esc(p.tag)+'</span>':'')+
@@ -721,19 +721,19 @@ function openWallet(opt){
       '<button type="button" class="am-x" id="wmX" aria-label="닫기">✕</button>'+
       '<span class="wm-tag">MY ZOO WALLET</span>'+(isAdmin()?'<span class="ad-tag">ADMIN</span>':'')+
       (logged
-        ? '<div class="wm-bal"><span class="wm-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=76" alt="" width="18" height="18"><b>'+carrot()+'</b></span><span class="wm-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=76" alt="" width="18" height="18"><b>'+myPaw+'</b></span></div>'+
+        ? '<div class="wm-bal"><span class="wm-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=80" alt="" width="18" height="18"><b>'+carrot()+'</b></span><span class="wm-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=80" alt="" width="18" height="18"><b>'+myPaw+'</b></span></div>'+
           '<p class="wm-who">'+esc(U.nick)+'님 · 당근 1개 = '+won(CARROT_WON)+'원</p>'
-        : '<div class="wm-bal"><span class="wm-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=76" alt="" width="18" height="18"><b>'+carrot()+'</b></span><span class="wm-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=76" alt="" width="18" height="18"><b>'+myPaw+'</b></span></div>'+
+        : '<div class="wm-bal"><span class="wm-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=80" alt="" width="18" height="18"><b>'+carrot()+'</b></span><span class="wm-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=80" alt="" width="18" height="18"><b>'+myPaw+'</b></span></div>'+
           '<p class="wm-who">'+(isAdminPass()?'관리자 모드 · 유료 9종 전체 열려 있음':VIP?'🎁 지인 전용 3일 무료 체험 (~12/17)':'로그인하면 당근이랑 발도장이 여기 쌓임')+'</p>')+
     '</div>'+
     '<div class="wm-body">'+
       (logged?'':'<button type="button" class="wm-login" id="wmLogin">로그인 / 3초 가입하고 시작하기</button>')+
-      '<div class="wm-sec"><span class="wm-lb"><img class="sz-ico" src="assets/icon-carrot.png?v=76" alt="" width="18" height="18">당근 충전소</span><span class="wm-lbnote">당근 1개 = '+won(CARROT_WON)+'원</span></div>'+
+      '<div class="wm-sec"><span class="wm-lb"><img class="sz-ico" src="assets/icon-carrot.png?v=80" alt="" width="18" height="18">당근 충전소</span><span class="wm-lbnote">당근 1개 = '+won(CARROT_WON)+'원</span></div>'+
       '<div class="pkg-grid">'+PK.map(pkgHTML).join('')+'</div>'+
 
       '<div class="ref-card">'+
-        '<div class="ref-h"><span class="ref-t"><img class="sz-ico" src="assets/icon-paw.png?v=76" alt="" width="18" height="18">발도장 추천제도</span>'+
-          '<span class="ref-paw"><img class="sz-ico" src="assets/icon-paw.png?v=76" alt="" width="18" height="18"> '+(logged?myPaw:0)+'</span></div>'+
+        '<div class="ref-h"><span class="ref-t"><img class="sz-ico" src="assets/icon-paw.png?v=80" alt="" width="18" height="18">발도장 추천제도</span>'+
+          '<span class="ref-paw"><img class="sz-ico" src="assets/icon-paw.png?v=80" alt="" width="18" height="18"> '+(logged?myPaw:0)+'</span></div>'+
         '<p class="ref-rule">친구 하나 데려오면 <b>발도장 1개</b>. <b>3개</b> 모으면 <b>🥕 당근 1개</b>로 바꿔줌.</p>'+
         '<div class="ref-linkrow">'+
           '<input id="refLink" type="text" readonly value="'+esc(logged?inviteLink():'로그인하면 내 초대 링크 나옴')+'">'+
@@ -841,9 +841,9 @@ function renderHeader(){
   b.setAttribute('aria-label', isAdmin()
     ? '관리자 모드 · 당근 '+carrot()+'개, 발도장 '+paw()+'개 · 누르면 지갑'
     : (U ? '내 지갑 열기. 당근 '+carrot()+'개, 발도장 '+paw()+'개' : '로그인하고 내 당근·발도장 보기'));
-  b.innerHTML='<span class="wb-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=76" alt="" width="18" height="18"><b>'+carrot()+'</b></span>'+
+  b.innerHTML='<span class="wb-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=80" alt="" width="18" height="18"><b>'+carrot()+'</b></span>'+
     '<span class="wb-sep" aria-hidden="true"></span>'+
-    '<span class="wb-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=76" alt="" width="18" height="18"><b>'+paw()+'</b></span>';
+    '<span class="wb-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=80" alt="" width="18" height="18"><b>'+paw()+'</b></span>';
   renderAdminBtn();
   renderAdminQuick();
 }
