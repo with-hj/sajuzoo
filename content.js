@@ -674,10 +674,10 @@ function buildLove(ctx){
             '사람은 많은데 결정은 없는 달',
             '친구 구간. 이 달에 말을 꺼내야 다음이 있음',
             '가벼운 자리가 많은 달. 그중 하나가 오래 갈 수도 있음'],
-    shake:['내 자리가 부딪히는 달 — 말실수로 관계가 접힘',
-           '감정이 급해지는 달 — 연락 타이밍이 전부를 바꿈',
-           '내 자리가 흔들리는 달 — 말보다 시간을 두고 보셈'],
-    grow:['내 자리가 잘 붙는 달 — 같은 자리에 또 앉게 되는 달',
+    shake:['내 자리가 부딪히는 달. 말실수로 관계가 접힘',
+           '감정이 급해지는 달. 연락 타이밍이 전부를 바꿈',
+           '내 자리가 흔들리는 달. 말보다 시간을 두고 보셈'],
+    grow:['내 자리가 잘 붙는 달. 같은 자리에 또 앉게 되는 달',
           '자연스럽게 가까워지는 달. 억지로 밀 필요 없음']
   };
   var cnt={in:0,talk:0,self:0,friend:0,shake:0,grow:0};
@@ -685,12 +685,12 @@ function buildLove(ctx){
   var monthRows = mos.map(function(m){
     var r=brRel(m.branch, R.dBranch);
     var key, verdict;
-    if(['정재','편재','정관','편관'].indexOf(m.god)>=0){ key='in'; verdict='인연 들어옴'; }
-    else if(m.god==='식신'||m.god==='상관'){ key='talk'; verdict='내가 먼저 말함'; }
+    if(['정재','편재','정관','편관'].indexOf(m.god)>=0){ key='in'; verdict='인연옴'; }
+    else if(m.god==='식신'||m.god==='상관'){ key='talk'; verdict='내가 말함'; }
     else if(m.god==='정인'||m.god==='편인'){ key='self'; verdict='혼자 설렘'; }
-    else { key='friend'; verdict='친구 구간'; }
-    if(r==='충'){ key='shake'; verdict='흔들림 주의'; }
-    else if(r==='육합'){ key='grow'; verdict='관계 진전'; }
+    else { key='friend'; verdict='친구'; }
+    if(r==='충'){ key='shake'; verdict='흔들림'; }
+    else if(r==='육합'){ key='grow'; verdict='진전'; }
     return [m.label, STEM_READ[m.stem]+BR_READ[m.branch]+' '+BR_EMO[m.branch], godKo(m.god), verdict, nxt(key)];
   });
 
@@ -1349,10 +1349,10 @@ function buildMoney(ctx){
   var leakMonths = mos.filter(function(m){ return ['겁재','편재','상관'].indexOf(m.god)>=0; }).map(function(m){ return m.label; });
   var gainMonths = mos.filter(function(m){ return ['정재','정관','식신'].indexOf(m.god)>=0; }).map(function(m){ return m.label; });
   var MN={
-    leak:['새는 기운이 겹침 — 결제 전에 하루 미루셈',
+    leak:['새는 기운이 겹침. 결제 전에 하루 미루셈',
           '충동이 올라오는 달. 앱 결제 버튼이 제일 위험함',
           '작은 지출이 여러 번 나는 달. 합치면 커짐'],
-    gain:['돈이 도는 달 — 들어오면 바로 떼어놓기',
+    gain:['돈이 도는 달. 들어오면 바로 떼어놓기',
           '수입이 있는 달. 쓸 곳을 정하기 전에 옮기는 게 핵심',
           '이 달에 기준만 정해두면 1년이 편해짐',
           '돈이 들어오는 달. 들어온 날 바로 옮기면 다음 달이 가벼움'],
@@ -1361,9 +1361,9 @@ function buildMoney(ctx){
            '무난한 달. 무난할 때 기록해두면 다음 달이 보임',
            '잔잔한 달. 고정 지출 점검하기 좋은 달임',
            '새는 게 없어도 심심한 달. 이 달엔 기록만 해두셈'],
-    chung:['내 자리가 부딪히는 달 — 판단이 급해져서 큰 지출이 나감',
+    chung:['내 자리가 부딪히는 달. 판단이 급해져서 큰 지출이 나감',
            '부딪히는 달. 계약·결제는 하루만 미루셈'],
-    hap:['내 자리가 붙는 달 — 만남·선물·모임으로 나감',
+    hap:['내 자리가 붙는 달. 만남, 선물, 모임으로 나감',
          '사람 때문에 나가는 달. 한도만 정해두셈']
   };
   var mcnt={leak:0,gain:0,watch:0,chung:0,hap:0};
@@ -1371,11 +1371,11 @@ function buildMoney(ctx){
   var monthRows = mos.map(function(m){
     var r=brRel(m.branch,R.dBranch);
     var key, verdict;
-    if(['겁재','편재','상관'].indexOf(m.god)>=0){ key='leak'; verdict='털리는 달'; }
-    else if(['정재','정관','식신'].indexOf(m.god)>=0){ key='gain'; verdict='들어오는 달'; }
-    else { key='watch'; verdict='지켜보는 달'; }
+    if(['겁재','편재','상관'].indexOf(m.god)>=0){ key='leak'; verdict='털림'; }
+    else if(['정재','정관','식신'].indexOf(m.god)>=0){ key='gain'; verdict='들어옴'; }
+    else { key='watch'; verdict='지켜봄'; }
     if(r==='충'){ key='chung'; verdict='주의'; }
-    else if(r==='육합'){ key='hap'; verdict='사람 지출'; }
+    else if(r==='육합'){ key='hap'; verdict='사람에 씀'; }
     return [m.label, STEM_READ[m.stem]+BR_READ[m.branch]+' '+BR_EMO[m.branch], godKo(m.god), verdict, mnext(key)];
   });
 
@@ -1694,11 +1694,10 @@ function buildNewyear(ctx){
     kicker:'🔎 간지 한 글자씩',
     table:{head:['보는 자리','2027년','내 사주','작용'],
       rows:[
-        ['천간', STEM_WORD[yStem]+' '+STEM_EMO[yStem], '내 일간 '+STEM_WORD[R.dStem], godKo(gStem)+(sRelY?' · '+sRelY:'')],
+        ['천간', STEM_WORD[yStem]+' '+STEM_EMO[yStem], '내 일간 '+STEM_WORD[R.dStem], godKo(gStem)+' 기운'+(sRelY?' · '+sRelY:'')],
         ['지지', BR_WORD[yBr]+' '+BR_EMO[yBr], '내 일지 '+BR_WORD[R.dBranch], D.relKo(bRelD)],
         ['내 용신', EL_KO[L.yong.el], L.yong.pct+'% 있음', supY?'힘 실리는 해':'비는 대로 감'],
-        ['내 기신', EL_KO[L.yong.gi], L.yong.giPct+'% 있음', supGi?'부담 오는 해':'안 걸리는 해'],
-        ['일주', D.iljuKo(R.dIdx)+' '+BR_EMO[R.dBranch], L.ilju.t, '']
+        ['내 기신', EL_KO[L.yong.gi], L.yong.giPct+'% 있음', supGi?'부담 오는 해':'안 걸리는 해']
       ]},
     ps:[
       '2027년은 '+pzKo(y.idx)+' '+BR_EMO[yBr]+'년, 천간이 '+STEM_WORD[yStem]+'이고 지지가 '+BR_WORD[yBr]+'임. 네 일간 기준으로 천간은 '+godKo(gStem)+' 기운이라 '+D.SEUN_DEEP[gStem]+(sRelY?(' 그리고 두 글자가 '+sRelY+'이라 '+(sRelY==='천간합'?'서로 묶여서 그 해에 사람과 일이 붙음. 끊으려던 게 안 끊기기도 함.':'정면으로 부딪혀서 말과 결정이 갈라짐. 이 해엔 말을 문서로 남기셈.')):''),
@@ -1859,7 +1858,7 @@ function buildExlove(ctx){
   var rows=mos.map(function(m){
     var rel=brRel(m.branch,R.dBranch);
     var k = (rel==='충')?'come':((m.god==='정인'||m.god==='편인')?'me':'die');
-    var verdict = (k==='come')?'연락 올 달':(k==='me')?'네가 무너질 달':'조용한 달';
+    var verdict = (k==='come')?'연락 옴':(k==='me')?'무너짐':'조용한 달';
     return [m.label, STEM_READ[m.stem]+BR_READ[m.branch]+' '+BR_EMO[m.branch], verdict, nx(k)];
   });
 
@@ -1874,7 +1873,7 @@ function buildExlove(ctx){
       {lb:'내가 먼저', v:myCall+'%', s:'네가 연락할 확률'},
       {lb:'재회 성공', v:redo+'%', s:'다시 만나면 유지될 확률'},
       {lb:'미련 잔량', v:ember+'%', s:'아직 타고 있는 양'},
-      {lb:'최악의 달', v:(rows.filter(function(r){return r[2]==='네가 무너질 달';})[0]||['3월'])[0], s:'폰 내려놓을 달'},
+      {lb:'최악의 달', v:(rows.filter(function(r){return r[2]==='무너짐';})[0]||['3월'])[0], s:'폰 내려놓을 달'},
       {lb:'기운', v:strengthTxt(R), s:'기운 세기'}
     ],
     ps:[
@@ -2261,7 +2260,7 @@ function buildBattery(ctx){
     var rel=brRel(m.branch,R.dBranch);
     var low=(rel==='충')||(m.god==='편관'||m.god==='정관');
     var up=(rel==='육합')||(m.god==='정인'||m.god==='편인'||m.god==='식신'||m.god==='상관');
-    var verdict = low?'방전 위험':(up?'충전 가능':'무난한 달');
+    var verdict = low?'방전':(up?'충전':'무난');
     var line = low?'일정 비우고 사람 줄이셈':(up?'쉬는 걸 일정에 먼저 넣으셈':'평소대로만 해도 버팀');
     return [m.label, STEM_READ[m.stem]+BR_READ[m.branch]+' '+BR_EMO[m.branch], verdict, line];
   });
@@ -2442,7 +2441,7 @@ function examCalc(ctx){
   var rows=mos.map(function(m){
     var p=monthPower(m);
     var key = p>=72?'peak':(p>=60?'good':(p>=48?'mid':'bad'));
-    var vc = {peak:'합격운 피크',good:'좋음',mid:'무난',bad:'조심'}[key];
+    var vc = {peak:'피크',good:'좋음',mid:'무난',bad:'조심'}[key];
     var line;
     if(key==='peak'){ line=pickVary(MP.peak,c1); c1++; }
     else if(key==='good'){ line=pickVary(MP.good,c2); c2++; }
@@ -2634,7 +2633,7 @@ function buildExam(ctx){
       ['최종', e.lw+'점', e.lw>=78?'단단함':(e.lw>=64?'충분':(e.lw>=50?'불안정':'약함')),
         e.lw>=78?'마지막에 미끄러지지 않는 사주. 통보 전까진 아무것도 안 바꾸면 됨'
         :e.lw>=64?'최종은 무난한데, 조급해져서 스스로 판을 흔드는 게 유일한 변수'
-        :e.lw>=50?'여기서 갈림. 결과 기다리는 동안 지원서 고치면 그게 그대로 티 남'
+        :e.lw>=50?'여기서 갈림. 결과 기다리는 동안 서류를 고치면 티가 남'
         :'최종에서 흔들리는 사주. 발표 전까지 아무 연락도 하지 말고 기다리는 게 맞음']
     ]},
     ps:[
