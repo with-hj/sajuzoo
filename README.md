@@ -66,6 +66,7 @@
 - **헤더**: 왼쪽 `🦁 사주동물원`(누르면 홈) / 오른쪽 `🥕 0 │ 🐾 0` 칩(`#szWalletChip`) + `☰` 버튼(`#szMenuBtn`).
   - 비로그인도 `0`으로 표시하고, 칩을 누르면 로그인 모달(로그인 상태면 지갑)이 열린다. 잔액이 바뀌면 `account.js`의 `renderHeader()`가 숫자만 갱신.
   - 디자인은 `style.css` 맨 아래 `v68` 블록: 1.5px 다크 테두리 + 하드 섀도(네오팝). 사주아이식 연회색 알약과 구분하려고 테두리·그림자를 넣었다.
+- **아이콘**: 당근·발도장은 이모지 대신 젤리 렌더 `assets/icon-carrot.png` · `assets/icon-paw.png`(128×128 투명 PNG)를 `<img class="sz-ico">`로 인라인. 여백 크롭·배경 제거는 `work/sz_icons.py`(테두리에서 BFS로 흰 배경·그림자 제거 → 프리멀티플라이 리사이즈)로 다시 만들 수 있다.
 - **드로어**: `index.html`의 `#szDrawer`(오른쪽에서 슬라이드). 메뉴는 `[data-dr]` 값으로 분기하는 `app.js`의 `drGo()`.
   - `wallet` 지갑·충전소 / `paw` 지갑 열고 발도장 카드로 스크롤 / `themes` 테마 그리드 / `form` 입소 신청서 / `talk` 문의 토스트 / `login`·`logout` 프로필 영역.
   - 메뉴를 추가하려면 `#szDrawer` 안에 `<button class="dr-i" data-dr="새값">`을 넣고 `drGo()`에 분기를 추가한다.
