@@ -866,7 +866,7 @@ function openAdminPanel(){
       '<a class="adm-dash" href="'+esc(dash)+'" target="_blank" rel="noopener">Supabase DB 열기 ↗</a>'+
       (isDemo()?'':'<button type="button" class="adm-db" id="admUsers">admin-users로 회원 보기</button>')+
     '</div>'+
-    '<div class="adm-dbout" id="admDbOut">'+demoUsersHTML()+'</div>'+
+    '<div class="adm-dbout" id="admDbOut">'+(isDemo()?demoUsersHTML():'<p class="adm-note">실제 회원은 Supabase에 쌓여. <b>admin-users로 회원 보기</b>를 누르거나 <b>Supabase DB 열기</b>로 보면 돼.</p>')+'</div>'+
 
     '<div class="adm-foot"><button type="button" class="adm-off" id="admOff">관리자 모드 끄기</button></div>'+
   '</div>';
@@ -939,9 +939,11 @@ function loadAdminUsers(){
         '<em>🥕 '+(u.carrots||0)+' · 🐾 '+(u.paw_stamps||0)+(u.created_at?' · '+String(u.created_at).slice(0,10):'')+'</em></li>';
     }).join('')+'</ul>';
   }).catch(function(e){
+    var em=String((e&&e.message)||e);
+    if(/Failed to fetch|NetworkError|Load failed/i.test(em)) em='함수가 아직 없거나 응답이 없어';
     out.innerHTML='<p class="adm-warn">admin-users Edge Function이 아직 배포 전이야.</p>'+
       '<p class="adm-note">Supabase → Edge Functions에 <b>admin-users</b>를 올리면 여기서 회원 목록이 바로 보임. 그전엔 위 <b>Supabase DB 열기</b>로 보면 돼.</p>'+
-      '<p class="adm-note dim">'+esc(String((e&&e.message)||e))+'</p>';
+      '<p class="adm-note dim">'+esc(em)+'</p>';
   });
 }
 
