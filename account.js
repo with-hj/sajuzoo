@@ -568,6 +568,7 @@ function loadPortOne(){
    v84 · 실결제 구매자 정보 — KG이니시스 V2는 이메일·휴대폰이 필수
    ===================================================================== */
 var PA_EMAIL='sz_pay_email_v1', PA_PHONE='sz_pay_phone_v1';
+var PAY_PEND='sz_pay_pending_v1';
 function payEmailOk(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v||'').trim()); }
 function payPhoneFmt(v){
   var d=String(v||'').replace(/[^0-9]/g,'');
@@ -593,6 +594,8 @@ function walletPayInfo(){
 function buyPackage(pkg, who){
   who=who||{email:savedPay('email'), phone:payPhoneFmt(savedPay('phone'))};
   var paymentId='sz-'+Date.now()+'-'+randCode(5).toLowerCase();
+  /* 휴대폰은 결제창이 페이지를 떠났다가 돌아온다 → 돌아올 주소와 대기 정보를 남긴다 */
+  try{ sessionStorage.setItem(PAY_PEND, JSON.stringify({paymentId:paymentId, packageId:pkg.id, carrots:pkg.carrots, at:Date.now()})); }catch(e){}
   loadPortOne().then(function(P){
     return P.requestPayment({
       storeId: CF.PORTONE_STORE_ID,
@@ -602,24 +605,66 @@ function buyPackage(pkg, who){
       totalAmount: pkg.won,
       currency: 'CURRENCY_KRW',
       payMethod: CF.PORTONE_PAY_METHOD || 'CARD',
-      customer: { fullName: (U&&U.nick)?U.nick:'사주동물원 이용자', email: who.email||undefined, phoneNumber: who.phone||undefined }
+      customer: { fullName: (U&&U.nick)?U.nick:'사주동물원 이용자', email: who.email||undefined, phoneNumber: who.phone||undefined },
+      redirectUrl: payReturnUrl()
     });
   }).then(function(r){
-    if(r && r.code) throw new Error(r.message||'결제가 취소됐어');
-    /* 서버(Edge Function)에서 포트원 결제내역 검증 → 당근 지급 */
-    var s=SB.session();
-    return fetch(SB.fn()+'/verify-payment',{
-      method:'POST',
-      headers:{'Content-Type':'application/json',Authorization:'Bearer '+(s&&s.access_token||'')},
-      body: JSON.stringify({paymentId:paymentId, packageId:pkg.id})
-    }).then(function(r2){ return r2.json().then(function(d){ if(!r2.ok) throw new Error(d.error||'결제 검증 실패'); return d; }); });
+    /* 휴대폰 리디렉션 결제는 응답이 없다 → 돌아온 페이지에서 이어받는다 */
+    if(!r) return null;
+    if(r.code) throw new Error(r.message||'결제가 취소됐어');
+    try{ sessionStorage.removeItem(PAY_PEND); }catch(e){}
+    return grantCarrots(paymentId, pkg.id, pkg.carrots);
   }).then(function(res){
+    if(!res) return;   /* 리디렉션 대기 */
     var got=(res && res.carrots)||pkg.carrots;
     return SB.profile().then(function(){
       toast('🥕 당근 '+got+'개 충전 완료!'); openWallet();
     });
   }).catch(function(e){
     toast(e && e.message ? e.message : '결제 실패');
+  });
+}
+/* 결제창이 돌아올 주소 — 대문은 그대로 두고 결과만 이어받는다 */
+function payReturnUrl(){
+  try{ return location.origin+location.pathname+'?v=84&pay=1'; }catch(e){ return location.href; }
+}
+/* 서버(Edge Function)에서 포트원 결제내역 검증 → 당근 지급 */
+function grantCarrots(paymentId, packageId, carrots){
+  var s=SB.session();
+  return fetch(SB.fn()+'/verify-payment',{
+    method:'POST',
+    headers:{'Content-Type':'application/json',Authorization:'Bearer '+(s&&s.access_token||'')},
+    body: JSON.stringify({paymentId:paymentId, packageId:packageId})
+  }).then(function(r2){ return r2.json().then(function(d){ if(!r2.ok) throw new Error((d&&d.error)||'결제 검증 실패'); return d; }); })
+    .then(function(d){ if(!d.carrots && carrots) d.carrots=carrots; return d; });
+}
+/* 휴대폰에서 결제하고 돌아온 경우 — 주소의 paymentId로 검증하고 당근을 넣는다 */
+function payReturn(){
+  var q=''; try{ q=location.search||''; }catch(e){ return; }
+  if(!/[?&]paymentId=/.test(q)) return;
+  var p={};
+  q.replace(/^[?]/,'').split('&').forEach(function(kv){
+    if(!kv) return;
+    var i=kv.indexOf('='); if(i<0) return;
+    try{ p[decodeURIComponent(kv.slice(0,i))]=decodeURIComponent(kv.slice(i+1).replace(/\+/g,' ')); }catch(e){}
+  });
+  var pid=String(p.paymentId||'');
+  if(!pid) return;
+  var pend=null; try{ pend=JSON.parse(sessionStorage.getItem(PAY_PEND)||'null'); }catch(e){}
+  var pkgId=(pend&&pend.packageId)||'';
+  var carrots=(pend&&pend.carrots)||0;
+  try{ history.replaceState(null,'',location.pathname+'?v=84'); }catch(e){}
+  try{ sessionStorage.removeItem(PAY_PEND); }catch(e){}
+  if(p.code){ setTimeout(function(){ toast('결제를 취소했어'); },600); return; }
+  if(!pkgId){ setTimeout(function(){ toast('결제는 됐어 · 당근은 문의 후 넣어줄게'); },600); return; }
+  grantCarrots(pid,pkgId,carrots).then(function(d){
+    var got=(d&&d.carrots)||carrots;
+    return SB.profile().then(function(){
+      toast('🥕 당근 '+got+'개 충전 완료!');
+      if(typeof openWallet==='function') setTimeout(openWallet,500);
+    });
+  }).catch(function(e){
+    toast((e&&e.message?e.message:'결제 확인 실패')+' · 잠시 뒤 새로고침해 봐');
   });
 }
 
@@ -1123,6 +1168,8 @@ function boot(){
   }
   /* 네이버 로그인 콜백이면 ?code=&state= 를 교환해서 로그인 처리 */
   naverCallback();
+  /* 휴대폰 결제 후 돌아온 경우 — 검증하고 당근 지급 */
+  try{ payReturn(); }catch(e){}
   var b=$('#szWalletChip');
   if(b) b.addEventListener('click',function(){ (U||isAdmin())?openWallet():openAuth('login',function(){ openWallet(); }); });
   /* 푸터 맨 아래 '관리자' · ?admin=0000 · ?preview=1 */
