@@ -15,8 +15,8 @@ window.SZCONF = {
   SUPABASE_DASHBOARD: 'https://supabase.com/dashboard/project/llmheszmnqzvyteufafy',
 
   /* ---- PortOne v2 (KG이니시스) ---- */
-  PORTONE_STORE_ID: '',             // 예: 'store-xxxxxxxx-xxxx-xxxx'
-  PORTONE_CHANNEL_KEY: '',          // 예: 'channel-key-xxxxxxxx'
+  PORTONE_STORE_ID: 'store-c8e476ea-fb1d-4f0e-8a47-ede1b790ffe2',   // 스앤빅 실연동 상점
+  PORTONE_CHANNEL_KEY: 'channel-key-f8ad861f-28c7-4bc8-94bb-afa435d1c784', // KG이니시스 실연동(MID MOI2931281)
   PORTONE_PAY_METHOD: 'CARD',       // CARD | EASY_PAY(카카오·네이버페이 간편결제)
 
   /* ---- 카카오톡 공유 (JavaScript SDK · v83) ----
