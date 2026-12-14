@@ -562,6 +562,9 @@ footer{margin-top:18px;border-top:1px solid var(--gray-100);background:var(--gra
 .pform-row.two{grid-template-columns:1fr 1fr}
 .pform-row.three{grid-template-columns:1.2fr .9fr .9fr}
 .pform-err{min-height:16px;font-size:11.5px;color:var(--pink);font-weight:800;margin:0 0 6px}
+/* v72 저장된 사주 정보 안내 */
+.f-saved{margin:-2px 0 10px;padding:8px 10px;border-radius:10px;background:#FFF5FA;border:1px solid #FFD6E8;font-size:11.5px;font-weight:700;color:#B0437B;line-height:1.5}
+.f-saved[hidden]{display:none}
 
 .sheet-foot{display:flex;gap:8px;padding:12px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--gray-100);background:#fff}
 .btn-buy{flex:1;height:52px;border:0;border-radius:14px;background:var(--pink);font-size:14px;font-weight:900;color:#fff;box-shadow:0 8px 20px rgba(255,46,147,.26)}

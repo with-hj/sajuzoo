@@ -292,6 +292,40 @@ function computeFrom(inp){
   return buildCtx(inp,R);
 }
 
+/* ---------------- 사주 입력 정보 기억 (v72) ---------------- */
+var BIRTH_KEY='sz.birth.saved.v1';
+function saveBirth(inp){
+  try{
+    localStorage.setItem(BIRTH_KEY, JSON.stringify({
+      name: inp.name||'', solarY: inp.solarY, solarM: inp.solarM, solarD: inp.solarD,
+      cal: inp.cal||'solar', leap: !!inp.leap,
+      hh: inp.hasTime ? String(inp.hourIndex) : '', gender: inp.gender||'f'
+    }));
+  }catch(e){}
+}
+function loadBirth(){
+  try{
+    var d=JSON.parse(localStorage.getItem(BIRTH_KEY)||'null');
+    if(!d || !d.solarY || !d.solarM || !d.solarD) return null;
+    return d;
+  }catch(e){ return null; }
+}
+function restoreBirth(){
+  var d=loadBirth(); if(!d) return false;
+  var set=function(id,v){ var e=document.getElementById(id); if(e) e.value=v; };
+  if(d.name) set('f-name', d.name);
+  set('f-year', d.solarY); set('f-month', d.solarM); set('f-day', d.solarD);
+  if(d.cal==='lunar'){ try{ setCal('lunar'); }catch(e){} }
+  if(d.leap){ var lp=$('#f-leap'); if(lp) lp.classList.add('on'); }
+  if(d.hh!=='' && d.hh!==undefined) set('f-hour', d.hh);
+  if(d.gender){
+    var gb=$('#f-gender'); if(gb) gb.setAttribute('data-g', d.gender);
+    $$('#f-gender button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-g')===d.gender); });
+  }
+  var note=$('#f-saved'); if(note) note.hidden=false;
+  return true;
+}
+
 /* ---------------- 렌더 ---------------- */
 var HOUR_LABEL=['자시 (23:00~00:59)','축시 (01:00~02:59)','인시 (03:00~04:59)','묘시 (05:00~06:59)',
   '진시 (07:00~08:59)','사시 (09:00~10:59)','오시 (11:00~12:59)','미시 (13:00~14:59)',
@@ -1151,6 +1185,7 @@ function run(){
     try{ ctx=computeFrom(inp); }
     catch(e){ console.error(e); alert('사주 계산 실패. 생년월일 다시 확인해줘.'); resetBtn(); $('#loading').hidden=true; $('#gate').classList.remove('dim'); return; }
     state.ctx=ctx; state.input=inp;
+    saveBirth(inp);
     renderResult(ctx);
     resetBtn();
     $('#loading').hidden=true;
@@ -1260,8 +1295,8 @@ function init(){
           '<button type="button" class="dr-out" data-dr="logout">로그아웃</button>'+
         '</div>'+
         '<div class="dr-bal">'+
-          '<span class="drb c"><img class="sz-ico" src="assets/icon-carrot.png?v=71" alt="" width="16" height="16"><b>'+SZACC.carrot()+'</b></span>'+
-          '<span class="drb p"><img class="sz-ico" src="assets/icon-paw.png?v=71" alt="" width="16" height="16"><b>'+SZACC.paw()+'</b></span>'+
+          '<span class="drb c"><img class="sz-ico" src="assets/icon-carrot.png?v=72" alt="" width="16" height="16"><b>'+SZACC.carrot()+'</b></span>'+
+          '<span class="drb p"><img class="sz-ico" src="assets/icon-paw.png?v=72" alt="" width="16" height="16"><b>'+SZACC.paw()+'</b></span>'+
         '</div>';
     }else{
       box.innerHTML=
@@ -1363,7 +1398,7 @@ function init(){
   });
   nudgeVideos();
 
-  applyURL();
+  if(!applyURL()) restoreBirth();
 }
 document.addEventListener('DOMContentLoaded',init);
 })();
