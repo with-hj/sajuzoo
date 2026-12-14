@@ -258,10 +258,12 @@ function openAuth(mode, after){
       '</div>'+
       '<div class="am-field"><label for="amEmail">이메일</label>'+
         '<input id="amEmail" type="email" inputmode="email" autocomplete="email" placeholder="zoo@example.com"></div>'+
-      '<div class="am-field"><label for="amPw">비밀번호</label>'+
-        '<input id="amPw" type="password" autocomplete="current-password" placeholder="6자 이상"></div>'+
-      '<div class="am-field" id="amPw2Wrap" hidden><label for="amPw2">비밀번호 확인</label>'+
-        '<input id="amPw2" type="password" autocomplete="new-password" placeholder="한 번 더"></div>'+
+      '<div class="am-pwrow" id="amPwRow">'+
+        '<div class="am-field"><label for="amPw">비밀번호</label>'+
+          '<input id="amPw" type="password" autocomplete="current-password" placeholder="6자 이상"></div>'+
+        '<div class="am-field" id="amPw2Wrap" hidden><label for="amPw2">비밀번호 확인</label>'+
+          '<input id="amPw2" type="password" autocomplete="new-password" placeholder="한 번 더"></div>'+
+      '</div>'+
       '<div class="am-field" id="amNickWrap" hidden><label for="amNick">닉네임</label>'+
         '<input id="amNick" type="text" maxlength="12" placeholder="동물원에서 부를 이름"></div>'+
       '<p class="am-err" id="amErr"></p>'+
@@ -300,6 +302,7 @@ function openAuth(mode, after){
     mode2=m;
     tabs.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-m')===m); });
     d.querySelector('#amPw2Wrap').hidden = m!=='signup';
+    d.querySelector('#amPwRow').classList.toggle('two', m==='signup');
     d.querySelector('#amNickWrap').hidden = m!=='signup';
     submit.textContent = m==='signup' ? '가입하고 입소하기' : '로그인';
     err.textContent='';
