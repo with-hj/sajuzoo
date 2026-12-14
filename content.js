@@ -201,7 +201,7 @@ function buildJournal(ctx){
   var p1 = a.intro;
   p1 += ' 근데 일간만 보면 반쪽임. 네 일주는 ' + L.tag + ', ' + L.ilju.t + '. ' + L.ilju.s;
 
-  var p2 = '태어난 계절이 ' + L.season.t + '. ' + L.season.s + ' ' + GOD_LINE[tg].replace('{n}', ctx.gc[tg]);
+  var p2 = '태어난 계절이 ' + L.season.t + '. ' + GOD_LINE[tg].replace('{n}', ctx.gc[tg]);
   p2 += ' 다만 이 계절 태생의 숙제가 따로 있음. ' + L.season.w + '.';
 
   var p3 = EL_EASY[elMax] + ' ' + EL_LACK[elMin];
