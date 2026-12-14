@@ -479,7 +479,8 @@ var TONES=[{c:'#FF2E93',b:'#FFE8F3'},{c:'#1B62D6',b:'#E6F4FF'},{c:'#5E7A00',b:'#
             {c:'#0F172A',b:'#EEF1F8'},{c:'#0C8F41',b:'#E8FBF0'}];
 function menuCardHTML(m,i){
   var t=TONES[(i||0)%TONES.length];
-  var own=(window.SZACC && m.carrot && SZACC.unlocked(m.id)) ? '<span class="mc-own">해금됨</span>' : '';
+  var adminPass=!!(window.SZACC && SZACC.isAdminPass && SZACC.isAdminPass());
+  var own=(!adminPass && window.SZACC && m.carrot && SZACC.unlocked(m.id)) ? '<span class="mc-own">해금됨</span>' : '';
   var price=(m.carrot>0) ? '<span class="mc-price">'+carrotRun(m.carrot)+'</span>' : '';
   return '<button class="menu-card" id="menu-'+m.id+'" data-id="'+m.id+'">'+
     '<span class="mc-top">'+
@@ -496,10 +497,16 @@ function menuCardHTML(m,i){
 /* 해금 상태가 바뀌면 결과 화면 메뉴 카드에 '해금됨' 배지를 맞춰준다 */
 function refreshMenuBadges(){
   if(!window.SZACC) return;
+  var adminPass=!!(SZACC.isAdminPass && SZACC.isAdminPass());
   Z.MENUS.forEach(function(m){
     var el=document.getElementById('menu-'+m.id); if(!el) return;
     var top=el.querySelector('.mc-top'); if(!top) return;
     var own=top.querySelector('.mc-own'), pr=top.querySelector('.mc-price');
+    if(adminPass){
+      if(own) own.remove();
+      el.classList.remove('owned');
+      return;
+    }
     if(m.carrot && SZACC.unlocked(m.id)){
       if(!own){ own=document.createElement('span'); own.className='mc-own'; own.textContent='해금됨'; top.insertBefore(own,pr); }
       el.classList.add('owned');
@@ -1242,8 +1249,8 @@ function init(){
           '<button type="button" class="dr-out" data-dr="logout">로그아웃</button>'+
         '</div>'+
         '<div class="dr-bal">'+
-          '<span class="drb c"><img class="sz-ico" src="assets/icon-carrot.png?v=69" alt="" width="16" height="16"><b>'+SZACC.carrot()+'</b></span>'+
-          '<span class="drb p"><img class="sz-ico" src="assets/icon-paw.png?v=69" alt="" width="16" height="16"><b>'+SZACC.paw()+'</b></span>'+
+          '<span class="drb c"><img class="sz-ico" src="assets/icon-carrot.png?v=70" alt="" width="16" height="16"><b>'+SZACC.carrot()+'</b></span>'+
+          '<span class="drb p"><img class="sz-ico" src="assets/icon-paw.png?v=70" alt="" width="16" height="16"><b>'+SZACC.paw()+'</b></span>'+
         '</div>';
     }else{
       box.innerHTML=

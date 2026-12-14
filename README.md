@@ -98,3 +98,18 @@
 정적 자산은 `index.html`에서 `?v=` 쿼리로 캐시를 무효화한다. 배포 후 화면이 안 바뀌면 이 번호를 올린다.
 
 `?ref=CODE` — 친구 초대 링크. 코드는 localStorage에 기억됐다가 가입 시 추천인에게 발도장 +1.
+
+## 🛠 관리자 모드 · 회원 DB (v70)
+
+- **진입**: 푸터 맨 아래 아주 작은 `관리자` 링크 → 비밀번호 `0000`.
+  주소로 바로 들어올 땐 `?admin=0000` 또는 `?preview=1`.
+- **켜지면**: 상단 지갑 칩에 `ADMIN` 뱃지, 당근 999개, 유료 9종 전체 무료 해금(결제·로그인 없이 열람).
+  `localStorage`(`sz.admin.v70`, `sz.adminpass.v70`)에 저장돼 새로고침해도 유지된다.
+- **관리자 패널**(관리자 ON 상태에서 푸터 `관리자`를 다시 누르면 열림):
+  - `유료 9종 전체 무료 해금` 토글 ON/OFF (무료 패스만 끄고 잠금 화면을 테스트할 수 있음)
+  - `Supabase DB 열기 ↗` → `supabase.com/dashboard/project/llmheszmnqzvyteufafy/editor`
+  - 브라우저 데모 DB 회원 요약 / 운영 모드에선 `admin-users` Edge Function 호출 슬롯(미배포면 안내)
+  - 회원 DB(`profiles` 테이블) 준비 상태 점검 + `schema.sql` 실행 안내
+- **Supabase**: `config.js`의 `SUPABASE_URL`·`SUPABASE_ANON_KEY`가 채워져 운영 모드로 동작한다.
+  카카오·구글 OAuth는 `auth/v1/settings`로 provider 활성 여부를 먼저 확인해, 미연동이면 에러 페이지 대신
+  이메일 가입으로 안내한다. 네이버는 `NAVER_CLIENT_ID`가 비어 있으면 같은 방식으로 안내.

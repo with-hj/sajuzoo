@@ -8,9 +8,11 @@
    ===================================================================== */
 window.SZCONF = {
   /* ---- Supabase (비우면 데모 모드) ---- */
-  SUPABASE_URL: '',                 // 예: 'https://xxxxxxxx.supabase.co'
-  SUPABASE_ANON_KEY: '',            // 예: 'eyJhbGciOi...'
+  SUPABASE_URL: 'https://llmheszmnqzvyteufafy.supabase.co',
+  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxsbWhlc3ptbnF6dnl0ZXVmYWZ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMDUwNTUsImV4cCI6MjExMjc4MTA1NX0.waKuFJ4cFkR80NtR83BPhO0ytS_q41Z3be95HCmX4x8',
   SUPABASE_FUNCTIONS_URL: '',       // 비우면 SUPABASE_URL + '/functions/v1' 자동 사용
+  SUPABASE_PROJECT_REF: 'llmheszmnqzvyteufafy',
+  SUPABASE_DASHBOARD: 'https://supabase.com/dashboard/project/llmheszmnqzvyteufafy',
 
   /* ---- PortOne v2 (KG이니시스) ---- */
   PORTONE_STORE_ID: '',             // 예: 'store-xxxxxxxx-xxxx-xxxx'
@@ -20,6 +22,11 @@ window.SZCONF = {
   /* ---- 네이버 로그인 ---- */
   NAVER_CLIENT_ID: '',
   NAVER_REDIRECT_URI: '',           // 비우면 현재 페이지 URL 자동 사용
+
+  /* ---- 관리자 모드 (대표 전용 체험 · 푸터 '관리자'에서 진입) ----
+     ?admin=0000 또는 ?preview=1 로 들어와도 켜짐 */
+  ADMIN_PW: '0000',
+  ADMIN_CARROT: 999,
 
   /* ---- 당근 단가 ----
      당근 1개 = 600원. 유료 메뉴 9종 합계 당근 24개 = 14,400원어치 */

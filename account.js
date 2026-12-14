@@ -19,6 +19,34 @@ var REF_BONUS = CF.REFERRAL_FIRST_CHARGE_BONUS || 1;
 /* ---------- 모드 ---------- */
 function isDemo(){ return !CF.SUPABASE_URL || !CF.SUPABASE_ANON_KEY; }
 
+/* =====================================================================
+   🛠 관리자 모드 (대표 전용 체험 모드) — v70
+   · 진입: 푸터 맨 아래 '관리자' → 비밀번호 0000 / URL ?admin=0000·?preview=1
+   · 켜면: 상단에 ADMIN 뱃지 · 당근 999개 · 유료 9종 전체 무료 해금
+   · 관리자 패널에서 무료 패스 ON/OFF · 가입자 DB 확인
+   ===================================================================== */
+var ADMIN_PW   = String(CF.ADMIN_PW||'0000');
+var ADMIN_CARROT= Number(CF.ADMIN_CARROT||999);
+var ADMIN_KEY  = 'sz.admin.v70';
+var ADMINPASS_KEY = 'sz.adminpass.v70';
+function lsRead(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsWrite(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,v); }catch(e){} }
+var ADMIN = lsRead(ADMIN_KEY)==='1';                 /* 관리자 모드 자체 */
+var ADMINPASS = lsRead(ADMINPASS_KEY)!=='0';         /* 무료 패스(당근 999·9종 해금) */
+/* 주소 파라미터로도 진입 */
+(function(){
+  try{
+    var q=new URLSearchParams(location.search);
+    if(q.get('preview')==='1' || q.get('admin')===ADMIN_PW){
+      ADMIN=true; ADMINPASS=true;
+      lsWrite(ADMIN_KEY,'1'); lsWrite(ADMINPASS_KEY,'1');
+    }
+  }catch(e){}
+})();
+function isAdmin(){ return !!ADMIN; }
+function isAdminPass(){ return !!(ADMIN && ADMINPASS); }
+function adminCarrot(){ return isAdminPass() ? ADMIN_CARROT : 0; }
+
 /* ---------- 유틸 ---------- */
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){
   return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -49,7 +77,7 @@ function copyText(t){
 }
 /* 모달·시트가 하나라도 떠 있으면 본문 스크롤 잠금 (app.js 시트와 충돌 방지) */
 function syncScroll(){
-  var any=document.querySelector('.sheet-overlay.on,.auth-modal,.wallet-modal,.unlock-modal,.share-modal,.card-modal,.sz-drawer.on');
+  var any=document.querySelector('.sheet-overlay.on,.auth-modal,.wallet-modal,.unlock-modal,.share-modal,.card-modal,.sz-drawer.on,.adm-modal');
   document.body.style.overflow = any ? 'hidden' : '';
 }
 
@@ -188,17 +216,45 @@ if(!isDemo()){
 /* =====================================================================
    로그인 · 회원가입 (4종)
    ===================================================================== */
+/* ---------- SNS 로그인 안전 처리 ----------
+   Supabase에 아직 안 붙은 provider는 에러 페이지로 튕기지 않고 안내 + 이메일 가입으로 유도 */
+var _provCache=null;
+function providerSettings(){
+  if(_provCache) return _provCache;
+  _provCache = SB.call('/auth/v1/settings').then(function(s){ return (s&&s.external)||{}; })
+    .catch(function(){ return null; });
+  return _provCache;
+}
+function showEmailFallback(msg){
+  toast(msg);
+  var m=$('#authModal'); if(!m) return;
+  var mail=m.querySelector('#amMail'), prov=m.querySelector('.am-prov');
+  if(mail) mail.hidden=false;
+  if(prov) prov.classList.add('collapse');
+  setTimeout(function(){ var em=m.querySelector('#amEmail'); if(em) em.focus(); },140);
+}
 function oauth(provider){
   if(isDemo()){ demoLogin(provider); return; }
   var redirect = location.origin + location.pathname;
   location.href = SB.url()+'/auth/v1/authorize?provider='+provider+'&redirect_to='+encodeURIComponent(redirect);
+}
+function oauthSafe(provider){
+  if(isDemo()){ demoLogin(provider); return; }
+  var label={kakao:'카카오',google:'구글',naver:'네이버'}[provider]||'SNS';
+  providerSettings().then(function(e){
+    if(e && e[provider]===false){
+      showEmailFallback(label+' 로그인은 아직 연결 전이야. 이메일로 가입해줘!');
+      return;
+    }
+    oauth(provider);
+  });
 }
 
 function naverOAuth(){
   /* 네이버는 Supabase 기본 provider가 아니라 naver-auth Edge Function이 토큰을 검증해 세션을 발급함 */
   if(isDemo()){ demoLogin('naver'); return; }
   if(!CF.NAVER_CLIENT_ID){
-    toast('네이버 로그인 키가 아직 안 붙었어');
+    showEmailFallback('네이버 로그인은 아직 연결 전이야. 이메일로 가입해줘!');
     return;
   }
   var st=randCode(10);
@@ -295,7 +351,7 @@ function openAuth(mode, after){
         return;
       }
       if(p==='naver'){ naverOAuth(); return; }
-      oauth(p);
+      oauthSafe(p);
     });
   });
 
@@ -360,7 +416,11 @@ function openAuth(mode, after){
         toast('입소 완료! 어서 와, '+(U?U.nick:'사육사')+' 🦁');
       });
     }).catch(function(e){
-      err.textContent=String(e.message||'실패').replace(/^.*?:\s*/,'');
+      var msg=String(e.message||'실패').replace(/^.*?:\s*/,'');
+      if(/프로필 없음/.test(msg) || e.status===404){
+        msg='가입은 됐는데 회원 DB 표(schema.sql)가 아직 없어. 관리자에게 알려줘.';
+      }
+      err.textContent=msg;
     }).then(function(){ submit.disabled=false; });
   });
 
@@ -375,9 +435,9 @@ function closeUnlock(){ var m=$('#unlockModal'); if(m) m.remove(); syncScroll();
 /* =====================================================================
    지갑 상태
    ===================================================================== */
-function carrot(){ return U ? (U.carrot||0) : 0; }
+function carrot(){ if(isAdminPass()) return adminCarrot(); return U ? (U.carrot||0) : 0; }
 function paw(){ return U ? (U.paw||0) : 0; }
-function unlocked(id){ return !!(U && (U.unlocked||[]).indexOf(id)>=0); }
+function unlocked(id){ if(isAdminPass()) return true; return !!(U && (U.unlocked||[]).indexOf(id)>=0); }
 
 /* =====================================================================
    🥕 당근 충전소
@@ -386,6 +446,7 @@ function charge(pkgId){
   var pkg=null;
   PK.forEach(function(p){ if(p.id===pkgId) pkg=p; });
   if(!pkg) return;
+  if(isAdminPass()){ toast('🛠 관리자 모드 · 결제 없이 유료 9종 전부 열려 있음'); return; }
   if(!U){ openAuth('login', function(){ openWallet(); }); return; }
   if(isDemo()){
     U.carrot += pkg.carrots;
@@ -559,7 +620,7 @@ function pkgHTML(p,i){
   var clear=p.tag && p.tag.indexOf('올클리어')>=0;
   return '<button type="button" class="pkg'+(p.best?' best':'')+(clear?' major':'')+'" data-pkg="'+p.id+'">'+
     '<span class="pkg-name">'+esc(p.name)+(p.badge?'<b class="pkg-badge">'+esc(p.badge)+'</b>':'')+'</span>'+
-    '<span class="pkg-carrot"><img class="sz-ico" src="assets/icon-carrot.png?v=69" alt="" width="16" height="16"> '+p.carrots+'<i>개</i></span>'+
+    '<span class="pkg-carrot"><img class="sz-ico" src="assets/icon-carrot.png?v=70" alt="" width="16" height="16"> '+p.carrots+'<i>개</i></span>'+
     '<span class="pkg-deal">'+(p.bonus? p.add+'+'+p.bonus+' 덤 · ' : '')+'개당 '+won(p.unit)+'원</span>'+
     '<span class="pkg-won">'+won(p.won)+'원</span>'+
     (clear?'<span class="pkg-tag">'+esc(p.tag)+'</span>':'')+
@@ -578,21 +639,21 @@ function openWallet(opt){
   '<div class="wm-box" role="dialog" aria-modal="true" aria-label="내 지갑 · 당근 충전소">'+
     '<div class="wm-head">'+
       '<button type="button" class="am-x" id="wmX" aria-label="닫기">✕</button>'+
-      '<span class="wm-tag">MY ZOO WALLET</span>'+
+      '<span class="wm-tag">MY ZOO WALLET</span>'+(isAdmin()?'<span class="ad-tag">ADMIN</span>':'')+
       (logged
-        ? '<div class="wm-bal"><span class="wm-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=69" alt="" width="18" height="18"><b>'+carrot()+'</b></span><span class="wm-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=69" alt="" width="18" height="18"><b>'+myPaw+'</b></span></div>'+
+        ? '<div class="wm-bal"><span class="wm-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=70" alt="" width="18" height="18"><b>'+carrot()+'</b></span><span class="wm-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=70" alt="" width="18" height="18"><b>'+myPaw+'</b></span></div>'+
           '<p class="wm-who">'+esc(U.nick)+'님 · 당근 1개 = '+won(CARROT_WON)+'원</p>'
-        : '<div class="wm-bal"><span class="wm-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=69" alt="" width="18" height="18"><b>0</b></span><span class="wm-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=69" alt="" width="18" height="18"><b>0</b></span></div>'+
-          '<p class="wm-who">로그인하면 당근이랑 발도장이 여기 쌓임</p>')+
+        : '<div class="wm-bal"><span class="wm-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=70" alt="" width="18" height="18"><b>'+carrot()+'</b></span><span class="wm-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=70" alt="" width="18" height="18"><b>'+myPaw+'</b></span></div>'+
+          '<p class="wm-who">'+(isAdminPass()?'관리자 모드 · 유료 9종 전체 열려 있음':'로그인하면 당근이랑 발도장이 여기 쌓임')+'</p>')+
     '</div>'+
     '<div class="wm-body">'+
       (logged?'':'<button type="button" class="wm-login" id="wmLogin">로그인 / 3초 가입하고 시작하기</button>')+
-      '<div class="wm-sec"><span class="wm-lb"><img class="sz-ico" src="assets/icon-carrot.png?v=69" alt="" width="18" height="18">당근 충전소</span><span class="wm-lbnote">당근 1개 = '+won(CARROT_WON)+'원</span></div>'+
+      '<div class="wm-sec"><span class="wm-lb"><img class="sz-ico" src="assets/icon-carrot.png?v=70" alt="" width="18" height="18">당근 충전소</span><span class="wm-lbnote">당근 1개 = '+won(CARROT_WON)+'원</span></div>'+
       '<div class="pkg-grid">'+PK.map(pkgHTML).join('')+'</div>'+
 
       '<div class="ref-card">'+
-        '<div class="ref-h"><span class="ref-t"><img class="sz-ico" src="assets/icon-paw.png?v=69" alt="" width="18" height="18">발도장 추천제도</span>'+
-          '<span class="ref-paw"><img class="sz-ico" src="assets/icon-paw.png?v=69" alt="" width="18" height="18"> '+(logged?myPaw:0)+'</span></div>'+
+        '<div class="ref-h"><span class="ref-t"><img class="sz-ico" src="assets/icon-paw.png?v=70" alt="" width="18" height="18">발도장 추천제도</span>'+
+          '<span class="ref-paw"><img class="sz-ico" src="assets/icon-paw.png?v=70" alt="" width="18" height="18"> '+(logged?myPaw:0)+'</span></div>'+
         '<p class="ref-rule">친구 하나 데려오면 <b>발도장 1개</b>. <b>3개</b> 모으면 <b>🥕 당근 1개</b>로 바꿔줌.</p>'+
         '<div class="ref-linkrow">'+
           '<input id="refLink" type="text" readonly value="'+esc(logged?inviteLink():'로그인하면 내 초대 링크 나옴')+'">'+
@@ -689,19 +750,194 @@ function pawDots(filled){
    ===================================================================== */
 function renderHeader(){
   var b=$('#szWalletChip'); if(!b) return;
-  if(U){
-    b.className='wallet-btn on';
-    b.setAttribute('aria-label','내 지갑 열기. 당근 '+carrot()+'개, 발도장 '+paw()+'개');
-    b.innerHTML='<span class="wb-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=69" alt="" width="18" height="18"><b>'+carrot()+'</b></span>'+
-      '<span class="wb-sep" aria-hidden="true"></span>'+
-      '<span class="wb-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=69" alt="" width="18" height="18"><b>'+paw()+'</b></span>';
-  }else{
-    b.className='wallet-btn';
-    b.setAttribute('aria-label','로그인하고 내 당근·발도장 보기');
-    b.innerHTML='<span class="wb-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=69" alt="" width="18" height="18"><b>0</b></span>'+
-      '<span class="wb-sep" aria-hidden="true"></span>'+
-      '<span class="wb-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=69" alt="" width="18" height="18"><b>0</b></span>';
+  b.className='wallet-btn'+(U?' on':'')+(isAdmin()?' admin':'');
+  b.setAttribute('aria-label', isAdmin()
+    ? '관리자 모드 · 당근 '+carrot()+'개, 발도장 '+paw()+'개 · 누르면 지갑'
+    : (U ? '내 지갑 열기. 당근 '+carrot()+'개, 발도장 '+paw()+'개' : '로그인하고 내 당근·발도장 보기'));
+  b.innerHTML=(isAdmin()?'<span class="ad-tag">ADMIN</span>':'')+
+    '<span class="wb-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=70" alt="" width="18" height="18"><b>'+carrot()+'</b></span>'+
+    '<span class="wb-sep" aria-hidden="true"></span>'+
+    '<span class="wb-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=70" alt="" width="18" height="18"><b>'+paw()+'</b></span>';
+  renderAdminBtn();
+}
+
+/* 푸터 맨 아래 작은 '관리자' 링크 상태 */
+function renderAdminBtn(){
+  var a=$('#szAdminBtn'); if(!a) return;
+  a.textContent = isAdmin() ? '관리자 ON' : '관리자';
+  a.classList.toggle('on', isAdmin());
+  a.setAttribute('aria-label', isAdmin() ? '관리자 패널 열기' : '관리자 모드 비밀번호 입력');
+}
+
+/* =====================================================================
+   🛠 관리자 모드 · 관리자 패널 — v70
+   ===================================================================== */
+function setAdmin(on,silent){
+  ADMIN=!!on;
+  lsWrite(ADMIN_KEY, ADMIN?'1':null);
+  if(!ADMIN) lsWrite(ADMINPASS_KEY,null);
+  renderHeader(); emit();
+  if(!silent) toast(ADMIN?'🛠 관리자 모드 ON · 당근 999 · 유료 9종 전체 열림':'관리자 모드 꺼짐 · 일반 손님 화면이야');
+}
+function setAdminPass(on,silent){
+  ADMINPASS=!!on; lsWrite(ADMINPASS_KEY, ADMINPASS?'1':'0');
+  renderHeader(); emit();
+  if(!silent) toast(ADMINPASS?'유료 9종 무료 패스 ON':'무료 패스 OFF · 잠금 화면으로 보임');
+}
+
+/* 비밀번호 입력창 */
+function openAdminGate(){
+  var old=$('#adminGate'); if(old) old.remove();
+  var d=document.createElement('div');
+  d.id='adminGate'; d.className='adm-modal';
+  d.innerHTML=''+
+  '<div class="adm-back" id="agBack"></div>'+
+  '<div class="adm-box sm" role="dialog" aria-modal="true" aria-label="관리자 모드 비밀번호">'+
+    '<div class="adm-head"><span class="adm-tag">ADMIN ONLY</span><button type="button" class="am-x" id="agX" aria-label="닫기">✕</button></div>'+
+    '<span class="adm-lock" aria-hidden="true">🔐</span>'+
+    '<h3>관리자 모드</h3>'+
+    '<p class="adm-sub">비밀번호를 넣으면 대표 전용 체험 모드가 열려.<br>당근 999개 · 유료 9종 전체 무료.</p>'+
+    '<input id="agPw" class="adm-input" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="비밀번호">'+
+    '<p class="adm-err" id="agErr"></p>'+
+    '<button type="button" class="adm-go" id="agGo">들어가기</button>'+
+  '</div>';
+  document.body.appendChild(d); syncScroll();
+  var pw=d.querySelector('#agPw'), err=d.querySelector('#agErr');
+  function close(){ d.remove(); syncScroll(); }
+  d.querySelector('#agX').addEventListener('click',close);
+  d.querySelector('#agBack').addEventListener('click',close);
+  function submit(){
+    if(String(pw.value||'').trim()===ADMIN_PW){
+      close(); setAdmin(true,true); setAdminPass(true,true);
+      toast('🛠 관리자 모드 ON · 당근 999 · 유료 9종 전체 열림');
+      openAdminPanel();
+    }else{
+      err.textContent='비밀번호가 달라. 다시 넣어봐.';
+      pw.value=''; pw.focus();
+    }
   }
+  d.querySelector('#agGo').addEventListener('click',submit);
+  pw.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); submit(); } });
+  setTimeout(function(){ try{ pw.focus({preventScroll:true}); }catch(e){} },150);
+}
+
+function demoUsersHTML(){
+  var ks=Object.keys((DB&&DB.accounts)||{});
+  if(!ks.length) return '<p class="adm-empty">이 브라우저 데모 DB엔 아직 가입자가 없어. (데모 가입은 이 기기에만 쌓임)</p>';
+  ks.sort(function(a,b){ return (DB.accounts[b].createdAt||0)-(DB.accounts[a].createdAt||0); });
+  return '<ul class="adm-users">'+ks.map(function(k){
+    var a=DB.accounts[k]||{};
+    var when=a.createdAt? new Date(a.createdAt).toLocaleDateString('ko-KR') : '';
+    return '<li>'+
+      '<b>'+esc(a.nick||'익명의 사육사')+'</b>'+
+      '<span>'+esc(a.email||a.provider||'')+'</span>'+
+      '<em>🥕 '+(a.carrot||0)+' · 🐾 '+(a.paw||0)+' · 해금 '+((a.unlocked||[]).length)+'종'+(when?' · '+when:'')+'</em>'+
+    '</li>';
+  }).join('')+'</ul>';
+}
+
+/* 관리자 패널 */
+function openAdminPanel(){
+  var old=$('#adminPanel'); if(old) old.remove();
+  var dash=String(CF.SUPABASE_DASHBOARD||('https://supabase.com/dashboard/project/'+(CF.SUPABASE_PROJECT_REF||''))).replace(/\/+$/,'')+'/editor';
+  var d=document.createElement('div');
+  d.id='adminPanel'; d.className='adm-modal';
+  d.innerHTML=''+
+  '<div class="adm-back" id="apBack"></div>'+
+  '<div class="adm-box wide" role="dialog" aria-modal="true" aria-label="관리자 패널">'+
+    '<div class="adm-head"><span class="adm-tag">ADMIN MODE</span><button type="button" class="am-x" id="apX" aria-label="닫기">✕</button></div>'+
+    '<h3>사주동물원 관리자</h3>'+
+    '<p class="adm-sub">대표 전용 · 손님 화면엔 안 보임</p>'+
+
+    '<div class="adm-row">'+
+      '<div class="adm-rowt"><b>유료 9종 전체 무료 해금</b><span>당근 999개 프리패스</span></div>'+
+      '<button type="button" class="adm-sw'+(isAdminPass()?' on':'')+'" id="admPassSw" aria-pressed="'+(isAdminPass()?'true':'false')+'" aria-label="무료 패스 켜기 끄기"><i></i><span>'+(isAdminPass()?'ON':'OFF')+'</span></button>'+
+    '</div>'+
+    '<p class="adm-now" id="admNow">'+(isAdminPass()
+      ? '지금 당근 <b>'+adminCarrot()+'</b>개 · 유료 9종 전부 열림 · 결제 없이 바로 열람'
+      : '무료 패스 OFF · 일반 손님처럼 잠금 화면으로 보임')+'</p>'+
+
+    '<p class="adm-sect">가입자 DB</p>'+
+    '<div class="adm-mode">'+(isDemo()
+      ? '지금 <b>데모 모드</b> · Supabase 키를 넣으면 실제 회원 DB로 바뀜'
+      : '지금 <b>운영 모드</b> · Supabase llmheszmnqzvyteufafy 연결됨')+'</div>'+
+    '<div class="adm-dbstate" id="admDbState">회원 DB 상태 확인 중…</div>'+
+    '<div class="adm-dbrow">'+
+      '<a class="adm-dash" href="'+esc(dash)+'" target="_blank" rel="noopener">Supabase DB 열기 ↗</a>'+
+      (isDemo()?'':'<button type="button" class="adm-db" id="admUsers">admin-users로 회원 보기</button>')+
+    '</div>'+
+    '<div class="adm-dbout" id="admDbOut">'+demoUsersHTML()+'</div>'+
+
+    '<div class="adm-foot"><button type="button" class="adm-off" id="admOff">관리자 모드 끄기</button></div>'+
+  '</div>';
+  document.body.appendChild(d); syncScroll();
+  var close=function(){ d.remove(); syncScroll(); };
+  d.querySelector('#apX').addEventListener('click',close);
+  d.querySelector('#apBack').addEventListener('click',close);
+  d.querySelector('#admPassSw').addEventListener('click',function(){
+    setAdminPass(!isAdminPass(),true);
+    this.classList.toggle('on', isAdminPass());
+    this.setAttribute('aria-pressed', isAdminPass()?'true':'false');
+    this.querySelector('span').textContent = isAdminPass()?'ON':'OFF';
+    var now=d.querySelector('#admNow');
+    if(now) now.innerHTML = isAdminPass()
+      ? '지금 당근 <b>'+adminCarrot()+'</b>개 · 유료 9종 전부 열림 · 결제 없이 바로 열람'
+      : '무료 패스 OFF · 일반 손님처럼 잠금 화면으로 보임';
+  });
+  var ub=d.querySelector('#admUsers');
+  if(ub) ub.addEventListener('click',loadAdminUsers);
+  d.querySelector('#admOff').addEventListener('click',function(){ setAdmin(false); close(); });
+  checkDbState(dash);
+}
+
+/* 회원 DB(profiles 테이불) 준비 상태 점검 */
+function checkDbState(dash){
+  var el=$('#admDbState'); if(!el) return;
+  if(isDemo()){ el.innerHTML='<b>데모 모드</b> · 이 브라우저에만 쌓이는 가짜 회원 DB'; return; }
+  fetch(SB.url()+'/rest/v1/profiles?select=id&limit=1',{
+    headers:{apikey:SB.key(),Authorization:'Bearer '+SB.key()}
+  }).then(function(r){
+    return r.text().then(function(t){ var j=null; try{ j=JSON.parse(t); }catch(e){ j=t; } return {ok:r.ok,status:r.status,j:j}; });
+  }).then(function(o){
+    if(o.ok){ el.innerHTML='<b class="ok">✓ 회원 DB 연결됨</b> · profiles 테이불 정상'; return; }
+    if(o.status===404 || (o.j&&o.j.code==='PGRST205')){
+      el.innerHTML='<b class="warn">⚠ profiles 테이불 없음</b> · supabase/schema.sql을 SQL Editor에서 한 번 실행해야 이메일 가입이 끝까지 돼.<br>'+
+        '<a class="adm-dash sm" href="'+esc(dash.replace(/\/editor$/,''))+'/sql/new" target="_blank" rel="noopener">SQL Editor 열기 ↗</a>';
+      return;
+    }
+    el.innerHTML='<b class="warn">⚠ 확인 실패</b> · HTTP '+o.status;
+  }).catch(function(){ el.innerHTML='<b class="warn">⚠ 회원 DB에 못 붙음</b> · 키·네트워크 확인'; });
+}
+
+/* admin-users Edge Function 호출 슬롯 (배포 전이면 안내) */
+function loadAdminUsers(){
+  var out=$('#admDbOut'); if(!out) return;
+  out.innerHTML='<p class="adm-note">admin-users 함수 부르는 중…</p>';
+  var s=SB.session();
+  var tk=(s&&s.access_token)||SB.key();
+  fetch(SB.fn()+'/admin-users',{
+    method:'POST',
+    headers:{'Content-Type':'application/json',apikey:SB.key(),Authorization:'Bearer '+tk},
+    body:JSON.stringify({limit:50})
+  }).then(function(r){
+    return r.text().then(function(t){
+      var j=null; try{ j=t?JSON.parse(t):null; }catch(e){ j=t; }
+      if(!r.ok) { var m=(j&&(j.error||j.message||j.msg))||('HTTP '+r.status); throw new Error(typeof m==='string'?m:'함수 응답 오류'); }
+      return j;
+    });
+  }).then(function(j){
+    var list=(j&&(j.users||j.profiles||j.data))||[];
+    if(!list.length){ out.innerHTML='<p class="adm-empty">함수는 응답했는데 회원이 0명이야.</p>'; return; }
+    out.innerHTML='<ul class="adm-users">'+list.map(function(u){
+      return '<li><b>'+esc(u.nickname||u.nick||u.email||'회원')+'</b>'+
+        '<span>'+esc(u.email||'')+'</span>'+
+        '<em>🥕 '+(u.carrots||0)+' · 🐾 '+(u.paw_stamps||0)+(u.created_at?' · '+String(u.created_at).slice(0,10):'')+'</em></li>';
+    }).join('')+'</ul>';
+  }).catch(function(e){
+    out.innerHTML='<p class="adm-warn">admin-users Edge Function이 아직 배포 전이야.</p>'+
+      '<p class="adm-note">Supabase → Edge Functions에 <b>admin-users</b>를 올리면 여기서 회원 목록이 바로 보임. 그전엔 위 <b>Supabase DB 열기</b>로 보면 돼.</p>'+
+      '<p class="adm-note dim">'+esc(String((e&&e.message)||e))+'</p>';
+  });
 }
 
 /* =====================================================================
@@ -721,7 +957,10 @@ function boot(){
     setTimeout(function(){ toast('🎟️ 친구 초대 코드로 접속함 · 가입하면 친구한테 🐾 발도장 +1'); },900);
   }
   var b=$('#szWalletChip');
-  if(b) b.addEventListener('click',function(){ U?openWallet():openAuth('login',function(){ openWallet(); }); });
+  if(b) b.addEventListener('click',function(){ (U||isAdmin())?openWallet():openAuth('login',function(){ openWallet(); }); });
+  /* 푸터 맨 아래 '관리자' · ?admin=0000 · ?preview=1 */
+  var ab=$('#szAdminBtn');
+  if(ab) ab.addEventListener('click',function(){ isAdmin()?openAdminPanel():openAdminGate(); });
   renderHeader();
   /* 다른 탭에서 로그인/충전하면 맞춰 갱신 */
   window.addEventListener('storage',function(e){
@@ -740,6 +979,12 @@ window.SZACC={
   carrot:carrot,
   paw:paw,
   unlocked:unlocked,
+  isAdmin:isAdmin,
+  isAdminPass:isAdminPass,
+  setAdmin:setAdmin,
+  setAdminPass:setAdminPass,
+  panel:openAdminPanel,
+  gate:openAdminGate,
   packages:PK,
   carrotWon:CARROT_WON,
   openAuth:openAuth,
