@@ -292,37 +292,95 @@ function computeFrom(inp){
   return buildCtx(inp,R);
 }
 
-/* ---------------- 사주 입력 정보 기억 (v72) ---------------- */
-var BIRTH_KEY='sz.birth.saved.v1';
-function saveBirth(inp){
+/* ---------------- 최근 본 사주 목록 (v72) ---------------- */
+var BIRTH_KEY='sz.birth.recent.v1';
+var BIRTH_OLD='sz.birth.saved.v1';
+var RECENT_MAX=5;
+
+function birthKey(d){ return String(d.name||'').trim()+'|'+d.solarY+'-'+d.solarM+'-'+d.solarD; }
+function readRecent(){
   try{
-    localStorage.setItem(BIRTH_KEY, JSON.stringify({
-      name: inp.name||'', solarY: inp.solarY, solarM: inp.solarM, solarD: inp.solarD,
-      cal: inp.cal||'solar', leap: !!inp.leap,
-      hh: inp.hasTime ? String(inp.hourIndex) : '', gender: inp.gender||'f'
-    }));
+    var list=JSON.parse(localStorage.getItem(BIRTH_KEY)||'null');
+    if(list && list.length!==undefined) return list.filter(function(d){ return d && d.solarY && d.solarM && d.solarD; });
   }catch(e){}
-}
-function loadBirth(){
+  /* 예전 단일 저장값에 있던 한 명은 목록으로 옮겨둔다 */
   try{
-    var d=JSON.parse(localStorage.getItem(BIRTH_KEY)||'null');
-    if(!d || !d.solarY || !d.solarM || !d.solarD) return null;
-    return d;
-  }catch(e){ return null; }
+    var old=JSON.parse(localStorage.getItem(BIRTH_OLD)||'null');
+    if(old && old.solarY) return [old];
+  }catch(e){}
+  return [];
 }
-function restoreBirth(){
-  var d=loadBirth(); if(!d) return false;
+function writeRecent(list){ try{ localStorage.setItem(BIRTH_KEY, JSON.stringify(list.slice(0,RECENT_MAX))); }catch(e){} }
+
+function saveBirth(inp){
+  var d={name:(inp.name||'').trim(), solarY:inp.solarY, solarM:inp.solarM, solarD:inp.solarD,
+         cal:inp.cal||'solar', leap:!!inp.leap, hh:inp.hasTime?String(inp.hourIndex):'', gender:inp.gender||'f',
+         at:Date.now()};
+  var list=readRecent().filter(function(x){ return birthKey(x)!==birthKey(d); });
+  list.unshift(d);
+  writeRecent(list);
+  state.pickedKey=birthKey(d);
+  renderRecent();
+}
+function removeBirth(key){
+  writeRecent(readRecent().filter(function(x){ return birthKey(x)!==key; }));
+  if(state.pickedKey===key) state.pickedKey='';
+  renderRecent();
+}
+
+/* 사람 한 명을 폼에 채운다 */
+function fillBirth(d){
   var set=function(id,v){ var e=document.getElementById(id); if(e) e.value=v; };
   if(d.name) set('f-name', d.name);
   set('f-year', d.solarY); set('f-month', d.solarM); set('f-day', d.solarD);
-  if(d.cal==='lunar'){ try{ setCal('lunar'); }catch(e){} }
-  if(d.leap){ var lp=$('#f-leap'); if(lp) lp.classList.add('on'); }
-  if(d.hh!=='' && d.hh!==undefined) set('f-hour', d.hh);
-  if(d.gender){
-    var gb=$('#f-gender'); if(gb) gb.setAttribute('data-g', d.gender);
-    $$('#f-gender button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-g')===d.gender); });
-  }
+  try{ setCal(d.cal==='lunar'?'lunar':'solar'); }catch(e){}
+  var lp=$('#f-leap'); if(lp) lp.classList.toggle('on', !!d.leap);
+  set('f-hour', (d.hh!=='' && d.hh!==undefined) ? d.hh : '');
+  var gd=d.gender||'f';
+  var gb=$('#f-gender'); if(gb) gb.setAttribute('data-g', gd);
+  $$('#f-gender button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-g')===gd); });
   var note=$('#f-saved'); if(note) note.hidden=false;
+  state.pickedKey=birthKey(d);
+  renderRecent();
+}
+
+/* 최근 본 사주 칩 */
+function renderRecent(){
+  var box=$('#f-recent'), chips=$('#f-recentChips');
+  if(!box||!chips) return;
+  var list=readRecent();
+  if(!list.length){ box.hidden=true; chips.innerHTML=''; return; }
+  box.hidden=false;
+  chips.innerHTML=list.map(function(d){
+    var k=birthKey(d), on=(state.pickedKey===k);
+    var mm=('0'+d.solarM).slice(-2), dd=('0'+d.solarD).slice(-2);
+    var nm=(d.name||'이름없음');
+    var mark=(d.cal==='lunar')?'음 ':'';
+    return '<span class="rchip'+(on?' on':'')+'" data-k="'+esc(k)+'">'+
+      '<button type="button" class="rchip-go" data-key="'+esc(k)+'">'+esc(nm)+' · '+mark+d.solarY+'.'+mm+'.'+dd+'</button>'+
+      '<button type="button" class="rchip-x" data-del="'+esc(k)+'" aria-label="'+esc(nm)+' 삭제">✕</button>'+
+    '</span>';
+  }).join('');
+  chips.querySelectorAll('.rchip-go').forEach(function(b){
+    b.addEventListener('click',function(){
+      var key=b.getAttribute('data-key');
+      var d=readRecent().filter(function(x){ return birthKey(x)===key; })[0];
+      if(d) fillBirth(d);
+    });
+  });
+  chips.querySelectorAll('.rchip-x').forEach(function(b){
+    b.addEventListener('click',function(e){
+      e.stopPropagation();
+      removeBirth(b.getAttribute('data-del'));
+    });
+  });
+}
+
+/* 접속 시 가장 최근 사람을 기본으로 채운다 */
+function restoreBirth(){
+  var list=readRecent(); if(!list.length) return false;
+  fillBirth(list[0]);
+  renderRecent();
   return true;
 }
 
@@ -1295,8 +1353,8 @@ function init(){
           '<button type="button" class="dr-out" data-dr="logout">로그아웃</button>'+
         '</div>'+
         '<div class="dr-bal">'+
-          '<span class="drb c"><img class="sz-ico" src="assets/icon-carrot.png?v=72" alt="" width="16" height="16"><b>'+SZACC.carrot()+'</b></span>'+
-          '<span class="drb p"><img class="sz-ico" src="assets/icon-paw.png?v=72" alt="" width="16" height="16"><b>'+SZACC.paw()+'</b></span>'+
+          '<span class="drb c"><img class="sz-ico" src="assets/icon-carrot.png?v=73" alt="" width="16" height="16"><b>'+SZACC.carrot()+'</b></span>'+
+          '<span class="drb p"><img class="sz-ico" src="assets/icon-paw.png?v=73" alt="" width="16" height="16"><b>'+SZACC.paw()+'</b></span>'+
         '</div>';
     }else{
       box.innerHTML=

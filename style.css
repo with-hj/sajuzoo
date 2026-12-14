@@ -562,9 +562,19 @@ footer{margin-top:18px;border-top:1px solid var(--gray-100);background:var(--gra
 .pform-row.two{grid-template-columns:1fr 1fr}
 .pform-row.three{grid-template-columns:1.2fr .9fr .9fr}
 .pform-err{min-height:16px;font-size:11.5px;color:var(--pink);font-weight:800;margin:0 0 6px}
-/* v72 저장된 사주 정보 안내 */
+/* v72 최근 본 사주 칩 + 저장 안내 */
 .f-saved{margin:-2px 0 10px;padding:8px 10px;border-radius:10px;background:#FFF5FA;border:1px solid #FFD6E8;font-size:11.5px;font-weight:700;color:#B0437B;line-height:1.5}
 .f-saved[hidden]{display:none}
+.recent{margin:0 0 13px}
+.recent[hidden]{display:none}
+.recent-lb{display:block;margin:0 0 6px;font-size:10.5px;font-weight:900;letter-spacing:.01em;color:var(--gray-500)}
+.recent-chips{display:flex;flex-wrap:wrap;gap:6px}
+.rchip{display:inline-flex;align-items:center;border:1.5px solid #F3D4E2;border-radius:999px;background:#fff;overflow:hidden;transition:border-color .12s ease,box-shadow .12s ease}
+.rchip.on{border-color:#FF5CA8;background:#FFF5FA;box-shadow:0 2px 8px rgba(255,92,168,.16)}
+.rchip-go{border:0;background:transparent;padding:8px 3px 8px 11px;font-family:inherit;font-size:11.5px;font-weight:900;color:#1F2937;letter-spacing:-.02em;line-height:1;white-space:nowrap;-webkit-appearance:none;appearance:none}
+.rchip.on .rchip-go{color:#E8177C}
+.rchip-x{border:0;background:transparent;padding:8px 9px 8px 3px;font-family:inherit;font-size:9px;font-weight:900;color:#C9AEBE;line-height:1;-webkit-appearance:none;appearance:none}
+.rchip-x:active{color:#FF2E93}
 
 .sheet-foot{display:flex;gap:8px;padding:12px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--gray-100);background:#fff}
 .btn-buy{flex:1;height:52px;border:0;border-radius:14px;background:var(--pink);font-size:14px;font-weight:900;color:#fff;box-shadow:0 8px 20px rgba(255,46,147,.26)}
