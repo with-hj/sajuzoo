@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
 <script>window.__ERRS=[];addEventListener("error",function(e){window.__ERRS.push((e.message||"")+" @"+((e.filename||"").split("/").pop())+":"+e.lineno)});addEventListener("unhandledrejection",function(e){window.__ERRS.push("reject:"+((e.reason&&e.reason.message)||e.reason))});</script>
-<link rel="stylesheet" href="style.css?v=65">
+<link rel="stylesheet" href="style.css?v=66">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 </head>
@@ -20,7 +20,12 @@
 
 <header class="topbar">
   <button type="button" class="brand" id="brandHome" aria-label="처음 화면으로 돌아가기"><span class="brand-ico">🦁</span> 사주동물원</button>
-  <span class="top-tag">SAJU ZOO</span>
+  <div class="top-right">
+    <span class="top-tag">SAJU ZOO</span>
+    <button type="button" class="wallet-btn" id="walletBtn" aria-label="로그인 또는 내 당근 열기">
+      <span class="wb-ico">🥕</span><span class="wb-t">로그인 / 내 당근</span>
+    </button>
+  </div>
 </header>
 
 <main>
@@ -64,10 +69,10 @@
           <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
           <span class="tk-ph">
             <span class="tk-frame">
-              <img class="tk-v tk-still" src="assets/p-newyear.jpg?v=65" alt="" aria-hidden="true" loading="lazy">
+              <img class="tk-v tk-still" src="assets/p-newyear.jpg?v=66" alt="" aria-hidden="true" loading="lazy">
             </span>
             <span class="tk-stk" aria-hidden="true">🎉</span>
-            <span class="tk-price">2,100원</span>
+            <span class="tk-price">🥕 4당근</span>
           </span>
           <span class="tk-body">
             <span class="tk-t th-t">2027년 어떻게 버팀?</span>
@@ -79,10 +84,10 @@
           <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
           <span class="tk-ph">
             <span class="tk-frame">
-              <video class="tk-v" src="assets/t-love.mp4?v=65" poster="assets/t-love.jpg?v=65" autoplay loop muted playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
+              <video class="tk-v" src="assets/t-love.mp4?v=66" poster="assets/t-love.jpg?v=66" autoplay loop muted playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
             </span>
             <span class="tk-stk" aria-hidden="true">💘</span>
-            <span class="tk-price">1,200원</span>
+            <span class="tk-price">🥕 2당근</span>
           </span>
           <span class="tk-body">
             <span class="tk-t th-t">발정기 주의보</span>
@@ -97,7 +102,7 @@
               <video class="tk-v" src="assets/t-match.mp4" poster="assets/p-match.jpg" autoplay loop muted playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
             </span>
             <span class="tk-stk" aria-hidden="true">🐾</span>
-            <span class="tk-price">1,700원</span>
+            <span class="tk-price">🥕 3당근</span>
           </span>
           <span class="tk-body">
             <span class="tk-t th-t">동물원 합사 테스트</span>
@@ -112,7 +117,7 @@
               <video class="tk-v" src="assets/t-escape.mp4" poster="assets/p-escape.jpg" autoplay loop muted playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
             </span>
             <span class="tk-stk" aria-hidden="true">🏃</span>
-            <span class="tk-price">1,700원</span>
+            <span class="tk-price">🥕 3당근</span>
           </span>
           <span class="tk-body">
             <span class="tk-t th-t">야생 방생 타이밍</span>
@@ -127,7 +132,7 @@
               <video class="tk-v" src="assets/t-money.mp4" poster="assets/p-money-v.jpg" autoplay loop muted playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
             </span>
             <span class="tk-stk" aria-hidden="true">🕵️</span>
-            <span class="tk-price">2,100원</span>
+            <span class="tk-price">🥕 4당근</span>
           </span>
           <span class="tk-body">
             <span class="tk-t th-t">사료값 털이범 추적</span>
@@ -146,7 +151,7 @@
               </span>
             </span>
             <span class="tk-stk" aria-hidden="true">🔥</span>
-            <span class="tk-price">1,200원</span>
+            <span class="tk-price">🥕 2당근</span>
           </span>
           <span class="tk-body">
             <span class="tk-t th-t">전애인 소각장</span>
@@ -158,10 +163,10 @@
           <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
           <span class="tk-ph">
             <span class="tk-frame">
-              <img class="tk-v tk-still" src="assets/p-spouse.jpg?v=65" alt="" aria-hidden="true" loading="lazy">
+              <img class="tk-v tk-still" src="assets/p-spouse.jpg?v=66" alt="" aria-hidden="true" loading="lazy">
             </span>
             <span class="tk-stk" aria-hidden="true">💍</span>
-            <span class="tk-price">500원</span>
+            <span class="tk-price">🥕 1당근</span>
           </span>
           <span class="tk-body">
             <span class="tk-t th-t">미래 배우자 사육 설명서</span>
@@ -173,10 +178,10 @@
           <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
           <span class="tk-ph">
             <span class="tk-frame">
-              <img class="tk-v tk-still" src="assets/p-battery.jpg?v=65" alt="" aria-hidden="true" loading="lazy">
+              <img class="tk-v tk-still" src="assets/p-battery.jpg?v=66" alt="" aria-hidden="true" loading="lazy">
             </span>
             <span class="tk-stk" aria-hidden="true">🔋</span>
-            <span class="tk-price">1,200원</span>
+            <span class="tk-price">🥕 2당근</span>
           </span>
           <span class="tk-body">
             <span class="tk-t th-t">배터리 1% 방전주의보</span>
@@ -188,10 +193,10 @@
           <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
           <span class="tk-ph">
             <span class="tk-frame">
-              <img class="tk-v tk-still" src="assets/p-exam-v.jpg?v=65" alt="" aria-hidden="true" loading="lazy">
+              <img class="tk-v tk-still" src="assets/p-exam-v.jpg?v=66" alt="" aria-hidden="true" loading="lazy">
             </span>
             <span class="tk-stk" aria-hidden="true">🎯</span>
-            <span class="tk-price">1,700원</span>
+            <span class="tk-price">🥕 3당근</span>
           </span>
           <span class="tk-body">
             <span class="tk-t th-t">합격자 명단에 내 이름 있을까?</span>
@@ -288,8 +293,10 @@
 
 <div class="sheet-overlay" id="sheetOverlay"><div class="sheet" id="sheet"></div></div>
 
-<script src="engine.js?v=65"></script>
-<script src="content.js?v=65"></script>
-<script src="app.js?v=65"></script>
+<script src="config.js?v=66"></script>
+<script src="account.js?v=66"></script>
+<script src="engine.js?v=66"></script>
+<script src="content.js?v=66"></script>
+<script src="app.js?v=66"></script>
 </body>
 </html>

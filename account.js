@@ -1,0 +1,731 @@
+/* =====================================================================
+   사주동물원 v66 — 계정 · 🥕 당근 지갑 · 🐾 발도장 추천제도 · 포트원 결제 계층
+   ---------------------------------------------------------------------
+   · window.SZCONF 의 키가 비어 있으면 = 데모 모드 (localStorage)
+     → 4종 로그인 · 당근 충전 · 발도장 교환 · 유료 메뉴 해금 전체 흐름을 즉시 시연
+   · 키를 채우면 = 실제 운영 모드 (Supabase 회원 DB + PortOne v2 결제 + Edge Function 검증)
+   ===================================================================== */
+(function(){
+'use strict';
+
+var CF = window.SZCONF || {};
+var $  = function(s,r){ return (r||document).querySelector(s); };
+var PK = CF.PACKAGES || [];
+var CARROT_WON = CF.CARROT_WON || 600;
+var PAW_PER_REF = CF.PAW_PER_REFERRAL || 1;
+var PAW_PER_CARROT = CF.PAW_PER_CARROT || 3;
+var REF_BONUS = CF.REFERRAL_FIRST_CHARGE_BONUS || 1;
+
+/* ---------- 모드 ---------- */
+function isDemo(){ return !CF.SUPABASE_URL || !CF.SUPABASE_ANON_KEY; }
+
+/* ---------- 유틸 ---------- */
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function won(n){ return Number(n||0).toLocaleString('ko-KR'); }
+function hash(s){ var h=5381; s=String(s||''); for(var i=0;i<s.length;i++){ h=((h<<5)+h+s.charCodeAt(i))|0; } return 'h'+(h>>>0).toString(36); }
+function randCode(n){
+  var A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', o='';
+  for(var i=0;i<(n||6);i++) o+=A.charAt(Math.floor(Math.random()*A.length));
+  return o;
+}
+function toast(msg){
+  var t=document.createElement('div'); t.className='toast'; t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(function(){ t.classList.add('out'); },1700);
+  setTimeout(function(){ t.remove(); },2400);
+}
+function copyText(t){
+  if(navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
+  return new Promise(function(res,rej){
+    try{
+      var ta=document.createElement('textarea'); ta.value=t;
+      ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.top='0'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0,t.length);
+      var ok=document.execCommand('copy'); ta.remove();
+      ok?res():rej(new Error('copy failed'));
+    }catch(e){ rej(e); }
+  });
+}
+/* 모달·시트가 하나라도 떠 있으면 본문 스크롤 잠금 (app.js 시트와 충돌 방지) */
+function syncScroll(){
+  var any=document.querySelector('.sheet-overlay.on,.auth-modal,.wallet-modal,.unlock-modal,.share-modal,.card-modal');
+  document.body.style.overflow = any ? 'hidden' : '';
+}
+
+/* =====================================================================
+   데모 저장소 (localStorage) — 이 기기에만 남는 가짜 회원 DB
+   ===================================================================== */
+var LSK='sz.db.v66', LSR='sz.ref.v66';
+var DB = loadDB();
+var U = (DB.cur && DB.accounts[DB.cur]) ? DB.accounts[DB.cur] : null;
+
+function loadDB(){
+  try{
+    var d=JSON.parse(localStorage.getItem(LSK)||'null');
+    if(d && d.accounts) return d;
+  }catch(e){}
+  return {cur:null, accounts:{}};
+}
+function saveDB(){
+  try{ localStorage.setItem(LSK, JSON.stringify(DB)); }catch(e){}
+  if(DB.cur && DB.accounts[DB.cur]) U=DB.accounts[DB.cur]; else U=null;
+  renderHeader(); emit();
+}
+function findAccountByEmail(email){
+  email=String(email||'').toLowerCase().trim();
+  for(var k in DB.accounts){ if((DB.accounts[k].email||'')===email) return DB.accounts[k]; }
+  return null;
+}
+function findAccountByCode(code){
+  code=String(code||'').toUpperCase().trim();
+  if(!code) return null;
+  for(var k in DB.accounts){ if(DB.accounts[k].refCode===code) return DB.accounts[k]; }
+  return null;
+}
+function makeAccount(o){
+  var id='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  var code, guard=0;
+  do{ code=randCode(6); }while(findAccountByCode(code) && guard++<20);
+  var acc={
+    id:id, provider:o.provider||'email', nick:o.nick||'익명의 사육사', email:o.email||'',
+    pw:o.pw?hash(o.pw):'', refCode:code, referredBy:null,
+    carrot:0, paw:0, unlocked:[], charged:false, createdAt:Date.now()
+  };
+  DB.accounts[id]=acc; DB.cur=id;
+  U=acc;
+  /* ?ref= 초대 코드로 들어왔으면 추천인 발도장 +1 */
+  var ref=(o.ref||savedRef()||'').toUpperCase().trim();
+  if(ref && ref!==code){
+    var inviter=findAccountByCode(ref);
+    acc.referredBy=ref;
+    if(inviter){ inviter.paw+=PAW_PER_REF; }
+  }
+  clearSavedRef(); saveDB();
+  return acc;
+}
+
+function savedRef(){ try{ return localStorage.getItem(LSR)||''; }catch(e){ return ''; } }
+function clearSavedRef(){ try{ localStorage.removeItem(LSR); }catch(e){} }
+
+/* =====================================================================
+   Supabase 연동 (운영 모드) — SDK 없이 REST로 직접 호출
+   ===================================================================== */
+var SBS='sz.sb.session.v66';
+var SB={
+  url:function(){ return String(CF.SUPABASE_URL||'').replace(/\/+$/,''); },
+  key:function(){ return CF.SUPABASE_ANON_KEY||''; },
+  fn:function(){ return String(CF.SUPABASE_FUNCTIONS_URL||'').replace(/\/+$/,'') || (SB.url()+'/functions/v1'); },
+  session:function(){ try{ return JSON.parse(localStorage.getItem(SBS)||'null'); }catch(e){ return null; } },
+  setSession:function(s){ try{ s?localStorage.setItem(SBS,JSON.stringify(s)):localStorage.removeItem(SBS); }catch(e){} },
+  call:function(path,opt){
+    opt=opt||{};
+    var h={'Content-Type':'application/json',apikey:SB.key()};
+    var tk=opt.token||(SB.session()&&SB.session().access_token);
+    if(tk) h.Authorization='Bearer '+tk;
+    if(opt.prefer) h.Prefer=opt.prefer;
+    return fetch(SB.url()+path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined})
+      .then(function(r){
+        return r.text().then(function(t){
+          var d=null; try{ d=t?JSON.parse(t):null; }catch(e){ d=t; }
+          if(!r.ok){
+            var m=(d&&(d.msg||d.message||d.error_description||d.error))||('HTTP '+r.status);
+            var er=new Error(typeof m==='string'?m:'요청 실패'); er.status=r.status; er.data=d; throw er;
+          }
+          return d;
+        });
+      });
+  },
+  /* 로그인 세션 저장 + 프로필 로드 */
+  adopt:function(res){
+    if(!res || !res.access_token) return Promise.reject(new Error('세션이 없음. 메일함의 인증 링크를 확인해줘.'));
+    SB.setSession({access_token:res.access_token, refresh_token:res.refresh_token, uid:(res.user&&res.user.id)||''});
+    return SB.profile();
+  },
+  profile:function(){
+    var s=SB.session(); if(!s||!s.uid) return Promise.reject(new Error('로그인 필요'));
+    var uid=encodeURIComponent(s.uid);
+    return Promise.all([
+      SB.call('/rest/v1/profiles?id=eq.'+uid+'&select=*'),
+      SB.call('/rest/v1/unlocked_menus?user_id=eq.'+uid+'&select=menu_id')
+    ]).then(function(res){
+        var p=(res[0]&&res[0][0])||null;
+        if(!p) throw new Error('프로필 없음');
+        var acc={
+          id:p.id, provider:p.provider||'email', nick:p.nickname||'익명의 사육사', email:p.email||'',
+          refCode:p.referral_code||'', referredBy:p.referred_by||null,
+          carrot:p.carrots||0, paw:p.paw_stamps||0,
+          unlocked:(res[1]||[]).map(function(x){ return x.menu_id; }),
+          charged:!!p.ever_charged,
+          createdAt:Date.parse(p.created_at||'')||Date.now()
+        };
+        U=acc; return acc;
+      });
+  }
+};
+if(!isDemo()){
+  /* 새로고침 후 세션 복구 */
+  (function(){
+    var s=SB.session();
+    if(s && s.access_token){ SB.profile().then(function(){ renderHeader(); emit(); }).catch(function(){}); }
+    /* OAuth(카카오·구글) 리다이렉트로 돌아온 경우 #access_token=... */
+    if(location.hash && location.hash.indexOf('access_token=')>=0){
+      var h={}; location.hash.replace(/^#/,'').split('&').forEach(function(kv){ var p=kv.split('='); h[p[0]]=decodeURIComponent(p[1]||''); });
+      if(h.access_token){
+        SB.setSession({access_token:h.access_token,refresh_token:h.refresh_token||'',uid:''});
+        SB.call('/auth/v1/user').then(function(u){
+          var s2=SB.session(); s2.uid=u&&u.id; SB.setSession(s2);
+          return SB.profile();
+        }).then(function(){
+          try{ history.replaceState({},'',location.pathname+location.search); }catch(e){}
+          toast('입소 완료! 어서 와, '+(U?U.nick:'사육사')+' 🦁'); renderHeader(); emit();
+        }).catch(function(e){ toast(e.message||'로그인 실패'); SB.setSession(null); });
+      }
+    }
+  })();
+}
+
+/* =====================================================================
+   로그인 · 회원가입 (4종)
+   ===================================================================== */
+function oauth(provider){
+  if(isDemo()){ demoLogin(provider); return; }
+  var redirect = location.origin + location.pathname;
+  location.href = SB.url()+'/auth/v1/authorize?provider='+provider+'&redirect_to='+encodeURIComponent(redirect);
+}
+
+function naverOAuth(){
+  /* 네이버는 Supabase 기본 provider가 아니라 naver-auth Edge Function이 토큰을 검증해 세션을 발급함 */
+  if(isDemo()){ demoLogin('naver'); return; }
+  if(!CF.NAVER_CLIENT_ID){
+    toast('네이버 로그인 키가 아직 안 붙었어');
+    return;
+  }
+  var st=randCode(10);
+  try{ sessionStorage.setItem('sz.naver.state',st); }catch(e){}
+  var uri=CF.NAVER_REDIRECT_URI || (location.origin+location.pathname);
+  location.href='https://nid.naver.com/oauth2.0/authorize?response_type=code'
+    +'&client_id='+encodeURIComponent(CF.NAVER_CLIENT_ID)
+    +'&redirect_uri='+encodeURIComponent(uri)
+    +'&state='+encodeURIComponent(st);
+}
+
+function demoLogin(provider){
+  var label={kakao:'카카오',naver:'네이버',google:'구글',email:'이메일'}[provider]||'간편';
+  if(provider!=='email'){
+    var acc=makeAccount({provider:provider, nick:label+' 사육사', email:'demo-'+provider+'@sajuzoo.kr'});
+    afterAuth();
+    return acc;
+  }
+}
+
+function afterAuth(){
+  closeAuth();
+  renderHeader(); emit();
+  var fn=pendingAuth; pendingAuth=null;
+  if(fn) setTimeout(fn,60);
+}
+
+var pendingAuth=null;
+
+/* ---------- 인증 모달 ---------- */
+function openAuth(mode, after){
+  pendingAuth = after || null;
+  var old=$('#authModal'); if(old) old.remove();
+  var ref=savedRef();
+  var d=document.createElement('div');
+  d.id='authModal'; d.className='auth-modal';
+  d.innerHTML=''+
+  '<div class="am-back" id="amBack"></div>'+
+  '<div class="am-box" role="dialog" aria-modal="true" aria-label="사주동물원 회원가입·로그인">'+
+    '<button type="button" class="am-x" id="amX" aria-label="닫기">✕</button>'+
+    '<div class="am-head">'+
+      '<span class="am-tag">ZOO MEMBER</span>'+
+      '<h2>3초 가입하고<br><em>내 동물 기록</em> 남기기</h2>'+
+      '<p class="am-sub">본캐 기록이 저장되고, 친구 초대하면 <b>🐾 발도장</b>이 쌓여.</p>'+
+      (ref?'<p class="am-ref">🎟️ 초대 코드 <b>'+esc(ref)+'</b> 로 입소 중</p>':'')+
+    '</div>'+
+    '<div class="am-prov">'+
+      '<button type="button" class="prov kakao" data-p="kakao"><i class="pv-ico">💬</i>카카오로 3초 가입</button>'+
+      '<button type="button" class="prov naver" data-p="naver"><i class="pv-ico pv-n">N</i>네이버로 3초 가입</button>'+
+      '<button type="button" class="prov google" data-p="google"><i class="pv-ico pv-g">G</i>구글로 3초 가입</button>'+
+      '<button type="button" class="prov email" data-p="email"><i class="pv-ico">✉️</i>이메일로 가입 / 로그인</button>'+
+    '</div>'+
+    '<div class="am-mail" id="amMail" hidden>'+
+      '<div class="am-tabs" id="amTabs">'+
+        '<button type="button" class="on" data-m="login">로그인</button>'+
+        '<button type="button" data-m="signup">회원가입</button>'+
+      '</div>'+
+      '<div class="am-field"><label for="amEmail">이메일</label>'+
+        '<input id="amEmail" type="email" inputmode="email" autocomplete="email" placeholder="zoo@example.com"></div>'+
+      '<div class="am-field"><label for="amPw">비밀번호</label>'+
+        '<input id="amPw" type="password" autocomplete="current-password" placeholder="6자 이상"></div>'+
+      '<div class="am-field" id="amPw2Wrap" hidden><label for="amPw2">비밀번호 확인</label>'+
+        '<input id="amPw2" type="password" autocomplete="new-password" placeholder="한 번 더"></div>'+
+      '<div class="am-field" id="amNickWrap" hidden><label for="amNick">닉네임</label>'+
+        '<input id="amNick" type="text" maxlength="12" placeholder="동물원에서 부를 이름"></div>'+
+      '<p class="am-err" id="amErr"></p>'+
+      '<button type="button" class="am-submit" id="amSubmit">로그인</button>'+
+    '</div>'+
+    '<p class="am-foot">'+(isDemo()
+      ? '🧪 <b>데모 모드</b> · 실제 계정은 안 만들고 이 기기에만 저장해. 키만 넣으면 진짜 회원 DB로 바뀜.'
+      : '가입하면 <a href="#" id="amTerms">이용약관</a>에 동의한 걸로 침. 기록은 내 지갑에 계속 남음.')+'</p>'+
+  '</div>';
+  document.body.appendChild(d);
+  syncScroll();
+
+  function close(){ closeAuth(); }
+  d.querySelector('#amX').addEventListener('click',close);
+  d.querySelector('#amBack').addEventListener('click',close);
+
+  var mailBox=d.querySelector('#amMail'), tabs=d.querySelector('#amTabs'), err=d.querySelector('#amErr');
+  var submit=d.querySelector('#amSubmit'), mode2='login';
+
+  d.querySelectorAll('.prov').forEach(function(b){
+    b.addEventListener('click',function(){
+      var p=b.getAttribute('data-p');
+      if(p==='email'){
+        mailBox.hidden=false;
+        d.querySelector('.am-prov').classList.add('collapse');
+        setTimeout(function(){ d.querySelector('#amEmail').focus(); },120);
+        mailBox.scrollIntoView({behavior:'smooth',block:'nearest'});
+        return;
+      }
+      if(p==='naver'){ naverOAuth(); return; }
+      oauth(p);
+    });
+  });
+
+  function setMode(m){
+    mode2=m;
+    tabs.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-m')===m); });
+    d.querySelector('#amPw2Wrap').hidden = m!=='signup';
+    d.querySelector('#amNickWrap').hidden = m!=='signup';
+    submit.textContent = m==='signup' ? '가입하고 입소하기' : '로그인';
+    err.textContent='';
+  }
+  tabs.querySelectorAll('button').forEach(function(x){
+    x.addEventListener('click',function(){ setMode(x.getAttribute('data-m')); });
+  });
+
+  submit.addEventListener('click',function(){
+    var email=d.querySelector('#amEmail').value.trim();
+    var pw=d.querySelector('#amPw').value;
+    var pw2=d.querySelector('#amPw2').value;
+    var nick=d.querySelector('#amNick').value.trim();
+    err.textContent='';
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ err.textContent='이메일 모양이 좀 이상함. 다시 봐.'; return; }
+    if(mode2==='signup'){
+      if(pw.length<6){ err.textContent='비밀번호는 6자 이상으로 해줘.'; return; }
+      if(pw!==pw2){ err.textContent='비밀번호 확인이 안 맞음.'; return; }
+      if(!nick){ err.textContent='닉네임 넣어줘. 동물원에서 그렇게 부를게.'; return; }
+    }else if(!pw){ err.textContent='비밀번호 넣어줘.'; return; }
+    submit.disabled=true;
+
+    if(isDemo()){
+      try{
+        var acc=findAccountByEmail(email);
+        if(mode2==='signup'){
+          if(acc && acc.pw){ throw {msg:'이 이메일은 이미 입소함. 로그인으로 가봐.'}; }
+          makeAccount({provider:'email',email:email,nick:nick,pw:pw});
+        }else{
+          if(!acc){ throw {msg:'이 이메일로 가입한 기록이 없어. 회원가입으로 가봐.'}; }
+          if(acc.pw!==hash(pw)){ throw {msg:'비밀번호가 달라. 다시 봐.'}; }
+          DB.cur=acc.id; U=acc; saveDB();
+        }
+        afterAuth();
+        toast('입소 완료! 어서 와, '+(U?U.nick:'사육사')+' 🦁');
+      }catch(e){
+        err.textContent=e.msg||e.message||'가입 실패';
+      }finally{ submit.disabled=false; }
+      return;
+    }
+
+    /* 운영 모드 */
+    var req = mode2==='signup'
+      ? SB.call('/auth/v1/signup',{method:'POST',body:{email:email,password:pw,data:{nickname:nick,ref:savedRef()||''}}})
+      : SB.call('/auth/v1/token?grant_type=password',{method:'POST',body:{email:email,password:pw}});
+    req.then(function(res){
+      if(mode2==='signup' && !(res&&res.access_token)){
+        closeAuth();
+        toast('인증 메일 보냈어. 메일함 확인하고 링크 눌러줘');
+        return;
+      }
+      return SB.adopt(res).then(function(){
+        clearSavedRef(); afterAuth();
+        toast('입소 완료! 어서 와, '+(U?U.nick:'사육사')+' 🦁');
+      });
+    }).catch(function(e){
+      err.textContent=String(e.message||'실패').replace(/^.*?:\s*/,'');
+    }).then(function(){ submit.disabled=false; });
+  });
+
+  setMode('login');
+  if(mode==='signup') setMode('signup');
+  if(mode==='email'){ mailBox.hidden=false; d.querySelector('.am-prov').classList.add('collapse'); }
+}
+function closeAuth(){ var m=$('#authModal'); if(m) m.remove(); syncScroll(); }
+function closeWallet(){ var m=$('#walletModal'); if(m) m.remove(); syncScroll(); }
+function closeUnlock(){ var m=$('#unlockModal'); if(m) m.remove(); syncScroll(); }
+
+/* =====================================================================
+   지갑 상태
+   ===================================================================== */
+function carrot(){ return U ? (U.carrot||0) : 0; }
+function paw(){ return U ? (U.paw||0) : 0; }
+function unlocked(id){ return !!(U && (U.unlocked||[]).indexOf(id)>=0); }
+
+/* =====================================================================
+   🥕 당근 충전소
+   ===================================================================== */
+function charge(pkgId){
+  var pkg=null;
+  PK.forEach(function(p){ if(p.id===pkgId) pkg=p; });
+  if(!pkg) return;
+  if(!U){ openAuth('login', function(){ openWallet(); }); return; }
+  if(isDemo()){
+    U.carrot += pkg.carrots;
+    if(!U.charged){
+      U.charged=true;
+      /* 데모: 추천인이 이 기기에 있으면 첫 충전 보너스 지급 */
+      var inv=findAccountByCode(U.referredBy||'');
+      if(inv) inv.carrot += REF_BONUS;
+    }
+    saveDB(); toast('🧪 데모 충전 · 🥕 '+pkg.carrots+'당근 들어옴 (실제 결제 없음)');
+    openWallet();
+    return;
+  }
+  if(!CF.PORTONE_STORE_ID || !CF.PORTONE_CHANNEL_KEY){
+    toast('포트원 키가 아직 안 붙었어. 결제창은 키 넣으면 바로 뜸.');
+    return;
+  }
+  buyPackage(pkg);
+}
+
+var _po=null;
+function loadPortOne(){
+  if(window.PortOne) return Promise.resolve(window.PortOne);
+  if(_po) return _po;
+  _po=new Promise(function(res,rej){
+    var s=document.createElement('script');
+    s.src='https://cdn.portone.io/v2/browser-sdk.js';
+    s.onload=function(){ window.PortOne ? res(window.PortOne) : rej(new Error('포트원 SDK를 못 불러옴')); };
+    s.onerror=function(){ rej(new Error('포트원 SDK를 못 불러옴')); };
+    document.head.appendChild(s);
+  });
+  return _po;
+}
+
+function buyPackage(pkg){
+  var paymentId='sz-'+Date.now()+'-'+randCode(5).toLowerCase();
+  loadPortOne().then(function(P){
+    return P.requestPayment({
+      storeId: CF.PORTONE_STORE_ID,
+      channelKey: CF.PORTONE_CHANNEL_KEY,
+      paymentId: paymentId,
+      orderName: '사주동물원 🥕 '+pkg.carrots+'당근 ('+pkg.name+')',
+      totalAmount: pkg.won,
+      currency: 'KRW',
+      payMethod: CF.PORTONE_PAY_METHOD || 'CARD',
+      customer: { fullName: U.nick, email: U.email || undefined }
+    });
+  }).then(function(r){
+    if(r && r.code) throw new Error(r.message||'결제가 취소됐어');
+    /* 서버(Edge Function)에서 포트원 결제내역 검증 → 당근 지급 */
+    var s=SB.session();
+    return fetch(SB.fn()+'/verify-payment',{
+      method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+(s&&s.access_token||'')},
+      body: JSON.stringify({paymentId:paymentId, packageId:pkg.id})
+    }).then(function(r2){ return r2.json().then(function(d){ if(!r2.ok) throw new Error(d.error||'결제 검증 실패'); return d; }); });
+  }).then(function(res){
+    var got=(res && res.carrots)||pkg.carrots;
+    return SB.profile().then(function(){
+      toast('🥕 '+got+'당근 충전 완료!'); openWallet();
+    });
+  }).catch(function(e){
+    toast(e && e.message ? e.message : '결제 실패');
+  });
+}
+
+/* =====================================================================
+   🐾 발도장 추천제도
+   ===================================================================== */
+function inviteCode(){ return U ? U.refCode : ''; }
+function inviteLink(){
+  if(!U) return location.origin+location.pathname;
+  return location.origin+location.pathname+'?ref='+encodeURIComponent(U.refCode);
+}
+function exchangePaw(){
+  if(!U) { openAuth(); return; }
+  if(paw()<PAW_PER_CARROT){ toast('발도장 '+PAW_PER_CARROT+'개 모여야 1당근이야. 지금 '+paw()+'개'); return; }
+  if(isDemo()){
+    U.paw -= PAW_PER_CARROT; U.carrot += 1; saveDB();
+    toast('🐾→🥕 발도장 '+PAW_PER_CARROT+'개를 당근 1개로 바꿈');
+    openWallet(); return;
+  }
+  SB.call('/rest/v1/rpc/exchange_paw_stamps',{method:'POST',body:{}})
+    .then(function(res){
+      var t=Array.isArray(res)?res[0]:res;
+      toast('🐾→🥕 발도장 '+PAW_PER_CARROT+'개를 당근 1개로 바꿈');
+      return SB.profile();
+    }).then(function(){ openWallet(); })
+    .catch(function(e){ toast(e.message||'교환 실패'); });
+}
+
+/* =====================================================================
+   🔓 유료 메뉴 해금
+   ===================================================================== */
+function requireUnlock(menu, onOk){
+  if(!menu || !menu.carrot || unlocked(menu.id)){ onOk(); return; }
+  if(!U){ openAuth('login', function(){ requireUnlock(menu, onOk); }); return; }
+  if(carrot() >= menu.carrot) showUnlockConfirm(menu, onOk);
+  else showInsufficient(menu);
+}
+
+function showUnlockConfirm(menu, onOk){
+  closeUnlock();
+  var d=document.createElement('div');
+  d.id='unlockModal'; d.className='unlock-modal';
+  d.innerHTML=''+
+  '<div class="um-back"></div>'+
+  '<div class="um-box" role="dialog" aria-modal="true">'+
+    '<span class="um-ico">🥕</span>'+
+    '<h3>'+menu.carrot+'당근 써서 열까?</h3>'+
+    '<p class="um-sub">'+esc(menu.title)+'</p>'+
+    '<div class="um-bal"><span>지금 <b>🥕 '+carrot()+'</b></span><span class="um-arrow">→</span>'+
+      '<span>쓰고 나면 <b>🥕 '+(carrot()-menu.carrot)+'</b></span></div>'+
+    '<p class="um-note">한 번 열면 계속 볼 수 있음. 다시 사지 않아도 됨.</p>'+
+    '<div class="um-btns"><button type="button" class="um-ok" id="umOk">'+menu.carrot+'당근 쓰고 열기</button>'+
+      '<button type="button" class="um-no" id="umNo">닫기</button></div>'+
+  '</div>';
+  document.body.appendChild(d);
+  syncScroll();
+  d.querySelector('.um-back').addEventListener('click',closeUnlock);
+  d.querySelector('#umNo').addEventListener('click',closeUnlock);
+  d.querySelector('#umOk').addEventListener('click',function(){
+    var btn=this; btn.disabled=true;
+    if(isDemo()){
+      if(carrot()<menu.carrot){ closeUnlock(); showInsufficient(menu); return; }
+      U.carrot-=menu.carrot; if((U.unlocked||[]).indexOf(menu.id)<0) U.unlocked.push(menu.id);
+      saveDB(); closeUnlock();
+      toast('🥕 '+menu.carrot+'당근 썼어. 이제 계속 볼 수 있음');
+      onOk();
+      return;
+    }
+    SB.call('/rest/v1/rpc/unlock_menu_with_carrots',{method:'POST',body:{p_menu_id:menu.id,p_price:menu.carrot}})
+      .then(function(res){
+        var t=Array.isArray(res)?res[0]:res;
+        if(t===false) throw new Error('당근이 부족해');
+        return SB.profile();
+      }).then(function(){
+        closeUnlock(); toast('🥕 '+menu.carrot+'당근 썼어. 이제 계속 볼 수 있음'); onOk();
+      }).catch(function(e){ btn.disabled=false; toast(e.message||'해금 실패'); });
+  });
+}
+
+function showInsufficient(menu){
+  closeUnlock();
+  var need=menu.carrot-carrot();
+  var d=document.createElement('div');
+  d.id='unlockModal'; d.className='unlock-modal';
+  d.innerHTML=''+
+  '<div class="um-back"></div>'+
+  '<div class="um-box" role="dialog" aria-modal="true">'+
+    '<span class="um-ico">🥕</span>'+
+    '<h3>당근이 '+need+'개 모자라</h3>'+
+    '<p class="um-sub">'+esc(menu.title)+' · '+menu.carrot+'당근 필요</p>'+
+    '<div class="um-bal"><span>지금 <b>🥕 '+carrot()+'</b></span><span class="um-arrow">→</span>'+
+      '<span>필요 <b>🥕 '+menu.carrot+'</b></span></div>'+
+    '<p class="um-note">충전소에서 사거나, 친구 초대해서 🐾 발도장으로 바꿔도 됨.</p>'+
+    '<div class="um-btns"><button type="button" class="um-ok" id="umGo">🥕 당근 충전소 가기</button>'+
+      '<button type="button" class="um-no" id="umNo">닫기</button></div>'+
+  '</div>';
+  document.body.appendChild(d);
+  syncScroll();
+  d.querySelector('.um-back').addEventListener('click',closeUnlock);
+  d.querySelector('#umNo').addEventListener('click',closeUnlock);
+  d.querySelector('#umGo').addEventListener('click',function(){ closeUnlock(); openWallet(); });
+}
+
+/* =====================================================================
+   지갑 / 충전소 모달
+   ===================================================================== */
+function pkgHTML(p,i){
+  var clear=p.tag && p.tag.indexOf('올클리어')>=0;
+  return '<button type="button" class="pkg'+(p.best?' best':'')+(clear?' major':'')+'" data-pkg="'+p.id+'">'+
+    '<span class="pkg-name">'+esc(p.name)+(p.badge?'<b class="pkg-badge">'+esc(p.badge)+'</b>':'')+'</span>'+
+    '<span class="pkg-carrot">🥕 '+p.carrots+'</span>'+
+    '<span class="pkg-deal">'+(p.bonus? p.add+'+'+p.bonus+' 덤 · ' : '')+'개당 '+won(p.unit)+'원</span>'+
+    '<span class="pkg-won">'+won(p.won)+'원</span>'+
+    (clear?'<span class="pkg-tag">전체메뉴 올클리어 가능</span>':'')+
+  '</button>';
+}
+
+function openWallet(){
+  closeWallet();
+  var logged=!!U;
+  var myPaw=logged?paw():0;
+  var canEx=myPaw>=PAW_PER_CARROT;
+  var d=document.createElement('div');
+  d.id='walletModal'; d.className='wallet-modal';
+  d.innerHTML=''+
+  '<div class="wm-back"></div>'+
+  '<div class="wm-box" role="dialog" aria-modal="true" aria-label="내 지갑 · 당근 충전소">'+
+    '<div class="wm-head">'+
+      '<button type="button" class="am-x" id="wmX" aria-label="닫기">✕</button>'+
+      '<span class="wm-tag">MY ZOO WALLET</span>'+
+      (logged
+        ? '<div class="wm-bal"><span class="wm-chip c">🥕 <b>'+carrot()+'</b></span><span class="wm-chip p">🐾 <b>'+myPaw+'</b></span></div>'+
+          '<p class="wm-who">'+esc(U.nick)+'님 · 당근 1개 = '+won(CARROT_WON)+'원</p>'
+        : '<div class="wm-bal"><span class="wm-chip c">🥕 <b>0</b></span><span class="wm-chip p">🐾 <b>0</b></span></div>'+
+          '<p class="wm-who">로그인하면 당근이랑 발도장이 여기 쌓임</p>')+
+    '</div>'+
+    '<div class="wm-body">'+
+      (logged?'':'<button type="button" class="wm-login" id="wmLogin">로그인 / 3초 가입하고 시작하기</button>')+
+      '<div class="wm-sec"><span class="wm-lb">🥕 당근 충전소</span><span class="wm-lbnote">1당근 = '+won(CARROT_WON)+'원</span></div>'+
+      '<div class="pkg-grid">'+PK.map(pkgHTML).join('')+'</div>'+
+      '<p class="wm-calc">유료 메뉴 9종 = <b>총 24당근</b>('+won(24*CARROT_WON)+'원어치). <b>대주주</b> 한 번이면 전체 올클리어.</p>'+
+
+      '<div class="ref-card">'+
+        '<div class="ref-h"><span class="ref-t">🐾 발도장 추천제도</span>'+
+          '<span class="ref-paw">🐾 '+(logged?myPaw:0)+'</span></div>'+
+        '<p class="ref-rule">친구 하나 데려오면 <b>발도장 1개</b>. <b>3개</b> 모으면 <b>🥕 1당근</b>으로 바꿔줌.</p>'+
+        '<div class="ref-linkrow">'+
+          '<input id="refLink" type="text" readonly value="'+esc(logged?inviteLink():'로그인하면 내 초대 링크 나옴')+'">'+
+          '<button type="button" class="ref-copy" id="refCopy">복사</button>'+
+        '</div>'+
+        '<div class="ref-ex">'+
+          '<div class="ref-prog">'+
+            '<span class="ref-dots">'+(logged?pawDots(canEx?PAW_PER_CARROT:myPaw):'○○○')+'</span>'+
+            '<span class="ref-cnt"><b>'+(logged?(canEx?PAW_PER_CARROT:myPaw):0)+'</b>/'+PAW_PER_CARROT+'</span>'+
+          '</div>'+
+          '<button type="button" class="ref-btn" id="refEx"'+(canEx&&logged?'':' disabled')+'>🥕 1당근으로 교환</button>'+
+        '</div>'+
+        '<ul class="ref-tips">'+
+          '<li>친구 가입 1명 = 🐾 1개 <b>(한도 없음)</b></li>'+
+          '<li>초대한 친구가 <b>처음 충전</b>하면 🥕 1당근 보너스</li>'+
+        '</ul>'+
+      '</div>'+
+
+      (isDemo()
+        ? '<div class="demo-box">'+
+            '<b>🧪 데모 모드</b>'+
+            '<p>지금은 키 연결 전이라 결제·가입이 이 기기에만 저장됨. 아래로 흐름만 미리 눌러봐.</p>'+
+            '<div class="demo-btns">'+
+              '<button type="button" data-demo="paw">친구 가입 +1🐾</button>'+
+              '<button type="button" data-demo="bonus">친구 첫충전 +1🥕</button>'+
+            '</div>'+
+          '</div>'
+        : '')+
+    '</div>'+
+    (logged?'<div class="wm-foot"><button type="button" class="wm-out" id="wmOut">로그아웃</button></div>':'')+
+  '</div>';
+  document.body.appendChild(d);
+  syncScroll();
+
+  d.querySelector('#wmX').addEventListener('click',closeWallet);
+  d.querySelector('.wm-back').addEventListener('click',closeWallet);
+
+  d.querySelectorAll('[data-pkg]').forEach(function(b){
+    b.addEventListener('click',function(){ charge(b.getAttribute('data-pkg')); });
+  });
+
+  var lk=d.querySelector('#wmLogin');
+  if(lk) lk.addEventListener('click',function(){ closeWallet(); openAuth('login', function(){ openWallet(); }); });
+
+  var cp=d.querySelector('#refCopy');
+  if(cp) cp.addEventListener('click',function(){
+    if(!U){ openAuth(); return; }
+    copyText(inviteLink()).then(function(){ toast('내 초대 링크 복사됨 · 친구한테 붙여넣어 줘'); })
+      .catch(function(){ window.prompt('내 초대 링크', inviteLink()); });
+  });
+
+  var ex=d.querySelector('#refEx');
+  if(ex) ex.addEventListener('click',exchangePaw);
+
+  d.querySelectorAll('[data-demo]').forEach(function(b){
+    b.addEventListener('click',function(){
+      if(!U){ openAuth(); return; }
+      var k=b.getAttribute('data-demo');
+      if(k==='paw'){ U.paw+=PAW_PER_REF; saveDB(); toast('🧪 데모 · 친구 가입 1명 → 🐾 발도장 +1'); }
+      else { U.carrot+=REF_BONUS; saveDB(); toast('🧪 데모 · 친구 첫 충전 보너스 → 🥕 +1'); }
+      openWallet();
+    });
+  });
+
+  var out=d.querySelector('#wmOut');
+  if(out) out.addEventListener('click',function(){
+    DB.cur=null; U=null; saveDB(); closeWallet(); toast('로그아웃했어. 또 봐 🦁');
+  });
+}
+
+function pawDots(filled){
+  var m=Math.max(0,Math.min(PAW_PER_CARROT, filled|0)), o='';
+  for(var i=0;i<PAW_PER_CARROT;i++) o+=(i<m?'●':'○');
+  return o;
+}
+
+/* =====================================================================
+   상단 헤더 (내 당근 / 로그인)
+   ===================================================================== */
+function renderHeader(){
+  var b=$('#walletBtn'); if(!b) return;
+  if(U){
+    b.className='wallet-btn on';
+    b.setAttribute('aria-label','내 지갑 열기. 당근 '+carrot()+'개, 발도장 '+paw()+'개');
+    b.innerHTML='<span class="wb-chip c">🥕 <b>'+carrot()+'</b></span><span class="wb-sep"></span><span class="wb-chip p">🐾 <b>'+paw()+'</b></span>';
+  }else{
+    b.className='wallet-btn';
+    b.setAttribute('aria-label','로그인 또는 내 당근 열기');
+    b.innerHTML='<span class="wb-ico">🥕</span><span class="wb-t">로그인 / 내 당근</span>';
+  }
+}
+
+/* =====================================================================
+   이벤트 리스너 (app.js가 메뉴 배지 갱신에 사용)
+   ===================================================================== */
+var listeners=[];
+function emit(){ listeners.forEach(function(f){ try{ f(); }catch(e){ console.warn(e); } }); }
+
+/* =====================================================================
+   부트
+   ===================================================================== */
+function boot(){
+  /* ?ref= 초대 코드 기억 → 가입 시 발도장 +1 */
+  var m=location.search.match(/[?&]ref=([A-Za-z0-9]+)/);
+  if(m && !U){
+    try{ localStorage.setItem(LSR, m[1].toUpperCase()); }catch(e){}
+    setTimeout(function(){ toast('🎟️ 친구 초대 코드로 접속함 · 가입하면 친구한테 🐾 발도장 +1'); },900);
+  }
+  var b=$('#walletBtn');
+  if(b) b.addEventListener('click',function(){ U?openWallet():openAuth('login',function(){ openWallet(); }); });
+  renderHeader();
+  /* 다른 탭에서 로그인/충전하면 맞춰 갱신 */
+  window.addEventListener('storage',function(e){
+    if(e.key===LSK){ DB=loadDB(); U=DB.cur?DB.accounts[DB.cur]:null; renderHeader(); emit(); }
+  });
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot);
+else boot();
+
+/* =====================================================================
+   공개 API
+   ===================================================================== */
+window.SZACC={
+  isDemo:isDemo,
+  user:function(){ return U?{nick:U.nick,email:U.email,provider:U.provider,code:U.refCode}:null; },
+  carrot:carrot,
+  paw:paw,
+  unlocked:unlocked,
+  packages:PK,
+  carrotWon:CARROT_WON,
+  openAuth:openAuth,
+  openWallet:openWallet,
+  requireUnlock:requireUnlock,
+  exchangePaw:exchangePaw,
+  inviteLink:inviteLink,
+  on:function(fn){ listeners.push(fn); },
+  refresh:function(){ renderHeader(); emit(); }
+};
+})();

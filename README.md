@@ -1,11 +1,14 @@
 # 🦁 사주동물원 (sajuzoo)
 
-생년월일만 넣으면 사육사가 개체를 분류해주는 병맛 사주 웹앱. 로그인 없음, 무료.
+생년월일만 넣으면 사육사가 개체를 분류해주는 병맛 사주 웹앱. 무료 본캐(`free`)는 로그인 없이 바로,
+유료 9종은 🥕 당근을 사서 연다.
 
 - 라이브: https://with-hj.github.io/sajuzoo/
 - 만세력·원국 계산: 사주봄(`with-hj/sajubom`)의 `engine.js` 계산부를 그대로 발췌 (`engine.js`)
-- 콘텐츠: `content.js` (동물 10종 정의 + 무료 관찰 일지 + 유료 메뉴 5종 빌더)
+- 콘텐츠: `content.js` (동물 10종 정의 + 무료 관찰 일지 + 유료 메뉴 9종 빌더)
 - 화면: `index.html` · `style.css` · `app.js`
+- 계정·지갑: `config.js`(키 설정) · `account.js`(4종 로그인·당근·발도장·포트원)
+- 백엔드: `supabase/schema.sql` · `supabase/functions/verify-payment` · `supabase/functions/naver-auth`
 
 ## v2 (MZ 리뉴얼)
 
@@ -30,7 +33,55 @@
 `{ lead:[...], blocks:[{h, ps:[...]}], banner? }`를 반환하면 화면·잠금·미리보기가 자동으로 붙는다.
 테마 그리드에 노출하려면 `index.html`의 `.theme` 버튼에 `data-menu="{id}"`를 같은 id로 달면 된다.
 
+## 🥕 당근 경제 (v66)
+
+1당근 = **600원**. 유료 9종 합계 **24당근(14,400원어치)**, 대주주 패키지 1개면 전체 올클리어.
+
+| 메뉴 | id | 당근 | 정가 상당 |
+|---|---|---|---|
+| 2027년 어떻게 버팀? | `newyear` | 4 | 2,400원 |
+| 발정기 주의보 | `love` | 2 | 1,200원 |
+| 동물원 합사 테스트 | `habsa` | 3 | 1,800원 |
+| 야생 방생 타이밍 | `escape` | 3 | 1,800원 |
+| 사료값 털이범 추적 | `money` | 4 | 2,400원 |
+| 전애인 소각장 | `exlove` | 2 | 1,200원 |
+| 미래 배우자 사육 설명서 | `spouse` | 1 | 600원 |
+| 배터리 1% 방전주의보 | `battery` | 2 | 1,200원 |
+| 합격자 명단에 내 이름 있을까? | `exam` | 3 | 1,800원 |
+
+충전 패키지 4종(`config.js` 의 `PACKAGES`)
+
+| 이름 | 당근 | 금액 | 개당 |
+|---|---|---|---|
+| 맛보기 | 2 | 1,200원 | 600원 |
+| 찍먹 | 5+1 = 6 | 3,000원 | 500원 |
+| 단골 BEST | 10+3 = 13 | 6,000원 | 462원 |
+| 대주주 | 16+8 = 24 | 9,600원 | 400원 (전체메뉴 올클리어 가능) |
+
+🐾 **발도장 추천제도** — 내 초대 링크(`?ref=내코드`)로 친구가 가입하면 발도장 +1(한도 없음),
+3개 모으면 🥕 1당근으로 교환, 초대한 친구가 **처음 충전**하면 🥕 1당근 보너스.
+
+## 동작 모드 (키 연결 전/후)
+
+| 모드 | 조건 | 동작 |
+|---|---|---|
+| **데모** (지금) | `config.js` 의 `SUPABASE_URL` 이 빈 문자열 | localStorage(`sz.db.v66`)에만 저장. 4종 로그인·충전·발도장 교환·해금 전부 클릭으로 시연 가능. 충전은 "모의 적립" 토스트만 뜨고 실제 결제창 없음. 지갑 하단 🧪 데모 박스로 친구 가입(+1🐾)·첫 충전(+1🥕)을 흉내 낼 수 있음 |
+| **운영** | `SUPABASE_URL`·`SUPABASE_ANON_KEY` 입력 | Supabase Auth(카카오·구글 OAuth, 이메일 비번, 네이버 = `naver-auth` 함수) 로그인, `profiles`/`carrot_transactions`/`referrals`/`unlocked_menus` + RLS, 해금·교환은 RPC만 |
+| **결제** | `PORTONE_STORE_ID`·`PORTONE_CHANNEL_KEY` 입력 | PortOne v2 `requestPayment` → `verify-payment` Edge Function이 결제 조회→금액 대조→당근 지급(중복 방지) |
+
+### 운영 전환 순서
+
+1. Supabase 프로젝트 생성 → `supabase/schema.sql` 실행(트리거·RPC·RLS 포함)
+2. Auth > Providers 에서 Kakao / Google 사용 설정(리다이렉트: `https://with-hj.github.io/sajuzoo/`)
+3. `supabase functions deploy verify-payment naver-auth --no-verify-jwt` 후
+   `supabase secrets set PORTONE_API_SECRET=...`
+4. 네이버 개발자센터 앱 등록(Callback URL = 사이트 URL) → `NAVER_CLIENT_ID` 입력
+5. `config.js` 의 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `PORTONE_STORE_ID`, `PORTONE_CHANNEL_KEY` 채우기
+   → 새로고침하면 자동으로 운영 모드(코드 수정 불필요)
+
 ## 검수용 미리보기
 
-`?preview=1` — 모든 유료 메뉴가 잠금 없이 전체 공개된다. (톤 검수용, PG 연동 전)
+`?preview=1` — 로그인·당근 없이 모든 유료 메뉴가 전체 공개된다. (톤 검수용)
 정적 자산은 `index.html`에서 `?v=` 쿼리로 캐시를 무효화한다. 배포 후 화면이 안 바뀌면 이 번호를 올린다.
+
+`?ref=CODE` — 친구 초대 링크. 코드는 localStorage에 기억됐다가 가입 시 추천인에게 발도장 +1.

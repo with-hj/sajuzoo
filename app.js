@@ -474,16 +474,32 @@ var TONES=[{c:'#FF2E93',b:'#FFE8F3'},{c:'#1B62D6',b:'#E6F4FF'},{c:'#5E7A00',b:'#
             {c:'#0F172A',b:'#EEF1F8'},{c:'#0C8F41',b:'#E8FBF0'}];
 function menuCardHTML(m,i){
   var t=TONES[(i||0)%TONES.length];
+  var own=(window.SZACC && m.carrot && SZACC.unlocked(m.id)) ? '<span class="mc-own">해금됨</span>' : '';
+  var price=(m.carrot>0) ? '<span class="mc-price">🥕 '+m.carrot+'당근</span>' : '';
   return '<button class="menu-card" id="menu-'+m.id+'" data-id="'+m.id+'">'+
     '<span class="mc-top">'+
       '<span class="mc-no">'+m.no+'</span>'+
       '<span class="mc-emoji">'+m.emoji+'</span>'+
       '<span class="mc-tag" style="color:'+t.c+';background:'+t.b+'">'+esc(m.tag)+'</span>'+
-      '<span class="mc-price">'+m.price.toLocaleString()+'원</span>'+
+      own + price +
     '</span>'+
     '<span class="mc-title">'+esc(m.title)+'</span>'+
     '<span class="mc-sub">'+esc(m.sub)+'</span>'+
   '</button>';
+}
+
+/* 해금 상태가 바뀌면 결과 화면 메뉴 카드에 '해금됨' 배지를 맞춰준다 */
+function refreshMenuBadges(){
+  if(!window.SZACC) return;
+  Z.MENUS.forEach(function(m){
+    var el=document.getElementById('menu-'+m.id); if(!el) return;
+    var top=el.querySelector('.mc-top'); if(!top) return;
+    var own=top.querySelector('.mc-own'), pr=top.querySelector('.mc-price');
+    if(m.carrot && SZACC.unlocked(m.id)){
+      if(!own){ own=document.createElement('span'); own.className='mc-own'; own.textContent='해금됨'; top.insertBefore(own,pr); }
+      el.classList.add('owned');
+    }else if(own){ own.remove(); el.classList.remove('owned'); }
+  });
 }
 
 /* ---------------- 테마 선택 ---------------- */
@@ -513,11 +529,24 @@ function closeSheet(){
   document.body.style.overflow='';
 }
 
+/* 유료 메뉴는 열기 전에 해금 확인: 로그인 → 당근 확인 → 차감 → 열람 */
 function openMenu(m,ctx,partner){
+  if(m.id!=='free' && m.carrot && !state.preview && !(window.SZACC && SZACC.unlocked(m.id))){
+    if(!window.SZACC){ toast('지갑을 못 불러옴. 새로고침 해줘.'); return; }
+    SZACC.requireUnlock(m, function(){
+      refreshMenuBadges();
+      openMenuBody(m,ctx,partner);
+    });
+    return;
+  }
+  openMenuBody(m,ctx,partner);
+}
+
+function openMenuBody(m,ctx,partner){
   var r;
   try{ r=m.build(ctx, partner); }catch(e){ console.error(e); r={lead:['풀이를 못 뽑음. 다시 시도해줘.'],blocks:[]}; }
-  var price=m.price.toLocaleString()+'원';
-  var open = state.preview;
+  var price=(m.carrot>0) ? '🥕 '+m.carrot+'당근' : (m.price?m.price.toLocaleString()+'원':'FREE 🐾');
+  var open = state.preview || (m.id==='free') || (window.SZACC && SZACC.unlocked(m.id));
   var body;
 
   var banner = r.banner ? '<div class="culprit"><span class="cl-lb">'+esc(r.banner.sub)+'</span>'+
@@ -575,24 +604,19 @@ function openMenu(m,ctx,partner){
         '<div class="blurred" aria-hidden="true">'+content+'</div>'+
         '<div class="lock">'+
           '<span class="lock-ico">🔒</span>'+
-          '<b>여기부터는 사료값 내야 보임</b>'+
-          '<span class="lock-sub">'+price+' · 결제 연동 준비 중</span>'+
-          '<span class="lock-note">아래 [전체 미리보기]로 톤 확인 가능</span>'+
+          '<b>여기부터는 당근 내야 보임</b>'+
+          '<span class="lock-sub">'+price+' · 한 번 열면 계속 봄</span>'+
+          '<span class="lock-note">지금 🥕 '+(window.SZACC?SZACC.carrot():0)+'당근 있음</span>'+
         '</div>'+
       '</div>';
   }
-  openSheet(sheetHead(m,price)+'<div class="sheet-body">'+body+'</div>'+sheetFoot(m,open));
+  openSheet(sheetHead(m,price)+'<div class="sheet-body">'+body+'</div>'+sheetFoot(m,open,price));
   if(!open){
-    $('#btnPreview').addEventListener('click',function(){
-      var sh=$('#sheet');
-      var ls=sh.querySelector('.lockshell'); if(ls) ls.remove();
-      var f=document.createElement('div');
-      f.className='full'; f.innerHTML=content+'<p class="pv-note">테스트 미리보기 · 결제 전 전체 공개 상태</p>';
-      var sb=sh.querySelector('.sheet-body'); if(sb) sb.appendChild(f);
-      var sp=sh.querySelector('.sheet-price'); if(sp) sp.textContent=price+' · 미리보기 공개';
-      var n=document.createElement('div'); n.className='sf-note'; n.textContent='전체 공개 상태';
-      this.replaceWith(n);
-      sh.querySelector('.sheet-body').scrollTop=0;
+    var bb=$('#btnBuy');
+    if(bb) bb.addEventListener('click',function(){
+      closeSheet();
+      if(!window.SZACC) return;
+      SZACC.requireUnlock(m, function(){ refreshMenuBadges(); openMenuBody(m,ctx,partner); });
     });
   }
 }
@@ -769,10 +793,10 @@ function sheetHead(m,price){
     '<h3>'+esc(m.title)+'</h3>'+
   '</div>';
 }
-function sheetFoot(m,open){
+function sheetFoot(m,open,price){
   return '<div class="sheet-foot">'+
       (open?'<span class="sf-note">전체 공개 상태</span>':
-            '<button class="btn-buy" id="btnPreview">전체 미리보기 열기</button>')+
+            '<button class="btn-buy" id="btnBuy">'+price+'으로 열기</button>')+
       '<button class="btn-ghost" id="sheetClose">닫기</button>'+
     '</div>';
 }
@@ -1168,6 +1192,9 @@ function nudgeVideos(){
 function init(){
   fillSelects();
   setCal('solar');
+
+  /* 지갑·해금 상태가 바뀌면 메뉴 카드 배지 갱신 */
+  if(window.SZACC){ SZACC.on(function(){ refreshMenuBadges(); }); }
 
   $$('.cal-tog button').forEach(function(b){
     b.addEventListener('click',function(){ setCal(b.getAttribute('data-cal')); });
