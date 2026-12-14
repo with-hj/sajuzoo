@@ -1153,6 +1153,56 @@ function closeShareSheet(){
 }
 function share(ctx){ openShareSheet(ctx); }
 
+/* ---------------- 카카오톡 공유 (JavaScript SDK · v83) ----------------
+   · SDK는 화면이 뜬 뒤 비동기로 붙임 — 카톡 CDN이 느리거나 막혀도 사이트는 그대로 뜸
+   · 실패하면 예전처럼 OS 공유(navigator.share) → 링크 복사 순서로 내려감
+   · 카톡 카드 모양은 shareKakao() 한 곳에서 만들어, 결과 공유와 친구 초대가 같이 씀 */
+var KAKAO_SRC='https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js';
+var KAKAO_SRI='sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj';
+var KAKAO_KEY=(window.SZCONF&&window.SZCONF.KAKAO_JS_KEY)||'';
+var KASSET=(window.SZCONF&&window.SZCONF.KAKAO_ASSET_BASE)||'https://with-hj.github.io/sajuzoo/assets/';
+var KAKAO_STATE='idle';   /* idle | loading | ready | off */
+var kakaoWait=[];
+
+function kakaoReady(){
+  try{ return !!(KAKAO_STATE==='ready' && window.Kakao && Kakao.Share && Kakao.isInitialized && Kakao.isInitialized()); }
+  catch(e){ return false; }
+}
+function kakaoFlush(){
+  var q=kakaoWait; kakaoWait=[];
+  for(var i=0;i<q.length;i++){ try{ q[i](kakaoReady()); }catch(e){} }
+}
+function kakaoLoad(cb){
+  if(typeof cb==='function') kakaoWait.push(cb);
+  if(KAKAO_STATE==='ready'||KAKAO_STATE==='off'){ kakaoFlush(); return; }
+  if(KAKAO_STATE==='loading') return;
+  if(!KAKAO_KEY){ KAKAO_STATE='off'; kakaoFlush(); return; }
+  KAKAO_STATE='loading';
+  var s=document.createElement('script');
+  s.async=true; s.crossOrigin='anonymous'; s.integrity=KAKAO_SRI; s.src=KAKAO_SRC;
+  s.onload=function(){
+    try{ if(window.Kakao && !Kakao.isInitialized()) Kakao.init(KAKAO_KEY); }catch(e){}
+    KAKAO_STATE=kakaoReady()?'ready':'off';
+    kakaoFlush();
+  };
+  s.onerror=function(){ KAKAO_STATE='off'; kakaoFlush(); };
+  document.head.appendChild(s);
+}
+/* 카톡 피드 카드 한 장 — 성공하면 true */
+function shareKakao(o){
+  if(!kakaoReady()) return false;
+  var link={ mobileWebUrl:o.url, webUrl:o.url };
+  try{
+    Kakao.Share.sendDefault({
+      objectType:'feed',
+      content:{ title:o.title, description:o.desc, imageUrl:o.imgUrl, link:link },
+      buttons:[{ title:o.btnText||'나도 본캐 찾기', link:link }]
+    });
+    return true;
+  }catch(e){ return false; }
+}
+window.SZKAKAO={ load:kakaoLoad, ready:kakaoReady, share:shareKakao, assetBase:KASSET, state:function(){ return KAKAO_STATE; } };
+
 function openShareSheet(ctx){
   var a=ctx.animal;
   var url=shareURL(ctx);
@@ -1189,8 +1239,18 @@ function openShareSheet(ctx){
       .catch(function(){ window.prompt('링크 복사', url); });
   });
 
-  /* 2) 카카오톡 */
+  /* 2) 카카오톡 — 진짜 카톡 카드(Kakao.Share.sendDefault) 먼저, 안 되면 OS 공유 → 링크 복사 */
   d.querySelector('#smKakao').addEventListener('click',function(){
+    if(shareKakao({
+      title:'사주동물원 · '+a.name,
+      desc:'내 사주 본캐 '+a.name+' 나옴ㅋㅋ 너도 해봐!',
+      imgUrl:KASSET+(a.file||'t-kong-clean.jpg'),
+      url:url,
+      btnText:'나도 본캐 찾기'
+    })){
+      setTimeout(close,320);
+      return;
+    }
     if(isMobileShare() && navigator.share){
       navigator.share({title:'사주동물원 · '+a.name, text:'내 사주 본캐 '+a.name+' 나옴ㅋㅋ 너도 해봐!', url:url})
         .then(close)
@@ -1314,6 +1374,9 @@ function init(){
   fillSelects();
   setCal('solar');
 
+  /* 카톡 공유 SDK는 화면을 막지 않게 뒤에서 붙여둔다 (첫 공유 때 바로 뜨게) */
+  kakaoLoad();
+
   /* 지갑·해금 상태가 바뀌면 메뉴 카드 배지·드로어 프로필 갱신 */
   if(window.SZACC){ SZACC.on(function(){ refreshMenuBadges(); drProfileRender(); }); }
 
@@ -1357,8 +1420,8 @@ function init(){
           '<button type="button" class="dr-out" data-dr="logout">로그아웃</button>'+
         '</div>'+
         '<div class="dr-bal">'+
-          '<span class="drb c"><img class="sz-ico" src="assets/icon-carrot.png?v=82" alt="" width="16" height="16"><b>'+SZACC.carrot()+'</b></span>'+
-          '<span class="drb p"><img class="sz-ico" src="assets/icon-paw.png?v=82" alt="" width="16" height="16"><b>'+SZACC.paw()+'</b></span>'+
+          '<span class="drb c"><img class="sz-ico" src="assets/icon-carrot.png?v=83" alt="" width="16" height="16"><b>'+SZACC.carrot()+'</b></span>'+
+          '<span class="drb p"><img class="sz-ico" src="assets/icon-paw.png?v=83" alt="" width="16" height="16"><b>'+SZACC.paw()+'</b></span>'+
         '</div>';
     }else{
       box.innerHTML=

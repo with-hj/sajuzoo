@@ -995,6 +995,12 @@ p,li,td,th,.li-s,.li-lb,.hook-l,.sl,.st-d,.st-t,.card-note,.pz-note,.body-p,.sum
   color:var(--gray-600);background:#fff;border:1.5px solid var(--gray-200);border-radius:11px;
 }
 .ref-copy{flex:0 0 58px;height:40px;border:0;border-radius:11px;background:var(--navy);color:#fff;font-family:inherit;font-size:11.5px;font-weight:900}
+.ref-kakao{
+  display:block;width:100%;height:40px;margin:-2px 0 10px;
+  border:1.5px solid #FFC6DE;border-radius:11px;background:#fff;
+  color:#C2185B;font-family:inherit;font-size:12px;font-weight:900;letter-spacing:-.02em;
+}
+.ref-kakao:active{background:#FFF6FA}
 .ref-ex{display:flex;align-items:center;gap:8px}
 .ref-prog{display:flex;align-items:center;gap:5px;flex:0 0 auto}
 .ref-dots{font-size:13px;letter-spacing:2px;color:var(--pink);line-height:1}

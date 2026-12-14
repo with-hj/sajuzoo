@@ -19,6 +19,14 @@ window.SZCONF = {
   PORTONE_CHANNEL_KEY: '',          // 예: 'channel-key-xxxxxxxx'
   PORTONE_PAY_METHOD: 'CARD',       // CARD | EASY_PAY(카카오·네이버페이 간편결제)
 
+  /* ---- 카카오톡 공유 (JavaScript SDK · v83) ----
+     카카오 디벨로퍼스 앱 1693697 의 JavaScript 키.
+     [앱] > [플랫폼 키] > [JavaScript 키] > [JavaScript SDK 도메인]에
+     with-hj.github.io 가 등록돼 있어야 카톡 카드가 뜬다.
+     비우면 카톡 카드 없이 OS 공유 → 링크 복사 순서로 내려감 */
+  KAKAO_JS_KEY: '2545dd03eb7d28fc986c886135435922',
+  KAKAO_ASSET_BASE: 'https://with-hj.github.io/sajuzoo/assets/',
+
   /* ---- 네이버 로그인 (v71 켜짐) ---- */
   NAVER_CLIENT_ID: 'l6owZeHN72mEFHcZrsHo',
   NAVER_REDIRECT_URI: 'https://with-hj.github.io/sajuzoo/',   // 네이버 개발자센터 등록값과 동일하게
