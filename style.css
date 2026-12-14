@@ -899,9 +899,11 @@ p,li,td,th,.li-s,.li-lb,.hook-l,.sl,.st-d,.st-t,.card-note,.pz-note,.body-p,.sum
 .prov.naver{background:#03C75A;color:#fff;border-color:#02B152}
 .prov.google{background:#fff;color:#111;border-color:#E5E8EB;box-shadow:0 2px 8px rgba(15,23,42,.05)}
 .prov.email{background:#fff;color:#111;border:1.5px dashed #C9D2DC}
-.pv-ico{display:grid;place-items:center;width:18px;font-size:15px;font-style:normal;line-height:1}
-.pv-n{font-weight:900;font-size:15px}
-.pv-g{font-weight:900;font-size:15px;color:#4285F4}
+/* 브랜드 로고 SVG — 아이콘 박스는 18px 고정이라 4개 버튼 글자 시작선이 모두 같고, 안쪽 SVG만 16/18px로 중앙 정렬 */
+.pv-ico{display:inline-flex;align-items:center;justify-content:center;flex:0 0 18px;width:18px;height:18px;font-style:normal;line-height:1;overflow:visible}
+.pv-ico svg{display:block;width:18px;height:18px;overflow:visible}
+.pv-ico.pv-naver svg{width:16px;height:16px}
+.pv-ico.pv-mail{color:currentColor}
 .am-prov.collapse .prov:not(.email){height:44px;font-size:13.5px}
 
 .am-mail{margin-top:14px;border-top:1.5px dashed var(--gray-200);padding-top:14px}
