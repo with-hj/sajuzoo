@@ -31,7 +31,7 @@ window.SZCONF = {
     {id:'taste',   name:'맛보기',   add:2,  bonus:0, carrots:2,  won:1200, tag:'',          unit:600, best:false, badge:''},
     {id:'sip',     name:'찍먹',     add:5,  bonus:1, carrots:6,  won:3000, tag:'+1 덤',      unit:500, best:false, badge:'+1'},
     {id:'regular', name:'단골 사육사', add:10, bonus:3, carrots:13, won:6000, tag:'가장 많이 삼', unit:462, best:true,  badge:'BEST'},
-    {id:'major',   name:'동물원 대주주',   add:16, bonus:8, carrots:24, won:9600, tag:'전체메뉴 올클리어 가능', unit:400, best:false, badge:'👑'}
+    {id:'major',   name:'동물원 대주주',   add:16, bonus:8, carrots:24, won:9600, tag:'유료 9종 전체 올클리어 · 14,400원어치', unit:400, best:false, badge:'👑'}
   ],
 
   /* ---- 발도장 추천제도 ---- */
