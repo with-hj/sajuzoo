@@ -238,6 +238,85 @@ function buildCtx(input, R){
   return ctx;
 }
 
+/* ---------------- 태어난 지역 휠바 (v86) ---------------- */
+var REGION_KEY='sz.region.v1';
+function regionList(){
+  var l=(S&&S.REGIONS)?S.REGIONS:null;
+  return (l&&l.length)?l:[{code:'seoul',short:'서울',name:'서울·경기·인천',off:-32}];
+}
+function regionOf(code){
+  if(S&&S.regionOf) return S.regionOf(code);
+  var list=regionList();
+  for(var i=0;i<list.length;i++){ if(list[i].code===code) return list[i]; }
+  return list[0];
+}
+function loadRegion(){
+  try{ var c=localStorage.getItem(REGION_KEY); if(c) return regionOf(c).code; }catch(e){}
+  return 'seoul';
+}
+function regionNoteText(r){
+  return r.name+' · 태양시 '+(r.off<0?'−':'+')+Math.abs(r.off)+'분 보정';
+}
+/* 휠바: 좌우로 넘겨서 고르는 지역 셀렉트. 휠 안쪽을 스크롤해도 가운데 것고 고른다 */
+function wheelInit(wrap, opts){
+  if(!wrap) return null;
+  opts=opts||{};
+  var track=wrap.querySelector('.wheel-track');
+  if(!track) return null;
+  var list=regionList();
+  var cur=opts.code||list[0].code;
+  track.innerHTML=list.map(function(r){
+    return '<button type="button" class="wheel-i" role="option" data-r="'+r.code+'" aria-selected="false">'+esc(r.short)+'</button>';
+  }).join('');
+  var items=$$('.wheel-i', track);
+  function centerTo(code, smooth){
+    var b=null;
+    for(var i=0;i<items.length;i++){ if(items[i].getAttribute('data-r')===code) b=items[i]; }
+    if(!b) return;
+    var left=b.offsetLeft-(track.clientWidth-b.offsetWidth)/2;
+    if(left<0) left=0;
+    try{ track.scrollTo({left:left,behavior:smooth?'smooth':'auto'}); }catch(e){ track.scrollLeft=left; }
+  }
+  function paint(code, scroll){
+    cur=regionOf(code).code;
+    items.forEach(function(b){
+      var on=b.getAttribute('data-r')===cur;
+      b.classList.toggle('on',on);
+      b.setAttribute('aria-selected',on?'true':'false');
+    });
+    if(scroll) centerTo(cur,true);
+    if(opts.onChange) opts.onChange(regionOf(cur));
+  }
+  function nearest(){
+    var mid=track.scrollLeft+track.clientWidth/2, best=null, bd=1e9;
+    items.forEach(function(b){
+      var c=b.offsetLeft+b.offsetWidth/2, d=Math.abs(c-mid);
+      if(d<bd){ bd=d; best=b; }
+    });
+    return best?best.getAttribute('data-r'):cur;
+  }
+  var tid=null;
+  track.addEventListener('scroll',function(){
+    clearTimeout(tid);
+    tid=setTimeout(function(){
+      var c=nearest();
+      if(c && c!==cur) paint(c,false);
+    },90);
+  },{passive:true});
+  items.forEach(function(b){
+    b.addEventListener('click',function(){ paint(b.getAttribute('data-r'),true); });
+  });
+  track.addEventListener('keydown',function(e){
+    var codes=list.map(function(r){ return r.code; });
+    var i=codes.indexOf(cur);
+    if(e.key==='ArrowRight'){ e.preventDefault(); paint(codes[(i+1)%codes.length],true); }
+    else if(e.key==='ArrowLeft'){ e.preventDefault(); paint(codes[(i-1+codes.length)%codes.length],true); }
+  });
+  paint(cur,false);
+  setTimeout(function(){ centerTo(cur,false); },0);
+  return { value:function(){ return cur; }, set:function(c){ paint(c,false); centerTo(cur,false); } };
+}
+
 /* ---------------- 폼 ---------------- */
 function fillSelects(){
   var y=$('#f-year'), m=$('#f-month'), d=$('#f-day');
@@ -280,15 +359,19 @@ function readForm(){
     }catch(e){ err.textContent='음력 날짜를 못 바꿈. 양력/윤달 다시 확인해줘.'; return null; }
   }
   var hasTime = hv!=='';
+  var rg=(state.regionWheel?state.regionWheel.value():loadRegion());
+  var ro=regionOf(rg);
   return {
     name:name, y:sy, m:sm, d:sd, solarY:y, solarM:m, solarD:d,
     cal:cal, leap:leap, lunarAdj:lunarAdj,
-    hasTime:hasTime, hourIndex:hasTime?+hv:0, gender:g, tsoff:hasTime?-30:0
+    hasTime:hasTime, hourIndex:hasTime?+hv:0, gender:g,
+    regionCode:ro.code, regionName:ro.name, tsoff:hasTime?ro.off:0
   };
 }
 
 function computeFrom(inp){
-  var R=S.computeSaju({y:inp.y,m:inp.m,d:inp.d,hasTime:inp.hasTime,hourIndex:inp.hourIndex,gender:inp.gender,tsoff:inp.tsoff});
+  var R=S.computeSaju({y:inp.y,m:inp.m,d:inp.d,hasTime:inp.hasTime,hourIndex:inp.hourIndex,gender:inp.gender,
+                       tsoff:inp.tsoff,regionName:inp.regionName});
   return buildCtx(inp,R);
 }
 
@@ -315,7 +398,7 @@ function writeRecent(list){ try{ localStorage.setItem(BIRTH_KEY, JSON.stringify(
 function saveBirth(inp){
   var d={name:(inp.name||'').trim(), solarY:inp.solarY, solarM:inp.solarM, solarD:inp.solarD,
          cal:inp.cal||'solar', leap:!!inp.leap, hh:inp.hasTime?String(inp.hourIndex):'', gender:inp.gender||'f',
-         at:Date.now()};
+         rg:inp.regionCode||loadRegion(), at:Date.now()};
   var list=readRecent().filter(function(x){ return birthKey(x)!==birthKey(d); });
   list.unshift(d);
   writeRecent(list);
@@ -336,6 +419,7 @@ function fillBirth(d){
   try{ setCal(d.cal==='lunar'?'lunar':'solar'); }catch(e){}
   var lp=$('#f-leap'); if(lp) lp.classList.toggle('on', !!d.leap);
   set('f-hour', (d.hh!=='' && d.hh!==undefined) ? d.hh : '');
+  if(d.rg && state.regionWheel) state.regionWheel.set(d.rg);
   var gd=d.gender||'f';
   var gb=$('#f-gender'); if(gb) gb.setAttribute('data-g', gd);
   $$('#f-gender button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-g')===gd); });
@@ -391,10 +475,10 @@ var HOUR_LABEL=['자시 (23:30~01:29)','축시 (01:30~03:29)','인시 (03:30~05:
 
 function pillarHTML(ctx){
   var R=ctx.R, cols=[
-    {lb:'년주', idx:R.yIdx},
-    {lb:'월주', idx:R.mIdx},
-    {lb:'일주', idx:R.dIdx},
-    {lb:'시주', idx:R.hIdxP}
+    {lb:'해', idx:R.yIdx},
+    {lb:'달', idx:R.mIdx},
+    {lb:'나', idx:R.dIdx},
+    {lb:'시간', idx:R.hIdxP}
   ];
   var h='';
   cols.forEach(function(c,i){
@@ -415,6 +499,38 @@ function pillarHTML(ctx){
       '</div>';
   });
   return h;
+}
+
+function pairCards(list){
+  if(!list||!list.length) return '<p class="pa-scene">이 기운은 사주에 없어서 딱히 정해진 상대가 없음.</p>';
+  return list.map(function(x,i){
+    return (i?'<div class="pair-sep"></div>':'')+
+      '<div class="pair-an"><b>'+esc(x.name)+'</b><span>'+esc(x.tag||'')+'</span></div>'+
+      '<p class="pa-one">'+rich(x.one||'')+'</p>'+
+      '<p class="pa-scene">'+rich(x.scene||'')+'</p>';
+  }).join('');
+}
+
+/* 네 타고난 네 글자 / 기운은 — 한 줄씩 줄내림 블록 (v86) */
+function signHTML(sg){
+  if(!sg||!sg.groups) return '';
+  var h='<div class="blk-sign">';
+  sg.groups.forEach(function(g){
+    h+='<p class="sgn-h">'+richDot(g.h)+'</p><ul class="sgn-list">';
+    (g.rows||[]).forEach(function(r){
+      if(g.bar){
+        var pct=Math.min(100,Math.round((r.v/(g.max||3))*100));
+        h+='<li><span class="sgn-k">'+richDot(r.k)+'</span>'+
+           '<span class="sgn-bar"><i style="width:'+(pct||0)+'%"></i></span>'+
+           '<span class="sgn-n">'+richDot(r.v)+'</span></li>';
+      }else{
+        h+='<li><span class="sgn-k">'+richDot(r.k)+'</span><b class="sgn-v">'+richDot(r.v)+'</b></li>';
+      }
+    });
+    h+='</ul>';
+  });
+  if(sg.tip) h+='<span class="sgn-tip">'+richDot(sg.tip)+'</span>';
+  return h+'</div>';
 }
 
 function barsHTML(ctx){
@@ -474,15 +590,27 @@ function renderResult(ctx, fromHistory){
     '<div class="sec-head">'+
       '<span class="sec-tag c-navy"><i class="st-ico">🆓</i>FREE</span>'+
       '<h3>나란 동물 팩폭 일지</h3>'+
+      '<p class="sec-sub">동물 설명이 아니라, 그 동물에 빗댄 네 사주임. 같은 동물도 계절 따라 다르게 굴어서.</p>'+
     '</div>'+
     hookHTML({tone:'pink', text:Z.punchLine(ctx)})+
 
     '<div class="card">'+
-      '<div class="card-h"><span>🀄 사주 4글자</span>'+
-        '<span class="badge'+(ctx.input.hasTime?'':' ghost')+'">'+(ctx.input.hasTime?'사주 판 완성':'시주 비어 있음')+'</span></div>'+
+      '<div class="card-h"><span>🐾 이 동물은 원래 이런 애임</span><span class="badge ghost">'+esc(a.zoo)+'</span></div>'+
+      '<ul class="temper-q">'+J.temper.map(function(t){ return '<li>'+rich(t)+'</li>'; }).join('')+'</ul>'+
+      '<p class="card-note">여기까지는 '+esc(a.zoo)+' 공통 성질. 근데 같은 '+esc(a.ko)+'도 태어난 계절과 기운에 따라 다른 애가 됨. 아래가 진짜 너 얘기임.</p>'+
+    '</div>'+
+
+    '<div class="card">'+
+      '<div class="card-h"><span>🪞 같은 '+esc(a.ko)+'라도, 너는 이래서 이 '+esc(a.ko)+'임</span></div>'+
+      J.graft.map(function(p){ return '<p class="body-p">'+rich(p)+'</p>'; }).join('')+
+    '</div>'+
+
+    '<div class="card">'+
+      '<div class="card-h"><span>🎴 네 타고난 네 글자</span>'+
+        '<span class="badge'+(ctx.input.hasTime?'':' ghost')+'">'+(ctx.input.hasTime?'네 칸 다 참':'시간 칸 비어 있음')+'</span></div>'+
       '<div class="pz-grid">'+pillarHTML(ctx)+'</div>'+
-      '<p class="pz-note">'+ (ctx.input.hasTime?'세 번째 칸이 나(중심 기둥). 나머지 세 글자가 나를 둘러싼 판임.':
-        '시간을 몰라서 시주 칸이 빔. 큰 방향은 맞는데 뒷문 하나는 열어둔 셈임.') +'</p>'+
+      '<p class="pz-note">'+ (ctx.input.hasTime?'세 번째 칸이 나. 나머지 세 칸이 나를 둘러싼 판임.':
+        '시간을 몰라서 시간 칸이 빔. 큰 방향은 맞는데 뒷문 하나는 열어둔 셈임.') +'</p>'+
     '</div>'+
 
     '<div class="card">'+
@@ -490,13 +618,6 @@ function renderResult(ctx, fromHistory){
       barsHTML(ctx)+
       '<p class="card-note">가장 센 기운 <b style="color:'+ELS[ctx.maxEl].c+'">'+S.EL_KO[ctx.maxEl]+'</b> · 가장 비어 있는 기운 <b style="color:'+ELS[ctx.minEl].c+'">'+S.EL_KO[ctx.minEl]+'</b>. '+
       '이 두 개만 알아도 이 개체가 왜 그러는지 절반은 설명됨.</p>'+
-    '</div>'+
-
-    '<div class="card">'+
-      '<div class="card-h"><span>✨ 본캐 바이브</span><span class="badge ghost">'+esc(a.zoo)+'</span></div>'+
-      J.paras.slice(0,2).map(function(p){
-        return paras(p).map(function(sn){ return '<p class="body-p">'+rich(sn)+'</p>'; }).join('');
-      }).join('')+
     '</div>'+
 
     '<div class="two">'+
@@ -509,15 +630,14 @@ function renderResult(ctx, fromHistory){
     '<div class="card">'+
       '<div class="card-h"><span>💞 찰떡 vs 상극</span></div>'+
       '<div class="pair">'+
-        '<div class="pair-i"><span class="pair-lb">찰떡</span><b>'+J.mate.map(function(x){return x.name;}).join(' · ')+'</b>'+
-          paras(J.mateLine).map(function(sn){return '<p>'+rich(sn)+'</p>';}).join('')+'</div>'+
-        '<div class="pair-i"><span class="pair-lb">상극</span><b>'+J.rival.map(function(x){return x.name;}).join(' · ')+'</b>'+
-          paras(J.rivalLine).map(function(sn){return '<p>'+rich(sn)+'</p>';}).join('')+'</div>'+
+        '<div class="pair-i"><span class="pair-lb">찰떡</span>'+pairCards(J.mate)+'</div>'+
+        '<div class="pair-i"><span class="pair-lb">상극</span>'+pairCards(J.rival)+'</div>'+
       '</div>'+
+      '<p class="card-note">'+rich(J.pairNote)+'</p>'+
     '</div>'+
 
     '<div class="card keeper"><span class="kp-lb">🧢 사육사 한마디</span>'+
-      paras(J.paras[2].replace('사육사 총평: ','')).map(function(sn){return '<p>'+rich(sn)+'</p>';}).join('')+'</div>'+
+      paras(J.keeper).map(function(sn){return '<p>'+rich(sn)+'</p>';}).join('')+'</div>'+
   '</section>'+
 
   '<section class="menus" id="menus">'+
@@ -683,28 +803,36 @@ function openMenuBody(m,ctx,partner){
           '<select id="p-cal"><option value="solar">양력</option><option value="lunar">음력</option></select>'+
           '<select id="p-gender"><option value="f">여성</option><option value="m">남성</option></select>'+
         '</div>'+
-        '<div class="pform-row">'+
-          '<select id="p-hour" aria-label="상대가 태어난 시간">'+hourOptions('시간 모름 (그냥 넘어가기)')+'</select>'+
+        '<div class="pform-row hr-row">'+
+          '<div class="hr-col"><span class="hr-lb">걔 태어난 시간</span>'+
+            '<select id="p-hour" aria-label="상대가 태어난 시간">'+hourOptions('시간 모름')+'</select></div>'+
+          '<div class="hr-col"><span class="hr-lb">걔 태어난 지역</span>'+
+            '<div class="wheel" id="p-region"><div class="wheel-track" tabindex="0" role="listbox" aria-label="상대가 태어난 지역"></div></div></div>'+
         '</div>'+
         '<p class="pform-err" id="p-err"></p>'+
         '<button class="btn-main sm" id="p-go">합사 판정하기</button>'+
       '</div>';
     openSheet(sheetHead(m,chipPrice)+'<div class="sheet-body">'+body+'</div>'+sheetFoot(m,open));
+    var pRegion=wheelInit($('#p-region'),{code:state.regionWheel?state.regionWheel.value():loadRegion()});
     $('#p-go').addEventListener('click',function(){
       var pn=$('#p-name').value.trim()||'상대';
       var py=+$('#p-year').value, pm=+$('#p-month').value, pd=+$('#p-day').value;
       var pc=$('#p-cal').value, pg=$('#p-gender').value;
       var pt=$('#p-hour').value, pHas=pt!=='';
-      var err=$('#p-err');
-      if(!py||!pm||!pd){ err.textContent='년·월·일 다 넣어줘.'; return; }
+      var pErr=$('#p-err');
+      if(!py||!pm||!pd){ pErr.textContent='년·월·일 다 넣어줘.'; return; }
       var sy=py,sm=pm,sd=pd;
-      if(pc==='lunar'){ try{ var so=S.lunarToSolar(py,pm,pd,false); sy=so.y;sm=so.m;sd=so.d; }catch(e){ err.textContent='음력 변환 실패. 양력으로 다시.'; return; } }
+      if(pc==='lunar'){ try{ var so=S.lunarToSolar(py,pm,pd,false); sy=so.y;sm=so.m;sd=so.d; }catch(e){ pErr.textContent='음력 변환 실패. 양력으로 다시.'; return; } }
+      var pro=regionOf(pRegion?pRegion.value():loadRegion());
       try{
-        var R2=S.computeSaju({y:sy,m:sm,d:sd,hasTime:pHas,hourIndex:pHas?+pt:0,gender:pg,tsoff:pHas?-30:0});
-        var pinp={name:pn,y:sy,m:sm,d:sd,hasTime:pHas,hourIndex:pHas?+pt:0,gender:pg,tsoff:pHas?-30:0,cal:pc,leap:false,solarY:py,solarM:pm,solarD:pd};
+        var R2=S.computeSaju({y:sy,m:sm,d:sd,hasTime:pHas,hourIndex:pHas?+pt:0,gender:pg,
+                              tsoff:pHas?pro.off:0, regionName:pro.name});
+        var pinp={name:pn,y:sy,m:sm,d:sd,hasTime:pHas,hourIndex:pHas?+pt:0,gender:pg,
+                  tsoff:pHas?pro.off:0, regionCode:pro.code, regionName:pro.name,
+                  cal:pc,leap:false,solarY:py,solarM:pm,solarD:pd};
         var pctx=buildCtx(pinp,R2);
         openMenu(m,ctx,pctx);
-      }catch(e2){ err.textContent='계산이 안 됨. 날짜 다시 확인해줘.'; }
+      }catch(e2){ pErr.textContent='계산이 안 됨. 날짜 다시 확인해줘.'; }
     });
     return;
   }
@@ -897,6 +1025,7 @@ function blocksHTML(blocks){
     if(b.img) h+='<figure class="blk-figure"><img src="'+esc(b.img)+'" alt="'+esc(b.imgAlt||'')+'" loading="eager" decoding="async" fetchpriority="high">'+
       (b.imgCap?'<figcaption>'+richDot(b.imgCap)+'</figcaption>':'')+'</figure>';
     if(b.quote) h+='<blockquote class="blk-quote">'+rich(b.quote)+'</blockquote>';
+    if(b.sign) h+=signHTML(b.sign);
     if(b.cards) h+=cardsHTML(b.cards);
     if(b.table) h+=tableHTML(b.table);
     if(b.steps) h+=stepsHTML(b.steps);
@@ -1110,7 +1239,8 @@ function b64ToUtf8(b){
 /* 주소창·공유 링크에 이름/생년월일을 날것으로 남기지 않도록 한 덩어리로 묶어 인코딩 */
 function queryString(i){
   var raw=[String(i.solarY),String(i.solarM),String(i.solarD), i.cal==='lunar'?'l':'s',
-    i.leap?'1':'0', i.hasTime?String(i.hourIndex):'-', i.gender||'f', i.name||''].join('|');
+    i.leap?'1':'0', i.hasTime?String(i.hourIndex):'-', i.gender||'f', i.name||'',
+    i.regionCode||'seoul'].join('|');
   return '?k='+encodeURIComponent(utf8ToB64(raw));
 }
 
@@ -1326,7 +1456,7 @@ function applyURL(){
       var p=b64ToUtf8(decodeURIComponent(q.get('k'))).split('|');
       if(p.length>=7){
         d={ by:+p[0], bm:+p[1], bd:+p[2], cal:p[3]==='l'?'lunar':'solar', leap:p[4]==='1',
-            hh:p[5]==='-'?'':p[5], gd:p[6]||'f', n:p[7]||'' };
+            hh:p[5]==='-'?'':p[5], gd:p[6]||'f', n:p[7]||'', rg:p[8]||'' };
       }
     }catch(e){ d=null; }
   }
@@ -1340,6 +1470,7 @@ function applyURL(){
   set('f-year',d.by); set('f-month',d.bm); set('f-day',d.bd);
   if(d.cal==='lunar') setCal('lunar');
   if(d.hh!=='') set('f-hour', d.hh);
+  if(d.rg && state.regionWheel) state.regionWheel.set(d.rg);
   if(d.gd){ $('#f-gender').setAttribute('data-g', d.gd);
     $$('#f-gender button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-g')===d.gd); }); }
   if(d.leap){ $('#f-leap').classList.add('on'); }
@@ -1373,6 +1504,16 @@ function nudgeVideos(){
 function init(){
   fillSelects();
   setCal('solar');
+
+  /* 태어난 지역 휠바 */
+  state.regionWheel=wheelInit($('#f-region'),{
+    code:loadRegion(),
+    onChange:function(r){
+      var n=$('#f-regionNote');
+      if(n) n.textContent=regionNoteText(r);
+      try{ localStorage.setItem(REGION_KEY,r.code); }catch(e){}
+    }
+  });
 
   /* 카톡 공유 SDK는 화면을 막지 않게 뒤에서 붙여둔다 (첫 공유 때 바로 뜨게) */
   kakaoLoad();

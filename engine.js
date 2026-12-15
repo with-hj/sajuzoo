@@ -276,7 +276,27 @@ function pillarIndex(stem,branch){
   return 0;
 }
 
+/* ---------- 태어난 지역 (동경 135도 대비 진태양시 보정 분) ---------- */
+var REGIONS=[
+  {code:'seoul',   short:'서울', name:'서울·경기·인천', off:-32},
+  {code:'gangwon', short:'강원', name:'강원',          off:-28},
+  {code:'daejeon', short:'대전', name:'대전·충남·세종', off:-30},
+  {code:'chungbuk',short:'충북', name:'충북',          off:-29},
+  {code:'daegu',   short:'대구', name:'대구·경북',      off:-26},
+  {code:'busan',   short:'부산', name:'부산·울산·경남', off:-24},
+  {code:'gwangju', short:'광주', name:'광주·전남',      off:-32},
+  {code:'jeonbuk', short:'전북', name:'전북',          off:-31},
+  {code:'jeju',    short:'제주', name:'제주',          off:-34},
+  {code:'abroad',  short:'해외', name:'해외·잘 모름',   off:-30}
+];
+function regionOf(code){
+  for(var i=0;i<REGIONS.length;i++) if(REGIONS[i].code===code) return REGIONS[i];
+  return REGIONS[0];
+}
+
 window.SZ={
+  REGIONS:REGIONS,
+  regionOf:regionOf,
   computeSaju:computeSaju,
   solarToLunar:solarToLunar,
   lunarToSolar:lunarToSolar,

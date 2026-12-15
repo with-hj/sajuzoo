@@ -1383,3 +1383,76 @@ p,li,td,th,.li-s,.li-lb,.hook-l,.sl,.st-d,.st-t,.card-note,.pz-note,.body-p,.sum
 .blk-table.t-3 td:nth-child(2),.blk-table.t-3 td:nth-child(3){text-align:left !important}
 .blk-table.t-3 th{text-align:left !important}
 .blk-table td:nth-child(2){white-space:pre-line !important}
+
+/* =====================================================================
+   v86 — 태어난 지역 휠바 · 네 글자/기운 줄내림 · 찰떡/상극 동물 설명
+   ===================================================================== */
+.row.hr-row{grid-template-columns:1.28fr .72fr;align-items:end}
+.hr-col{min-width:0}
+.hr-lb{display:block;font-size:12px;font-weight:800;letter-spacing:-.01em;color:var(--gray-600);margin-bottom:6px}
+.wheel{
+  position:relative;height:50px;border-radius:14px;
+  background:var(--gray-50);border:1.5px solid transparent;overflow:hidden;
+  transition:border-color .15s,background .15s,box-shadow .15s;
+}
+.wheel:focus-within{background:#fff;border-color:var(--pink);box-shadow:0 0 0 3px rgba(255,46,147,.10)}
+.wheel::before,.wheel::after{
+  content:"";position:absolute;top:0;bottom:0;width:14px;pointer-events:none;z-index:2;
+}
+.wheel::before{left:0;background:linear-gradient(to right,#F7F8FA 40%,rgba(247,248,250,0))}
+.wheel::after{right:0;background:linear-gradient(to left,#F7F8FA 40%,rgba(247,248,250,0))}
+.wheel:focus-within::before{background:linear-gradient(to right,#fff 40%,rgba(255,255,255,0))}
+.wheel:focus-within::after{background:linear-gradient(to left,#fff 40%,rgba(255,255,255,0))}
+.wheel-track{
+  display:flex;align-items:center;height:100%;
+  overflow-x:auto;overflow-y:hidden;
+  scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
+  padding:0 5px;scrollbar-width:none;
+}
+.wheel-track::-webkit-scrollbar{display:none}
+.wheel-i{
+  flex:0 0 auto;min-width:52px;height:38px;margin:0 2px;
+  border:1.5px solid transparent;border-radius:10px;background:transparent;
+  font-family:inherit;font-size:13px;font-weight:800;color:var(--gray-400);
+  letter-spacing:-.03em;line-height:1;scroll-snap-align:center;
+  -webkit-appearance:none;appearance:none;
+}
+.wheel-i.on{
+  background:#fff;border-color:#FFD6E8;color:#E8177C;
+  box-shadow:0 2px 8px rgba(255,46,147,.12);
+}
+.wheel-i:focus-visible{outline:none;border-color:var(--pink)}
+.wheel-note{margin:6px 0 0;font-size:11px;font-weight:700;color:var(--gray-400);letter-spacing:-.02em}
+
+/* 네 글자 / 기운 줄내림 */
+.blk-sign{margin:4px 0 2px;border:1px solid var(--line);border-radius:16px;padding:12px 13px 10px;background:var(--gray-25)}
+.sgn-h{margin:0 0 6px;font-size:11.5px;font-weight:900;color:var(--gray-500);letter-spacing:-.01em}
+.sgn-h+.sgn-list{margin-top:0}
+.sgn-list{list-style:none;margin:0 0 12px;padding:0}
+.sgn-list.last{margin-bottom:0}
+.sgn-list li{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed var(--gray-100)}
+.sgn-list li:last-child{border-bottom:0}
+.sgn-k{flex:0 0 58px;font-size:11.5px;font-weight:800;color:var(--gray-400);letter-spacing:-.02em}
+.sgn-v{font-size:14px;font-weight:900;color:var(--ink);letter-spacing:-.02em}
+.sgn-bar{flex:1;height:6px;border-radius:999px;background:var(--gray-100);overflow:hidden}
+.sgn-bar i{display:block;height:100%;border-radius:999px;background:#FFB2D4}
+.sgn-n{flex:0 0 auto;font-size:12.5px;font-weight:900;color:var(--gray-600)}
+.sgn-tip{display:block;margin:0 0 8px;font-size:11px;font-weight:700;color:#AEB8C2}
+
+/* 찰떡/상극 동물 카드 */
+.pair-an{margin:0 0 6px}
+.pair-an b{display:block;font-size:13.5px;font-weight:900;letter-spacing:-.02em;color:var(--ink)}
+.pair-an span{display:block;margin-top:2px;font-size:10.5px;font-weight:800;color:#B0437B}
+.pa-one{margin:0 0 6px;padding:7px 9px;border-radius:10px;background:var(--gray-50);font-size:12px;font-weight:800;color:var(--gray-600);line-height:1.45;letter-spacing:-.02em}
+.pa-scene{margin:0;font-size:12.5px;font-weight:600;color:var(--gray-600);line-height:1.6;letter-spacing:-.02em}
+.pair-sep{height:1px;background:var(--gray-100);margin:11px 0}
+.temper-q{margin:0;padding:0;list-style:none}
+.temper-q li{position:relative;padding:0 0 0 14px;margin:0 0 7px;font-size:13px;font-weight:600;color:var(--gray-600);line-height:1.6;letter-spacing:-.02em}
+.temper-q li:last-child{margin-bottom:0}
+.temper-q li::before{content:"·";position:absolute;left:3px;top:-1px;font-weight:900;color:#FF9AC8}
+.pform-row.hr-row{grid-template-columns:1.28fr .72fr;align-items:end}
+.pform-row.hr-row .hr-lb{font-size:11px;margin-bottom:5px}
+/* 동물 설명이 길어져서 찰떡/상극은 세로 1단으로 */
+.card .pair{grid-template-columns:1fr;gap:8px}
+.card .pair-i{padding:12px}
+.sgn-k{flex:0 0 66px;font-size:11px}
