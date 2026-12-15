@@ -449,7 +449,7 @@ function buildJournal(ctx){
   graft.push('태어난 달은 '+(L.birthMonth?L.birthMonth+'월':'그 달')+', 판에서는 '+L.seasonWord+' 자리임. '+
     SEASON_FEEL[R.mIdx%12]+'. 같은 '+a.kind+'라도 이 계절에 태어나면 '+seasonTail(R.mIdx%12)+'.');
   graft.push('기운 세기는 '+STR_SHORT[R.strength]+'. '+STR_SAY[R.strength]+'. '+
-    '가장 많이 섞인 건 '+L.topLabel+' '+L.topN+'개, 가장 빈 건 '+EL_KO[L.minEl]+' '+pct[L.minEl]+'%임. '+
+    '성향에서 제일 센 건 '+L.topLabel+' '+L.topN+'개이고, 기운에서 제일 빈 건 '+EL_KO[L.minEl]+' '+pct[L.minEl]+'%임. '+
     '그래서 이 '+a.kind+'는 '+GOD_SAY[L.top]+'으로 먼저 움직이고, '+EL_LACK[String(L.minEl)]+'이 약해서 '+
     EL_LACK_TAIL[L.minEl]+'.');
   graft.push('약이 되는 기운은 '+L.yong.emo+' '+L.yong.ko+'인데 지금 '+L.yong.pct+'%밖에 없음. '+
