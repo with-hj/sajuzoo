@@ -601,7 +601,7 @@ function renderResult(ctx, fromHistory){
     '</div>'+
 
     '<div class="card">'+
-      '<div class="card-h"><span>🪞 같은 '+esc(a.ko)+'라도, 너는 이래서 이 '+esc(a.ko)+'임</span></div>'+
+      '<div class="card-h"><span>🪞 같은 '+esc(a.kind)+'라도, 너는 이런 '+esc(a.kind)+'임</span></div>'+
       J.graft.map(function(p){ return '<p class="body-p">'+rich(p)+'</p>'; }).join('')+
     '</div>'+
 
