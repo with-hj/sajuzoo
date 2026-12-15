@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>사주동물원 · 나는 어떤 하찮은 동물일까?</title>
+<meta name="description" content="생년월일만 넣으면 3초 만에 본캐 나옴. 하찮은 사주 동물 분류부터 연애·직장·지갑까지.">
+<meta property="og:title" content="사주동물원 · 나는 어떤 하찮은 동물일까?">
+<meta property="og:description" content="생년월일만 넣으면 3초 만에 본캐 나옴.">
+<meta property="og:image" content="https://with-hj.github.io/sajuzoo/assets/t-kong-clean.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+<script>window.__ERRS=[];addEventListener("error",function(e){window.__ERRS.push((e.message||"")+" @"+((e.filename||"").split("/").pop())+":"+e.lineno)});addEventListener("unhandledrejection",function(e){window.__ERRS.push("reject:"+((e.reason&&e.reason.message)||e.reason))});</script>
+<link rel="stylesheet" href="style.css?v=85">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://t1.kakaocdn.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script>
+window.__errs=[];
+window.addEventListener('error',function(e){window.__errs.push('error: '+(e.message||'')+' @'+String(e.filename||'').split('/').pop()+':'+e.lineno)});
+window.addEventListener('unhandledrejection',function(e){window.__errs.push('rejection: '+((e.reason&&e.reason.message)||e.reason))});
+(function(){var ce=console.error;console.error=function(){window.__errs.push('console.error: '+[].map.call(arguments,function(a){return String((a&&a.message)||a)}).join(' '));return ce.apply(console,arguments)}})();
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <button type="button" class="brand" id="brandHome" aria-label="처음 화면으로 돌아가기"><span class="brand-ico">🦁</span><span class="brand-t">사주동물원</span></button>
+  <div class="top-right">
+    <button type="button" class="adm-quick" id="szAdminQuick" hidden aria-label="관리자 패널 열기"><span aria-hidden="true">🛠️</span><b>관리자</b></button>
+    <button type="button" class="wallet-btn" id="szWalletChip" aria-label="로그인하고 내 당근·발도장 보기">
+      <span class="wb-chip c"><img class="sz-ico" src="assets/icon-carrot.png?v=85" alt="" width="18" height="18"><b>0</b></span><span class="wb-sep" aria-hidden="true"></span><span class="wb-chip p"><img class="sz-ico" src="assets/icon-paw.png?v=85" alt="" width="18" height="18"><b>0</b></span>
+    </button>
+    <button type="button" class="menu-btn" id="szMenuBtn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="szDrawer">
+      <span class="mb-lines" aria-hidden="true"><i></i><i></i><i></i></span>
+    </button>
+  </div>
+</header>
+
+<!-- ============ v68 우측 사이드 메뉴 ============ -->
+<div class="sz-drawer" id="szDrawer" aria-hidden="true">
+  <div class="dr-back" id="szDrawerBack"></div>
+  <aside class="dr-panel" role="dialog" aria-modal="true" aria-labelledby="szDrTitle">
+    <div class="dr-head">
+      <span class="dr-headbrand"><span class="dr-hico" aria-hidden="true">🦁</span><span class="dr-htitle" id="szDrTitle">사주동물원</span></span>
+      <button type="button" class="dr-x" id="szDrawerX" aria-label="메뉴 닫기">✕</button>
+    </div>
+
+    <div class="dr-profile" id="szDrProfile"></div>
+
+    <button type="button" class="dr-admin" id="szDrAdmin" data-dr="admin" hidden><span class="dr-ai" aria-hidden="true">🛠️</span><b>관리자 패널</b><span class="dr-an">전체 해금·가입자 DB</span><span class="dr-arrow" aria-hidden="true">›</span></button>
+
+    <nav class="dr-nav" aria-label="동물원 메뉴">
+      <p class="dr-sect">ZOO MENU</p>
+      <button type="button" class="dr-i" data-dr="wallet">
+        <span class="dr-ic ic-carrot" aria-hidden="true"><img class="sz-ico" src="assets/icon-carrot.png?v=85" alt="" width="20" height="20"></span><span class="dr-lb">당근 충전소</span><span class="dr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="dr-i" data-dr="paw">
+        <span class="dr-ic ic-paw" aria-hidden="true"><img class="sz-ico" src="assets/icon-paw.png?v=85" alt="" width="20" height="20"></span><span class="dr-lb">발도장 친구초대</span><span class="dr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="dr-i" data-dr="themes">
+        <span class="dr-ic ic-zoo" aria-hidden="true">🦁</span><span class="dr-lb">10개 동물 테마 구경하기</span><span class="dr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="dr-i" data-dr="form">
+        <span class="dr-ic ic-form" aria-hidden="true">📜</span><span class="dr-lb">내 동물 본캐 뽑기</span><span class="dr-arrow" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="dr-i" data-dr="talk">
+        <span class="dr-ic ic-talk" aria-hidden="true">💬</span><span class="dr-lb">문의하기</span><span class="dr-arrow" aria-hidden="true">›</span>
+      </button>
+    </nav>
+
+    <div class="dr-foot">
+      <p class="dr-mail">문의 <b>sajutome@gmail.com</b></p>
+      <p class="dr-note"><span class="dr-tag">SAJU ZOO</span> 재미로 보는 사주 · © 2026 스앤빅</p>
+    </div>
+  </aside>
+</div>
+
+<main>
+  <!-- ============ 입소 ============ -->
+  <section id="gate" class="gate">
+    <div class="hero">
+      <h1 class="sr-only">나는 어떤 하찮은 동물일까? 사주동물원 입소 카드</h1>
+      <button type="button" class="idcard" id="idcardBtn" aria-label="눌러서 내 하찮은 동물 뽑기, 입소 신청서로 이동">
+        <img class="idc-card" src="assets/hero/card.jpg" width="1122" height="1402"
+             alt="MZ ZOO 동물원 ID 카드. 브이하는 동물 실루엣과 핑크 물음표, 나는 어떤 하찮은 동물일까?" decoding="async" fetchpriority="high">
+        <img class="idc-animal" src="assets/hero/animal.webp" width="582" height="599" alt="" aria-hidden="true" decoding="async">
+      </button>
+      <p class="hero-tap">👆 카드 눌러서 뽑기</p>
+      <p class="hero-sub">생년월일만 넣으면 3초 만에 본캐 나옴</p>
+    </div>
+
+    <!-- 테마 그리드 -->
+    <section class="themes" id="themes" aria-label="테마 고르기">
+      <div class="themes-head">
+        <h2>테마 골라서 입소</h2>
+        <span class="themes-n">10</span>
+      </div>
+      <div class="theme-grid">
+        <button type="button" class="theme t-pink" data-menu="free">
+          <span class="tk-tape tape-pink" aria-hidden="true"></span>
+          <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
+          <span class="tk-ph">
+            <span class="tk-frame">
+              <video class="tk-v" src="assets/t-main.mp4" poster="assets/p-main.jpg" autoplay loop muted playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
+            </span>
+            <span class="tk-stk" aria-hidden="true">🦁</span>
+            <span class="tk-price free">FREE 🐾</span>
+          </span>
+          <span class="tk-body">
+            <span class="tk-t th-t">내 하찮은 동물 본캐</span>
+            <span class="tk-s">내 사주, 동물 한 마리로 요약해 봄</span>
+          </span>
+        </button>
+        <button type="button" class="theme t-sky" data-menu="newyear">
+          <span class="tk-tape tape-sky" aria-hidden="true"></span>
+          <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
+          <span class="tk-ph">
+            <span class="tk-frame">
+              <video class="tk-v" src="assets/t-newyear.mp4?v=85" poster="assets/p-newyear.jpg?v=85" autoplay loop muted playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
+            </span>
+            <span class="tk-stk" aria-hidden="true">🎉</span>
+            <span class="tk-price is-carrot"><span class="cr" aria-hidden="true">🥕🥕🥕🥕</span><span class="sr-only">당근 4개</span></span>
+          </span>
+          <span class="tk-body">
+            <span class="tk-t th-t">2027년 어떻게 버팀?</span>
+            <span class="tk-s">새해 인생 난이도: 꿀빨기 vs 불지옥</span>
+          </span>
+        </button>
+        <button type="button" class="theme t-lime" data-menu="love">
+          <span class="tk-tape tape-lime" aria-hidden="true"></span>
+          <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
+          <span class="tk-ph">
+            <span class="tk-frame">
+              <video class="tk-v" src="assets/t-love.mp4?v=85" poster="assets/t-love.jpg?v=85" autoplay loop muted playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
+            </span>
+            <span class="tk-stk" aria-hidden="true">💘</span>
+            <span class="tk-price is-carrot"><span class="cr" aria-hidden="true">🥕🥕</span><span class="sr-only">당근 2개</span></span>
+          </span>
+          <span class="tk-body">
+            <span class="tk-t th-t">발정기 주의보</span>
+            <span class="tk-s">내 썸·연애 패턴 &amp; 탈출각</span>
+          </span>
+        </button>
+        <button type="button" class="theme t-pink" data-menu="habsa">
+          <span class="tk-tape tape-pink-dot" aria-hidden="true"></span>
+          <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
+          <span class="tk-ph">
+            <span class="tk-frame">
+              <video class="tk-v" src="assets/t-match.mp4" poster="assets/p-match.jpg" autoplay loop muted playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
+            </span>
+            <span class="tk-stk" aria-hidden="true">🐾</span>
+            <span class="tk-price is-carrot"><span class="cr" aria-hidden="true">🥕🥕🥕</span><span class="sr-only">당근 3개</span></span>
+          </span>
+          <span class="tk-body">
+            <span class="tk-t th-t">동물원 합사 테스트</span>
+            <span class="tk-s">나랑 걔 누가 먼저 물어뜯을까?</span>
+          </span>
+        </button>
+        <button type="button" class="theme t-sky" data-menu="escape">
+          <span class="tk-tape tape-sky-ging" aria-hidden="true"></span>
+          <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
+          <span class="tk-ph">
+            <span class="tk-frame">
+              <video class="tk-v" src="assets/t-escape.mp4" poster="assets/p-escape.jpg" autoplay loop muted playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
+            </span>
+            <span class="tk-stk" aria-hidden="true">🏃</span>
+            <span class="tk-price is-carrot"><span class="cr" aria-hidden="true">🥕🥕🥕</span><span class="sr-only">당근 3개</span></span>
+          </span>
+          <span class="tk-body">
+            <span class="tk-t th-t">야생 방생 타이밍</span>
+            <span class="tk-s">개떡같은 상사랑 헤어질까?</span>
+          </span>
+        </button>
+        <button type="button" class="theme t-lime" data-menu="money">
+          <span class="tk-tape tape-lime-dot" aria-hidden="true"></span>
+          <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
+          <span class="tk-ph">
+            <span class="tk-frame">
+              <video class="tk-v" src="assets/t-money.mp4" poster="assets/p-money-v.jpg" autoplay loop muted playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
+            </span>
+            <span class="tk-stk" aria-hidden="true">🕵️</span>
+            <span class="tk-price is-carrot"><span class="cr" aria-hidden="true">🥕🥕🥕🥕</span><span class="sr-only">당근 4개</span></span>
+          </span>
+          <span class="tk-body">
+            <span class="tk-t th-t">사료값 털이범 추적</span>
+            <span class="tk-s">내 지갑 구멍 낸 범인: 너?</span>
+          </span>
+        </button>
+        <button type="button" class="theme t-pink" data-menu="exlove">
+          <span class="tk-tape tape-pink" aria-hidden="true"></span>
+          <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
+          <span class="tk-ph">
+            <span class="tk-frame">
+              <video class="tk-v" src="assets/t-exlove.mp4?v=85" poster="assets/p-ex-love.jpg?v=85" autoplay loop muted playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
+            </span>
+            <span class="tk-stk" aria-hidden="true">🔥</span>
+            <span class="tk-price is-carrot"><span class="cr" aria-hidden="true">🥕🥕</span><span class="sr-only">당근 2개</span></span>
+          </span>
+          <span class="tk-body">
+            <span class="tk-t th-t">전애인 소각장</span>
+            <span class="tk-s">걔 후폭풍 올까, 나 혼자 흑역사 쓸까?</span>
+          </span>
+        </button>
+        <button type="button" class="theme t-sky" data-menu="spouse">
+          <span class="tk-tape tape-sky" aria-hidden="true"></span>
+          <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
+          <span class="tk-ph">
+            <span class="tk-frame">
+              <video class="tk-v" src="assets/t-spouse.mp4?v=85" poster="assets/p-spouse.jpg?v=85" autoplay loop muted playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
+            </span>
+            <span class="tk-stk" aria-hidden="true">💍</span>
+            <span class="tk-price is-carrot"><span class="cr" aria-hidden="true">🥕</span><span class="sr-only">당근 1개</span></span>
+          </span>
+          <span class="tk-body">
+            <span class="tk-t th-t">미래 배우자 사육 설명서</span>
+            <span class="tk-s">평생 먹여 살릴 인간의 몽타주 &amp; 직업</span>
+          </span>
+        </button>
+        <button type="button" class="theme t-lime" data-menu="battery">
+          <span class="tk-tape tape-lime" aria-hidden="true"></span>
+          <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
+          <span class="tk-ph">
+            <span class="tk-frame">
+              <video class="tk-v" src="assets/t-battery.mp4?v=85" poster="assets/p-battery.jpg?v=85" autoplay loop muted playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
+            </span>
+            <span class="tk-stk" aria-hidden="true">🔋</span>
+            <span class="tk-price is-carrot"><span class="cr" aria-hidden="true">🥕🥕</span><span class="sr-only">당근 2개</span></span>
+          </span>
+          <span class="tk-body">
+            <span class="tk-t th-t">배터리 1% 방전주의보</span>
+            <span class="tk-s">내 기력 빨아먹는 주범 &amp; 멘탈 심폐소생</span>
+          </span>
+        </button>
+        <button type="button" class="theme t-pink" data-menu="exam">
+          <span class="tk-tape tape-pink-dot" aria-hidden="true"></span>
+          <span class="tk-side" aria-hidden="true">★ ZOO TICKET ★</span>
+          <span class="tk-ph">
+            <span class="tk-frame">
+              <video class="tk-v" src="assets/t-exam-v.mp4?v=85" poster="assets/p-exam-v.jpg?v=85" autoplay loop muted playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
+            </span>
+            <span class="tk-stk" aria-hidden="true">🎯</span>
+            <span class="tk-price is-carrot"><span class="cr" aria-hidden="true">🥕🥕🥕</span><span class="sr-only">당근 3개</span></span>
+          </span>
+          <span class="tk-body">
+            <span class="tk-t th-t">합격자 명단에 내 이름 있을까?</span>
+            <span class="tk-s">공시·취준·면접 이번 턴에 끝낼 확률</span>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 입력 -->
+    <div class="formcard" id="formcard">
+      <div class="formcard-top">
+        <span class="fc-t">입소 신청서</span>
+        <span class="fc-s">No.0001</span>
+      </div>
+
+      <div class="recent" id="f-recent" hidden>
+        <span class="recent-lb">최근 본 사주</span>
+        <div class="recent-chips" id="f-recentChips"></div>
+      </div>
+
+      <div class="field">
+        <label for="f-name">이름</label>
+        <input id="f-name" type="text" maxlength="12" placeholder="닉네임도 됨" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label>생년월일</label>
+        <div class="row three">
+          <select id="f-year" aria-label="출생 연도"></select>
+          <select id="f-month" aria-label="출생 월"></select>
+          <select id="f-day" aria-label="출생 일"></select>
+        </div>
+        <div class="row two mt8">
+          <div class="seg cal-tog" id="f-cal" data-cal="solar">
+            <button type="button" data-cal="solar" class="on">양력</button>
+            <button type="button" data-cal="lunar">음력</button>
+          </div>
+          <div class="leap" id="leapWrap">
+            <button type="button" class="leap-btn" id="f-leap"><span class="chk"></span>윤달</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="f-hour">태어난 시간</label>
+        <select id="f-hour" aria-label="태어난 시간">
+          <option value="">시간 모름 (그냥 넘어가기)</option>
+          <option value="0">자시 23:30~01:29</option>
+          <option value="1">축시 01:30~03:29</option>
+          <option value="2">인시 03:30~05:29</option>
+          <option value="3">묘시 05:30~07:29</option>
+          <option value="4">진시 07:30~09:29</option>
+          <option value="5">사시 09:30~11:29</option>
+          <option value="6">오시 11:30~13:29</option>
+          <option value="7">미시 13:30~15:29</option>
+          <option value="8">신시 15:30~17:29</option>
+          <option value="9">유시 17:30~19:29</option>
+          <option value="10">술시 19:30~21:29</option>
+          <option value="11">해시 21:30~23:29</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>성별</label>
+        <div class="seg gender" id="f-gender" data-g="f">
+          <button type="button" data-g="f" class="on">여성</button>
+          <button type="button" data-g="m">남성</button>
+        </div>
+      </div>
+
+      <p class="f-err" id="f-err"></p>
+      <p class="f-saved" id="f-saved" hidden>최근 본 사주로 채워놨어. 다른 사람은 위 칩 눌러서 바꾸면 됨.</p>
+      <button class="btn-main" id="btnGo">내 본캐 뽑기 →</button>
+      <p class="gate-note">재미로 보는 거지만, 뼈는 맞을 수 있음 ㅋㅋ</p>
+    </div>
+  </section>
+
+  <!-- ============ 로딩 ============ -->
+  <div id="loading" class="loading" hidden>
+    <div class="load-box">
+      <span class="load-ico">🦁</span>
+      <p class="load-t" id="loadTxt">만세력 책 펼치는 중…</p>
+      <span class="load-bar"><i></i></span>
+    </div>
+  </div>
+
+  <!-- ============ 결과 ============ -->
+  <section id="result" hidden></section>
+</main>
+
+<footer>
+  <div class="foot-in">
+    <p class="foot-biz">사주동물원</p>
+    <p class="foot-biz">상호 스앤빅(간이과세자) <i>|</i> 대표 황효진</p>
+    <p class="foot-biz">사업자번호 870-17-02481 <i>|</i> 통신판매업 제2026-화성병점-2471호</p>
+    <p class="foot-biz">경기도 화성시 병점구 효행로 1068</p>
+    <p class="foot-biz">문의 sajutome@gmail.com <i>|</i> 010-2621-0110</p>
+    <p class="foot-biz">모든 거래에 대한 책임과 환불, 민원 등의 처리는 ‘스앤빅’에서 진행합니다.</p>
+    <p class="foot-biz">© 2026 스앤빅</p>
+    <p class="foot-note">사주동물원은 재미를 위한 콘텐츠입니다. 의료·법률·투자 판단의 근거로 쓰지 마세요.</p>
+    <button type="button" class="foot-admin" id="szAdminBtn" aria-label="관리자 모드 비밀번호 입력">관리자</button>
+  </div>
+</footer>
+
+<div class="sheet-overlay" id="sheetOverlay"><div class="sheet" id="sheet"></div></div>
+
+<script src="config.js?v=85"></script>
+<script src="account.js?v=85"></script>
+<script src="engine.js?v=85"></script>
+<script src="deep.js?v=85"></script>
+<script src="content.js?v=85"></script>
+<script src="app.js?v=85"></script>
+</body>
+</html>
