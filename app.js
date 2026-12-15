@@ -597,7 +597,7 @@ function renderResult(ctx, fromHistory){
     '<div class="card">'+
       '<div class="card-h"><span>🐾 이 동물은 원래 이런 애임</span><span class="badge ghost">'+esc(a.zoo)+'</span></div>'+
       '<ul class="temper-q">'+J.temper.map(function(t){ return '<li>'+rich(t)+'</li>'; }).join('')+'</ul>'+
-      '<p class="card-note">여기까지는 '+esc(a.zoo)+' 공통 성질. 근데 같은 '+esc(a.ko)+'도 태어난 계절과 기운에 따라 다른 애가 됨. 아래가 진짜 너 얘기임.</p>'+
+      '<p class="card-note">여기까지는 '+esc(a.zoo)+' 공통 성질. 근데 같은 '+esc(a.kind)+'도 태어난 계절과 기운에 따라 다른 애가 됨. 아래가 진짜 너 얘기임.</p>'+
     '</div>'+
 
     '<div class="card">'+

@@ -469,7 +469,7 @@ function buildJournal(ctx){
   if(R.strength==='강') keeper='혼자서도 잘 큼. 문제는 혼자 너무 잘 커서 누가 들어와도 "내 방식대로"를 관철한다는 거임. 우리 문 열어두는 연습이 이 개체의 숙제임.';
   else if(R.strength==='약') keeper='기운이 약한 게 아니라 기운을 나눠 쓰는 개체임. 옆에 누구를 두느냐로 한 해가 갈림. 사람 고르는 데만 진심을 쓰셈.';
   else keeper='균형형이라 어디에나 맞는 대신 어디에도 완전히 안 맞음. "이 정도면 됐다"에서 멈추는 습관만 떼면 판이 커짐.';
-  keeper+=' 안 풀릴 때는 '+L.yong.why+jRa(L.yong.why)+', 채워야 하는 건 '+L.yong.emo+' '+L.yong.ko+'임. '+D.YONG[L.yong.el];
+  keeper+=' 안 풀릴 때는 '+L.yong.why+'. 그래서 채워야 하는 건 '+L.yong.emo+' '+L.yong.ko+'임. '+D.YONG[L.yong.el];
 
   return {
     oneLine:a.fact,
@@ -534,7 +534,8 @@ function punchNewyear(ctx){
     jGwa(BR_WORD[(2027-4)%12])+' '+relEasy(rel)+'. '+
     (rel==='충'?'몸과 판이 같이 흔들리니까 큰 결정은 반년 미루셈.'
       :REL_GOOD[rel]?'사람을 통해 일이 풀리니까 혼자 밀지 마셈.'
-      :'크게 부딪히진 않는데 조용히 오래 아프니까 몸부터 챙기셈.');
+      :REL_BAD[rel]?'크게 부딪히진 않는데 조용히 오래 아프니까 몸부터 챙기셈.'
+      :'판이 평평한 해라 네가 뭘 하느냐로 결과가 갈림.');
 }
 function punchExlove(ctx){
   var L=lay(ctx);
@@ -697,7 +698,7 @@ function buildNewyear(ctx){
         ['위 글자', STEM_WORD[yStem]+' '+STEM_EMO[yStem], '내 중심 '+STEM_WORD[R.dStem], (GOD_LABEL[grp(yGod)]||'')+' 기운'],
         ['아래 글자', BR_WORD[yBr]+' '+BR_EMO[yBr], '내 나 자리 '+BR_WORD[R.dBranch], relShort(relY)],
         ['내 약 기운', EL_KO[L.yong.el]+' '+L.yong.pct+'%', '내 판에 '+L.yong.pct+'% 있음', supY?'힘이 실리는 해':'비는 대로 감'],
-        ['내 독 기운', EL_KO[L.yong.gi]+' '+L.yong.giPct+'%', '내 판에 '+L.yong.giPct+'% 있음', supGi?'같이 들어와 급해짐':'크게 안 걸림'],
+        ['내 독 기운', EL_KO[L.yong.gi]+' '+L.yong.giPct+'%', '내 판에 '+L.yong.giPct+'% 있음', supGi?'같이 들어와 급해짐':'2027년엔 안 들어옴'],
         ['태어난 달 자리', BR_WORD[yBr]+' '+BR_EMO[yBr], L.seasonWord+' '+BR_WORD[R.mIdx%12], relShort(relY2)]
       ]},
     ps:[
@@ -729,12 +730,12 @@ function buildNewyear(ctx){
     kicker:'📌 이 셋만',
     steps:[
       {when:'규칙 1', t:'아침에 남의 일부터 보지 않기', d:'2027년은 네 리듬이 먼저 잡혀야 판이 커지는 해임. 눈 뜨자마자 메시지부터 보면 그날 하루가 남의 리듬으로 감. 이건 네 사주가 제일 쉽게 무너지는 지점임.'},
-      {when:'규칙 2', t:'큰 결정은 지뢰 달 피해서', d:'지뢰 달 '+listJoin(badMonths)+'에는 결정을 안 하는 게 결정임. 이 달에 정한 건 다음 달에 반드시 다시 뜯게 됨.'},
-      {when:'규칙 3', t:'약이 되는 기운을 일부러 만들기', d:L.yong.emo+' '+L.yong.ko+'이 부족한 사주임. '+EL_FILL[String(L.yong.el)]+'을 일부러 하나씩 넣으셈. 기분이 아니라 생활로 채워야 함.'}
+      {when:'규칙 2', t:'큰 결정은 지뢰 달 피해서', d:'지뢰 달('+listJoin(badMonths)+')에는 결정을 안 하는 게 결정임. 이 달에 정한 건 다음 달에 반드시 다시 뜯게 됨.'},
+      {when:'규칙 3', t:'약이 되는 기운을 일부러 만들기', d:L.yong.emo+' '+L.yong.ko+jI(L.yong.ko)+' 부족한 사주임. '+EL_FILL[String(L.yong.el)]+'을 일부러 하나씩 넣으셈. 기분이 아니라 생활로 채워야 함.'}
     ],
     ps:[
       '세 규칙은 2027년 한 해만 쓰는 게 아니라 계속 쓰는 게 맞음. 왜냐면 이건 해마다 오는 기운이 아니라 네 판 자체의 약점이라서.',
-      '그리고 2027년은 '+L.yrTxt+' 이 문장이 이 해 전체를 요약함. 잘 나가는 달엔 이걸 믿고, 안 나가는 달엔 이걸 탓하지 말고 준비하는 데 쓰셈.'
+      '그리고 2027년은 '+D.SEUN_DEEP[yGod]+' 이 문장이 이 해 전체를 요약함. 잘 나가는 달엔 이걸 믿고, 안 나가는 달엔 이걸 탓하지 말고 준비하는 데 쓰셈.'
     ]
   });
 

@@ -1458,3 +1458,5 @@ p,li,td,th,.li-s,.li-lb,.hook-l,.sl,.st-d,.st-t,.card-note,.pz-note,.body-p,.sum
 .card .pair{grid-template-columns:1fr;gap:8px}
 .card .pair-i{padding:12px}
 .sgn-k{flex:0 0 66px;font-size:11px}
+/* 무료 일지의 두 칸 카드는 390px에서 한 단으로 (글씨 눌림 방지) */
+.log .two{grid-template-columns:1fr}
