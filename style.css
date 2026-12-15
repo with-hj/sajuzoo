@@ -1365,10 +1365,11 @@ p,li,td,th,.li-s,.li-lb,.hook-l,.sl,.st-d,.st-t,.card-note,.pz-note,.body-p,.sum
 .blk-table th{white-space:normal !important;line-height:1.35;padding:9px 6px}
 .blk-table td{padding:10px 7px}
 /* 4칸 A: 월/단계 · 그 달 기운/점수 · 판정 · 한 줄 */
-.blk-table.t-list th:nth-child(1),.blk-table.t-list td:nth-child(1){width:15% !important}
-.blk-table.t-list th:nth-child(2),.blk-table.t-list td:nth-child(2){width:22% !important}
-.blk-table.t-list th:nth-child(3),.blk-table.t-list td:nth-child(3){width:23% !important}
-.blk-table.t-list th:nth-child(4),.blk-table.t-list td:nth-child(4){width:40% !important}
+/* v86: '그 달 기운' 칸이 좁아 세 줄로 접히던 것 — 월 12 / 그 달 30 / 판정 19 / 한 줄 39 */
+.blk-table.t-list th:nth-child(1),.blk-table.t-list td:nth-child(1){width:12% !important}
+.blk-table.t-list th:nth-child(2),.blk-table.t-list td:nth-child(2){width:30% !important}
+.blk-table.t-list th:nth-child(3),.blk-table.t-list td:nth-child(3){width:19% !important}
+.blk-table.t-list th:nth-child(4),.blk-table.t-list td:nth-child(4){width:39% !important}
 /* 4칸 B: 항목 · 나 · 걔 · 판정 */
 .blk-table.t-cmp th:nth-child(1),.blk-table.t-cmp td:nth-child(1){width:24% !important}
 .blk-table.t-cmp th:nth-child(2),.blk-table.t-cmp td:nth-child(2){width:25% !important}
