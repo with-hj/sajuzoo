@@ -122,7 +122,8 @@ function cutLong(s){
     if(cut<0){
       /* 2) 가운데점 나열은 점에서 끊되, 꼬리가 너무 짧으면 그냥 둔다 */
       k=s.lastIndexOf(' · ', hi);
-      if(k>=lo && s.length-(k+3)>=12){ out.push(s.slice(0,k).trim()+' ·'); s=s.slice(k+3).trim(); continue; }
+      /* 괄호 안 나열은 끊지 않는다(괄호 안에서 끊기면 '10월)에는' 같은 줄이 생김) */
+      if(k>=lo && s.length-(k+3)>=12 && !parenSpan(s,k)){ out.push(s.slice(0,k).trim()+' ·'); s=s.slice(k+3).trim(); continue; }
       /* 3) 쉼표도 없고 문장이 3줄 안쪽이면 그냥 한 문단으로 둔다(억지로 안 자름) */
       if(s.length<=SOFT_P) break;
       /* 4) 어절에서 자르되, 조사(을/를/이/가/은/는/에/의/와/과/도/만/로/서) 뒤는 피한다 */
