@@ -13,7 +13,14 @@
 <div class="wrap">
   <div>
     <p class="lb">390 × 844 (인앱 프레임)</p>
-    <div class="dev"><iframe id="f" src="index.html?preview=1&frame=390" title="390 프리뷰"></iframe></div>
+    <div class="dev"><iframe id="f" title="390 프리뷰"></iframe></div>
   </div>
 </div>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search);
+  var src=q.get('src')||'index.html?preview=1';
+  document.getElementById('f').src=src;
+})();
+</script>
 </body></html>

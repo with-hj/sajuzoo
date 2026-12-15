@@ -1387,7 +1387,7 @@ p,li,td,th,.li-s,.li-lb,.hook-l,.sl,.st-d,.st-t,.card-note,.pz-note,.body-p,.sum
 /* =====================================================================
    v86 — 태어난 지역 휠바 · 네 글자/기운 줄내림 · 찰떡/상극 동물 설명
    ===================================================================== */
-.row.hr-row{grid-template-columns:1.28fr .72fr;align-items:end}
+.row.hr-row{grid-template-columns:1.2fr .8fr;align-items:end}
 .hr-col{min-width:0}
 .hr-lb{display:block;font-size:12px;font-weight:800;letter-spacing:-.01em;color:var(--gray-600);margin-bottom:6px}
 .wheel{
@@ -1411,7 +1411,9 @@ p,li,td,th,.li-s,.li-lb,.hook-l,.sl,.st-d,.st-t,.card-note,.pz-note,.body-p,.sum
 }
 .wheel-track::-webkit-scrollbar{display:none}
 .wheel-i{
-  flex:0 0 auto;min-width:52px;height:38px;margin:0 2px;
+  flex:0 0 auto;min-width:46px;height:38px;margin:0 2px;
+  display:flex;align-items:center;justify-content:center;
+  padding:0 4px;
   border:1.5px solid transparent;border-radius:10px;background:transparent;
   font-family:inherit;font-size:13px;font-weight:800;color:var(--gray-400);
   letter-spacing:-.03em;line-height:1;scroll-snap-align:center;
@@ -1450,7 +1452,7 @@ p,li,td,th,.li-s,.li-lb,.hook-l,.sl,.st-d,.st-t,.card-note,.pz-note,.body-p,.sum
 .temper-q li{position:relative;padding:0 0 0 14px;margin:0 0 7px;font-size:13px;font-weight:600;color:var(--gray-600);line-height:1.6;letter-spacing:-.02em}
 .temper-q li:last-child{margin-bottom:0}
 .temper-q li::before{content:"·";position:absolute;left:3px;top:-1px;font-weight:900;color:#FF9AC8}
-.pform-row.hr-row{grid-template-columns:1.28fr .72fr;align-items:end}
+.pform-row.hr-row{grid-template-columns:1.2fr .8fr;align-items:end}
 .pform-row.hr-row .hr-lb{font-size:11px;margin-bottom:5px}
 /* 동물 설명이 길어져서 찰떡/상극은 세로 1단으로 */
 .card .pair{grid-template-columns:1fr;gap:8px}
