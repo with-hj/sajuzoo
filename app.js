@@ -60,6 +60,9 @@ function dashBrk(t){
 /* 본문 꾸밈: **핑크 볼드** / ==형광 하이라이트== (전부 이스케이프 후 적용) */
 function fmt(s){
   var t=esc(s);
+  /* 강조 꼬리에 붙은 조사·마침표는 강조 안으로 끌어들인다 — 꼬리만 다음 줄로 떨어지는 고아 줄 방지 */
+  t=t.replace(/\*\*([^*]+)\*\*((?:[가-힣]{1,3}[.!?…]?|[.!?…]))(?=$|[\s,])/g,function(m,a,b){ return '**'+a+b+'**'; });
+  t=t.replace(/==([^=]+)==((?:[가-힣]{1,3}[.!?…]?|[.!?…]))(?=$|[\s,])/g,function(m,a,b){ return '=='+a+b+'=='; });
   t=t.replace(/\*\*([^*]+)\*\*/g,'<b class="em">$1</b>');
   t=t.replace(/==([^=]+)==/g,'<mark class="hlt">$1</mark>');
   /* 문단이 쪼개지며 짝이 깨진 표식은 글자로 남기지 않는다 */
@@ -966,7 +969,7 @@ function clinch(s){
   }
   var phrase=take.join(' '), head=words.slice(0,i).join(' ');
   if(!head || phrase.length<6 || phrase.length>26) return s;
-  return head+' =='+phrase+'=='+m[2];
+  return head+' =='+phrase+m[2]+'==';
 }
 /* 블록 제목을 짧은 칩으로 줄인다 */
 function chipText(t){
