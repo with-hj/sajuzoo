@@ -502,13 +502,13 @@ function pillarHTML(ctx){
   return h;
 }
 
-function pairCards(list){
+function pairCards(list,kind){
   if(!list||!list.length) return '<p class="pa-scene">이 기운은 사주에 없어서 딱히 정해진 상대가 없음.</p>';
   return list.map(function(x,i){
     return (i?'<div class="pair-sep"></div>':'')+
-      '<div class="pair-an"><b>'+esc(x.name)+'</b><span>'+esc(x.tag||'')+'</span></div>'+
-      '<p class="pa-one">'+rich(x.one||'')+'</p>'+
-      '<p class="pa-scene">'+rich(x.scene||'')+'</p>';
+      '<div class="pair-an"><b>'+esc(x.name)+'</b><span class="pa-tag">'+esc(x.tag||'')+'</span></div>'+
+      '<p class="pa-temper"><span class="pa-k">이 동물 원래 성질</span><b>'+rich(x.one||'')+'</b> '+rich(x.temper||'')+'</p>'+
+      '<p class="pa-scene"><span class="pa-k">'+(kind==='mate'?'왜 나랑 찰떡?':'왜 나랑 상극?')+'</span>'+rich(x.why||'')+'</p>';
   }).join('');
 }
 
@@ -580,7 +580,7 @@ function renderResult(ctx, fromHistory){
       '<div class="tk-kw">'+a.kw.map(function(k){return '<span>#'+k+'</span>';}).join('')+'</div>'+
       '<p class="tk-meta tk-watch">'+esc(ctx.name)+'님의 본캐 · '+esc(a.watch)+'</p>'+
     '</div>'+
-    '<div class="quote"><span class="q-mark">“</span>'+esc(J.oneLine)+'</div>'+
+    '<div class="quote"><span class="q-mark">“</span>'+rich(J.bomb)+'</div>'+
     '<div class="share-row">'+
       '<button class="btn-sm" id="btnSave">결과 카드 저장</button>'+
       '<button class="btn-sm" id="btnShare">결과 공유하기</button>'+
@@ -607,7 +607,7 @@ function renderResult(ctx, fromHistory){
     '</div>'+
 
     '<div class="card">'+
-      '<div class="card-h"><span>🎴 네 타고난 네 글자</span>'+
+      '<div class="card-h"><span>🎴 네 타고난 여덟 글자</span>'+
         '<span class="badge'+(ctx.input.hasTime?'':' ghost')+'">'+(ctx.input.hasTime?'네 칸 다 참':'시간 칸 비어 있음')+'</span></div>'+
       '<div class="pz-grid">'+pillarHTML(ctx)+'</div>'+
       '<p class="pz-note">'+ (ctx.input.hasTime?'세 번째 칸이 나. 나머지 세 칸이 나를 둘러싼 판임.':
@@ -631,8 +631,8 @@ function renderResult(ctx, fromHistory){
     '<div class="card">'+
       '<div class="card-h"><span>💞 찰떡 vs 상극</span></div>'+
       '<div class="pair">'+
-        '<div class="pair-i"><span class="pair-lb">찰떡</span>'+pairCards(J.mate)+'</div>'+
-        '<div class="pair-i"><span class="pair-lb">상극</span>'+pairCards(J.rival)+'</div>'+
+        '<div class="pair-i"><span class="pair-lb">찰떡</span>'+pairCards(J.mate,'mate')+'</div>'+
+        '<div class="pair-i"><span class="pair-lb">상극</span>'+pairCards(J.rival,'rival')+'</div>'+
       '</div>'+
       '<p class="card-note">'+rich(J.pairNote)+'</p>'+
     '</div>'+
@@ -839,7 +839,7 @@ function openMenuBody(m,ctx,partner){
   }
 
   var lead = leadHTML(r.lead);
-  var content = blocksHTML(r.blocks);
+  var content = blocksHTML(r.blocks, r.sum);
   if(open){
     body = hook + banner + lead + '<div class="full" data-full="1">'+content+'</div>'+
       (state.preview?'<p class="pv-note">미리보기 모드 · 실제 결제 화면에선 이 부분이 잠김.</p>':'');
@@ -974,7 +974,7 @@ function chipText(t){
   if(t.length>16) t=t.slice(0,15)+'…';
   return t;
 }
-function summaryHTML(blocks){
+function summaryHTML(blocks,sumLine){
   var titles=[];
   blocks.forEach(function(b){ if(b.h) titles.push(b.h); });
   titles=titles.slice(0,3);
@@ -984,7 +984,8 @@ function summaryHTML(blocks){
            '<span class="sum-chip">'+richDot(chipText(t))+'</span></span>';
   });
   var last=blocks[blocks.length-1]||{};
-  var line=last.quote||'';
+  var line=sumLine||'';
+  if(!line) line=last.quote||'';
   if(!line && last.ps && last.ps.length) line=last.ps[last.ps.length-1];
   if(!line){ for(var i=blocks.length-1;i>=0 && !line;i--){ if(blocks[i].quote) line=blocks[i].quote; } }
   var h='<div class="sum-card">'+
@@ -1018,7 +1019,7 @@ function blockParasHTML(ps){
   });
   return h;
 }
-function blocksHTML(blocks){
+function blocksHTML(blocks,sumLine){
   return blocks.map(function(b){
     var h='<div class="blk">';
     if(b.kicker) h+='<span class="blk-kick">'+richDot(b.kicker)+'</span>';
@@ -1034,7 +1035,7 @@ function blocksHTML(blocks){
     if(b.ps && b.ps.length) h+=blockParasHTML(b.ps);
     if(b.warn) h+=warnHTML(b.warn);
     return h+'</div>';
-  }).join('')+summaryHTML(blocks);
+  }).join('')+summaryHTML(blocks,sumLine);
 }
 function sheetHead(m,price){
   return '<div class="sheet-head">'+
@@ -1053,12 +1054,19 @@ function sheetFoot(m,open,price){
 
 /* ---------------- 결과 카드 이미지 ---------------- */
 function wrapLines(c, text, maxW){
-  var line='', lines=[];
-  for(var i=0;i<text.length;i++){
-    var t=line+text[i];
-    if(c.measureText(t).width>maxW && line.length){ lines.push(line); line=text[i]; }
-    else line=t;
-  }
+  /* 단어 단위로 줄을 바꾼다 — 카드 안에서 조사 한 글자만 다음 줄로 떨어지는 걸 막는다 */
+  var words=String(text).split(' '), lines=[], line='';
+  words.forEach(function(w){
+    var t=line?line+' '+w:w;
+    if(c.measureText(t).width<=maxW){ line=t; return; }
+    if(line){ lines.push(line); line=''; }
+    if(c.measureText(w).width<=maxW){ line=w; return; }
+    for(var i=0;i<w.length;i++){
+      var tt=line+w[i];
+      if(c.measureText(tt).width>maxW && line.length){ lines.push(line); line=w[i]; }
+      else line=tt;
+    }
+  });
   if(line) lines.push(line);
   return lines;
 }
@@ -1076,54 +1084,71 @@ function roundRect(c,x,y,w,h,r){
   c.lineTo(x,y+r); c.quadraticCurveTo(x,y,x+r,y); c.closePath();
 }
 
+function plainFmt(s){
+  return String(s==null?'':s).replace(/\*\*([^*]+)\*\*/g,'$1').replace(/==([^=]+)==/g,'$1').replace(/\*\*|==/g,'');
+}
 function saveCard(ctx){
   var cv=document.createElement('canvas'); cv.width=900; cv.height=1350;
   var c=cv.getContext('2d');
   var a=ctx.animal;
   var es=ELS[a.el];
+  var FP='"Pretendard",-apple-system,sans-serif';
 
   c.fillStyle='#FFFFFF'; c.fillRect(0,0,900,1350);
   c.fillStyle='#FF2E93'; c.fillRect(0,0,900,12);
 
-  c.textBaseline='middle'; c.textAlign='left';
-  c.fillStyle='#111111'; c.font='900 30px "Pretendard",-apple-system,sans-serif';
-  c.fillText('사주동물원', 50, 62);
-  c.fillStyle='#8B95A1'; c.font='600 20px "Pretendard",-apple-system,sans-serif'; c.textAlign='right';
-  c.fillText('개체 분류표', 850, 62); c.textAlign='left';
+  c.textBaseline='alphabetic'; c.textAlign='left';
+  c.fillStyle='#111111'; c.font='900 30px '+FP;
+  c.fillText('사주동물원', 50, 68);
+  c.fillStyle='#8B95A1'; c.font='600 20px '+FP; c.textAlign='right';
+  c.fillText('개체 분류표', 850, 68); c.textAlign='left';
 
   function drawText(){
     c.textAlign='left'; c.textBaseline='alphabetic';
-    c.fillStyle=es.c; c.font='900 24px "Pretendard",-apple-system,sans-serif';
-    c.fillText(a.zoo+' · '+STEM_WORD[ctx.R.dStem]+' '+a.ko, 50, 962);
+    c.fillStyle=es.c; c.font='900 24px '+FP;
+    c.fillText(a.zoo+' · '+STEM_WORD[ctx.R.dStem]+' '+a.ko, 50, 956);
 
-    /* 동물 이름 — 카드 폭에 맞춰 글자 크기 자동 조절 */
-    var nf=54;
-    c.font='900 '+nf+'px "Pretendard",-apple-system,sans-serif';
-    while(nf>36 && c.measureText(a.name).width>800){ nf-=4; c.font='900 '+nf+'px "Pretendard",-apple-system,sans-serif'; }
+    /* 동물 이름 — 카드 폭에 맞춰 한 줄로 줄여서 꽂는다 */
+    var nf=52;
+    c.font='900 '+nf+'px '+FP;
+    while(nf>30 && c.measureText(a.name).width>800){ nf-=3; c.font='900 '+nf+'px '+FP; }
     c.fillStyle='#111111';
-    var yEnd=wrapText(c, a.name, 50, 1024, 800, Math.round(nf*1.12));
+    c.fillText(a.name, 50, 1008);
 
-    /* 생년월일·시간·성별 대신 "OO님의 본캐 · 관람객 주의사항" 한 줄 */
+    /* OO님의 본캐 · 관람객 주의사항 */
     var meta=(ctx.name||'')+'님의 본캐 · '+(a.watch||'');
-    c.font='700 22px "Pretendard",-apple-system,sans-serif'; c.fillStyle='#5B6470';
+    c.font='700 22px '+FP; c.fillStyle='#5B6470';
     var ml=wrapLines(c, meta, 800);
-    if(ml.length>2){ ml=ml.slice(0,2); ml[1]=ml[1].replace(/.$/,'…'); }
-    var my=Math.min(Math.max(yEnd+10, 1058), 1092);
-    ml.forEach(function(l,i){ c.fillText(l, 50, my+i*32); });
+    if(ml.length>1){ ml=[ml[0].replace(/.$/,'…')]; }
+    ml.forEach(function(l,i){ c.fillText(l, 50, 1048+i*30); });
 
-    var qTop=Math.min(Math.max(my+ml.length*32+6, 1120), 1140);
+    /* 한 방 — 동물 기질 + 내 사주 핵심을 합친 공유용 팩폭 */
+    var bTop=1080, bH=196;
     c.fillStyle='#FFE8F3';
-    roundRect(c, 44, qTop, 812, 112, 20); c.fill();
-    c.fillStyle='#111111'; c.font='800 26px "Pretendard",-apple-system,sans-serif';
-    var q='“'+Z.buildJournal(ctx).oneLine+'”';
-    var lines=wrapLines(c,q,740);
-    if(lines.length>2){ lines=lines.slice(0,2); lines[1]=lines[1].replace(/.$/,'…'); }
-    lines.forEach(function(l,i){ c.fillText(l,70,qTop+50+i*36); });
+    roundRect(c, 44, bTop, 812, bH, 22); c.fill();
+    c.fillStyle='#B8FF2E';
+    roundRect(c, 70, bTop+18, 122, 34, 12); c.fill();
+    c.fillStyle='#2A3300'; c.font='900 19px '+FP;
+    c.fillText('⚡ 한 방', 84, bTop+42);
 
-    c.fillStyle='#AEB8C2'; c.font='600 20px "Pretendard",-apple-system,sans-serif';
-    c.fillText('with-hj.github.io/sajuzoo', 50, 1310);
+    var bomb=plainFmt(Z.bombLine(ctx));
+    var bf=29;
+    c.font='900 '+bf+'px '+FP;
+    var lines=wrapLines(c, bomb, 760);
+    while(lines.length>3 && bf>21){
+      bf-=2; c.font='900 '+bf+'px '+FP;
+      lines=wrapLines(c, bomb, 760);
+    }
+    if(lines.length>3){ lines=lines.slice(0,3); lines[2]=lines[2].replace(/.$/,'…'); }
+    c.fillStyle='#111111';
+    var lh=Math.round(bf*1.36);
+    var ty=bTop+104-Math.round((lines.length-1)*lh/2);
+    lines.forEach(function(l,i){ c.fillText(l, 70, ty+i*lh); });
+
+    c.fillStyle='#AEB8C2'; c.font='600 20px '+FP;
+    c.fillText('with-hj.github.io/sajuzoo', 50, 1318);
     c.fillStyle='#FF2E93'; c.textAlign='right';
-    c.fillText('SAJU ZOO', 850, 1310); c.textAlign='left';
+    c.fillText('SAJU ZOO', 850, 1318); c.textAlign='left';
   }
 
   var el=document.getElementById('heroMedia');

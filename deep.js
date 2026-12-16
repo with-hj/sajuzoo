@@ -475,27 +475,26 @@ var EL={
 function maxEl(pct){ var m=0; for(var i=1;i<5;i++) if(pct[i]>pct[m]) m=i; return m; }
 function minEl(pct){ var m=0; for(var i=1;i<5;i++) if(pct[i]<pct[m]) m=i; return m; }
 
-/* 용신·기신 — 사주봄 판정(약=인성, 강=식상, 중=가장 빈 자리) + 계절 조후 보정 */
-function yongOf(R,pct,climateNeed){
+/* 용신·기신 — 사주봄 판정과 똑같은 규칙
+   (기운 약 = 나를 낳아주는 기운, 강 = 밖으로 내보내는 기운, 중간 = 제일 빈 기운)
+   계절 보정 같은 임의 규칙을 덧붙이지 않는다. 사주봄과 같은 답이 나와야 한다. */
+function yongOf(R,pct){
   var d=R.dayEl, inEl=mod(d+4,5), sikEl=mod(d+1,5);
   var yong, why;
-  if(R.strength==='약'){ yong=inEl; why='기운이 얇아서 나를 살리는 쪽을 먼저 대줘야 버팀'; }
+  if(R.strength==='약'){ yong=inEl; why='기운이 얇아서 나를 살려주는 쪽을 먼저 대줘야 버팀'; }
   else if(R.strength==='강'){ yong=sikEl; why='기운이 넘쳐서 밖으로 내보내야 풀림'; }
   else {
     yong=minEl(pct); why='반반이라 제일 빈 자리를 채우는 게 맞음';
-    if(yong===d){ yong=inEl; why='중간인데 나 자리가 비어서 나를 살리는 쪽이 답임'; }
+    if(yong===d){ yong=inEl; why='반반인데 내 중심이 비어 있어서 나를 살려주는 쪽이 답임'; }
   }
-  if(climateNeed!==null && climateNeed!==undefined && pct[climateNeed]<=18){
-    yong=climateNeed; why='계절이 요구하는 기운이 비어 있어서 그게 먼저 아픔';
-  }
-  var gi = (R.strength==='강')?inEl:(R.strength==='약'?mod(d+3,5):maxEl(pct));
-  if(gi===yong) gi=mod(d+2,5);
-  if(gi===yong) gi=mod(d+1,5);
-  return {el:yong, ko:EL_KO[yong], emo:EL_EMO[yong], gi:gi, giKo:EL_KO[gi], why:why,
-          pct:pct[yong], giPct:pct[gi], filled:pct[yong]>=22};
+  var heesin=mod(yong+4,5), gi=mod(yong+3,5), gusin=mod(yong+2,5);
+  return {el:yong, ko:EL_KO[yong], emo:EL_EMO[yong], why:why,
+          pct:pct[yong], filled:pct[yong]>=22,
+          gi:gi, giKo:EL_KO[gi], giPct:pct[gi], giEmo:EL_EMO[gi],
+          hee:heesin, heeKo:EL_KO[heesin], gu:gusin, guKo:EL_KO[gusin]};
 }
 
-/* 개별 십성 개수 (일간 제외, 일지 본기 포함) */
+/* 개별 기운 결(십성) 개수 — 일간 제외, 지지는 본기 기준 (사주봄 godTally와 동일) */
 var BR_MAIN=[9,5,0,1,4,2,3,5,6,7,4,8];
 function godTally(R){
   var c={},i;
@@ -511,47 +510,194 @@ function godTally(R){
   return {c:c, top:top};
 }
 function jaeCount(gc){ return (gc.c['정재']||0)+(gc.c['편재']||0); }
+function grpOf(g){
+  if(g==='비견'||g==='겁재') return '비겁';
+  if(g==='식신'||g==='상관') return '식상';
+  if(g==='편재'||g==='정재') return '재성';
+  if(g==='편관'||g==='정관') return '관성';
+  return '인성';
+}
 
-/* 지지 관계 확장 — 육합·삼합·방합·충·형·원진·해·파 */
-var HAP=[[0,1],[2,11],[3,10],[4,9],[5,8],[6,7]];
-var CHUNG=[[0,6],[1,7],[2,8],[3,9],[4,10],[5,11]];
-var HAE=[[0,7],[1,6],[2,5],[3,4],[8,11],[9,10]];
-var PA=[[0,9],[1,4],[2,11],[3,6],[5,8],[7,10]];
-var WONJIN=[[0,7],[1,6],[2,9],[3,8],[4,11],[5,10]];
+/* 지지 관계 — 사주봄 deep-core relType과 같은 순서·같은 답 */
+var YUK={0:1,1:0,2:11,11:2,3:10,10:3,4:9,9:4,5:8,8:5,6:7,7:6};
+var CHUNG={0:6,6:0,1:7,7:1,2:8,8:2,3:9,9:3,4:10,10:4,5:11,11:5};
+var HYUNG=[[2,5],[5,8],[8,2],[1,7],[7,10],[10,1],[0,3],[3,0]];
+var JA_HYUNG=[4,6,9,11];
+var PA=[[0,9],[9,0],[3,6],[6,3],[4,1],[1,4],[7,10],[10,7],[2,11],[11,2],[5,8],[8,5]];
+var HAE=[[0,7],[7,0],[1,6],[6,1],[2,5],[5,2],[3,4],[4,3],[8,11],[11,8],[9,10],[10,9]];
+var WONJIN=[[0,7],[7,0],[1,6],[6,1],[2,9],[9,2],[3,8],[8,3],[4,11],[11,4],[5,10],[10,5]];
 var SAMHAP=[[8,0,4],[11,3,7],[2,6,10],[5,9,1]];
+var BANGHAP=[[2,3,4],[5,6,7],[8,9,10],[11,0,1]];
 function inP(list,a,b){
-  for(var i=0;i<list.length;i++) if((list[i][0]===a&&list[i][1]===b)||(list[i][0]===b&&list[i][1]===a)) return true;
+  for(var i=0;i<list.length;i++) if(list[i][0]===a&&list[i][1]===b) return true;
   return false;
 }
 function rel2(a,b){
-  /* 먼저 기존 판정(육합·충·삼형·해·파)을 그대로 보고, 비어 있으면 삼합·방합·원진으로 더 본다 */
-  if(a===b) return [4,6,9,11].indexOf(a)>=0?'자형':'';
-  if(inP(HAP,a,b)) return '육합';
-  if(inP(CHUNG,a,b)) return '충';
-  if(tri([2,5,8],a,b)||tri([1,7,10],a,b)) return '형';
-  if((a===0&&b===3)||(a===3&&b===0)) return '형';
-  if(inP(HAE,a,b)) return '해';
+  if(YUK[a]===b) return '육합';
+  if(CHUNG[a]===b) return '충';
+  if(a===b&&JA_HYUNG.indexOf(a)>=0) return '형';
+  if(inP(HYUNG,a,b)) return '형';
   if(inP(PA,a,b)) return '파';
-  var i,j;
-  for(i=0;i<SAMHAP.length;i++){
-    var s=SAMHAP[i];
-    for(j=0;j<3;j++){ if((s[j]===a&&s[(j+1)%3]===b)||(s[j]===b&&s[(j+1)%3]===a)) return '삼합'; }
-  }
+  if(inP(HAE,a,b)) return '해';
   if(inP(WONJIN,a,b)) return '원진';
-  if(bang(a,b)) return '방합';
+  if(a===b) return '동일';
   return '';
 }
-function tri(set,a,b){ return a!==b && set.indexOf(a)>=0 && set.indexOf(b)>=0; }
-function bang(a,b){
-  if(a===b) return false;
-  var G=[[2,3,4],[5,6,7],[8,9,10],[11,0,1]];
-  for(var i=0;i<4;i++){ if(G[i].indexOf(a)>=0 && G[i].indexOf(b)>=0) return true; }
-  return false;
+var REL_WEIGHT={'충':-2.2,'형':-1.4,'파':-1.2,'해':-0.8,'원진':-0.6,'육합':1.6,'삼합':1.8,'방합':1.2,'동일':0};
+function relWeight(t){ return REL_WEIGHT[t]||0; }
+function liveOf(R){
+  var out=[{pos:'년주',branch:R.yIdx%12},{pos:'월주',branch:R.mIdx%12},{pos:'일주',branch:R.dBranch}];
+  if(R.hIdxP!==null&&R.hIdxP!==undefined) out.push({pos:'시주',branch:R.hIdxP%12});
+  return out;
+}
+function tripleWith(R,b){
+  var live=liveOf(R), hits=[];
+  [['삼합',SAMHAP],['방합',BANGHAP]].forEach(function(g){
+    g[1].forEach(function(set){
+      if(set.indexOf(b)<0) return;
+      var have=[];
+      live.forEach(function(p){ if(p.branch!==b && set.indexOf(p.branch)>=0) have.push(p.pos); });
+      if(have.length>=2) hits.push({pos:have.join('·'),type:g[0]});
+    });
+  });
+  return hits;
+}
+function gongmangBranches(ix){
+  var xun=Math.floor(ix/10);
+  return [mod(10+xun*10,12),mod(11+xun*10,12)];
+}
+function relFrom(R,b){
+  var rels=[];
+  liveOf(R).forEach(function(p){
+    /* 같은 글자라도 진·오·유·해는 스스로 부딪히는 자리(형)로 본다 — 사주봄과 같은 규칙.
+       그 밖의 같은 글자('동일')만 rels에서 뺀다. */
+    var t=rel2(p.branch,b);
+    if(t&&t!=='동일') rels.push({pos:p.pos,type:t});
+  });
+  tripleWith(R,b).forEach(function(h){ rels.push(h); });
+  return rels;
+}
+/* 해 하나 읽기 — 사주봄 yearRead의 점수·결론 그대로 */
+function yearInfo(R,year){
+  var yong=yongOf(R,R.pct);
+  var ix=mod(year-4,60), s=ix%10, b=ix%12;
+  var g=S.tenGod(R.dStem,s), grp=grpOf(g);
+  var sel=S.elOfStem(s), bel=S.elOfBranch(b);
+  var rels=relFrom(R,b);
+  var isGong=gongmangBranches(R.dIdx).indexOf(b)>=0;
+  var isYong=(sel===yong.el||bel===yong.el), isHee=(sel===yong.hee||bel===yong.hee),
+      isGi=(sel===yong.gi||bel===yong.gi), isGu=(sel===yong.gu||bel===yong.gu);
+  var score=0;
+  if(grp==='재성') score+=2; if(grp==='관성') score+=1.5; if(grp==='식상') score+=1.5;
+  if(grp==='인성') score+=1; if(grp==='비겁') score+=(R.strength==='강'?-1:0.5);
+  if(isYong) score+=2; if(isHee) score+=1.5; if(isGi) score-=2; if(isGu) score-=0.5;
+  rels.forEach(function(r){ score+=relWeight(r.type); });
+  if(isGong) score-=1.2;
+  var tone=score>=3?'open':(score<=-1.5?'hold':'mixed');
+  return {year:year,idx:ix,stem:s,branch:b,god:g,grp:grp,sEl:sel,bEl:bel,rels:rels,isGong:isGong,
+          yong:isYong,hee:isHee,gi:isGi,gu:isGu,score:score,tone:tone};
+}
+function monthPillarOf(year,month){
+  var yy=(month<=1)?year-1:year;
+  var br=mod(month,12);
+  var yStem=mod(yy-4,10);
+  var mNum=(br===0)?11:(br===1?12:br-1);
+  var st=mod(yStem*2+2+(mNum-1),10);
+  return {stem:st,branch:br};
+}
+/* 달 하나 읽기 — 사주봄 monthRead의 점수·결론 그대로 */
+function monthInfo(R,year,month){
+  var yong=yongOf(R,R.pct);
+  var mp=monthPillarOf(year,month), s=mp.stem, b=mp.branch;
+  var g=S.tenGod(R.dStem,s), grp=grpOf(g);
+  var sel=S.elOfStem(s), bel=S.elOfBranch(b);
+  var rels=relFrom(R,b);
+  var sco=0;
+  if(grp==='재성') sco+=1.5; if(grp==='관성') sco+=1; if(grp==='식상') sco+=1; if(grp==='인성') sco+=0.8;
+  if(sel===yong.el||bel===yong.el) sco+=1.5;
+  if(sel===yong.hee||bel===yong.hee) sco+=1;
+  if(sel===yong.gi||bel===yong.gi) sco-=1.5;
+  rels.forEach(function(r){ sco+=relWeight(r.type); });
+  var tone=sco>=2?'open':(sco<=-1?'hold':'mixed');
+  return {year:year,month:month,stem:s,branch:b,god:g,grp:grp,sEl:sel,bEl:bel,rels:rels,
+          yong:(sel===yong.el||bel===yong.el),gi:(sel===yong.gi||bel===yong.gi),
+          score:sco,tone:tone,isGong:gongmangBranches(R.dIdx).indexOf(b)>=0};
+}
+
+/* 타고난 표식 — 사주봄 deep-core buildDeep의 신살 판정과 똑같이 */
+var SAL_VAL={
+  dohwa:{name:'사람을 끄는 표식',base:'일지삼합',val:[9,6,3,0],
+    txt:'사람의 눈을 끄는 힘. 말하지 않아도 분위기로 먼저 기억됨. 인연이 잦은 대신 호감과 인연을 구분해야 함.'},
+  yeokma:{name:'자리를 옮기는 표식',base:'일지삼합',val:[2,11,8,5],
+    txt:'움직이는 힘. 이사·여행·이직이 잦고 한자리에 머무는 게 오히려 어색함.'},
+  hwagae:{name:'혼자 파고드는 표식',base:'일지삼합',val:[4,1,10,7],
+    txt:'혼자 깊어지는 힘. 사람들 사이에 있어도 한 걸음 물러나 있는 시간이 필요하고, 그 시간에 만든 게 자산이 됨.'},
+  geumyeo:{name:'재물·문서 표식',base:'일간',val:[4,5,7,8,7,8,10,11,1,2],
+    txt:'재물과 문서가 따라오는 자리. 집·차·보증금처럼 형태가 남는 재산과 인연이 깊음.'},
+  yangin:{name:'밀어붙이는 표식',base:'일간',val:[3,4,6,7,6,7,9,10,0,1],
+    txt:'밀어붙이는 힘. 돈과 자산을 크게 움직이지만, 계약에서 강하게 나가면 다툼이 남음.'},
+  munchang:{name:'배움·글 표식',base:'일간',val:[5,6,8,9,8,9,11,0,2,3],
+    txt:'배움과 글의 재능. 기록·설명·자격에서 힘이 남. 문서를 직접 쓰는 일이 유리함.'},
+  hongyeom:{name:'분위기로 끄는 표식',base:'일간',val:[6,8,2,7,4,4,10,9,0,8],
+    txt:'분위기로 사람을 끄는 힘. 관계의 온도가 높아 감정 소모도 함께 큼.'}
+};
+var CHEONUL={0:[1,7],4:[1,7],6:[1,7],1:[0,8],5:[0,8],2:[11,9],3:[11,9],8:[3,5],9:[3,5],7:[2,6]};
+var BAEKHO=[[0,4],[1,7],[2,10],[3,1],[4,4],[8,10],[9,1]];
+var GOEGANG=[[6,4],[6,10],[8,4],[8,10],[4,10]];
+function samBaseOf(b){
+  if([8,0,4].indexOf(b)>=0) return 0;
+  if([5,9,1].indexOf(b)>=0) return 1;
+  if([2,6,10].indexOf(b)>=0) return 2;
+  return 3;
+}
+function salsOf(R){
+  var out=[];
+  var brs=[R.yIdx%12,R.mIdx%12,R.dBranch];
+  if(R.hIdxP!==null&&R.hIdxP!==undefined) brs.push(R.hIdxP%12);
+  var posName=['년지','월지','일지','시지'];
+  var sb=samBaseOf(R.dBranch);
+  brs.forEach(function(br,i){
+    ['dohwa','yeokma','hwagae'].forEach(function(k){
+      var S1=SAL_VAL[k];
+      if(S1.val[sb]===br) out.push({key:k,name:S1.name,pos:posName[i],br:br,txt:S1.txt,strong:(posName[i]==='일지'||posName[i]==='월지')});
+    });
+  });
+  ['geumyeo','yangin','munchang','hongyeom'].forEach(function(k){
+    var S1=SAL_VAL[k];
+    brs.forEach(function(br,i){
+      if(S1.val[R.dStem]===br){
+        var ok=true;
+        for(var z=0;z<out.length;z++) if(out[z].key===k&&out[z].br===br) ok=false;
+        if(ok) out.push({key:k,name:S1.name,pos:posName[i],br:br,txt:S1.txt,strong:(posName[i]==='일지'||posName[i]==='월지')});
+      }
+    });
+  });
+  (CHEONUL[R.dStem]||[]).forEach(function(cb){
+    brs.forEach(function(br,i){
+      if(br===cb && !out.some(function(x){ return x.key==='cheonul'; }))
+        out.push({key:'cheonul',name:'막힐 때 손 잡아주는 사람 표식',pos:posName[i],br:cb,
+          txt:'막힐 때 사람이 나타나는 자리. 결정적인 순간에 예상하지 못한 사람이 손을 내밂.',strong:true});
+    });
+  });
+  BAEKHO.forEach(function(p){ if(R.dStem===p[0]&&R.dBranch===p[1])
+    out.push({key:'baekho',name:'강하게 부딪히는 표식',pos:'일주',br:R.dBranch,
+      txt:'강하게 부딪히는 힘. 몸을 쓰는 일·의료·현장에서 재능이 나지만, 사고와 수술을 조심해야 함.',strong:true}); });
+  GOEGANG.forEach(function(p){ if(R.dStem===p[0]&&R.dBranch===p[1])
+    out.push({key:'goegang',name:'판을 뒤집는 표식',pos:'일주',br:R.dBranch,
+      txt:'판을 뒤집는 힘. 남이 못 하는 일을 해내지만, 관계에서 강하게 밀면 사람을 잃음.',strong:true}); });
+  return out;
+}
+function salOf(sals,key){
+  for(var i=0;i<(sals||[]).length;i++) if(sals[i].key===key) return sals[i];
+  return null;
+}
+function salPosKo(pos){
+  return {'년지':'태어난 해 자리','월지':'태어난 달 자리','일지':'나 자리','시지':'태어난 시간 자리','일주':'나 자리'}[pos]||pos;
 }
 function relKo(r){
   return {'육합':'서로 잘 붙음','삼합':'한 방향으로 묶임','방합':'같은 편이 됨','충':'정면으로 부딪힘',
-    '형':'서로 자극함','자형':'같은 실수 반복','원진':'이유 없이 서로 짜증남','해':'한쪽이 소모됨',
-    '파':'결정적인 순간에 한 명이 빠짐'}[r]||'특별한 관계 없음';
+    '형':'일이 얽히고 꼬임','파':'묶여 있던 게 끊김','해':'말이 오해로 번짐','원진':'이유 없이 서운해짐',
+    '동일':'같은 글자가 겹침'}[r]||'특별한 관계 없음';
 }
 function stemRel(a,b){
   if(mod(a+5,10)===b || mod(b+5,10)===a) return '천간합';
@@ -568,8 +714,11 @@ window.SZDEEP={
   GOD_DEEP:GOD_DEEP, SEUN_DEEP:SEUN_DEEP, DAEUN_DEEP:DAEUN_DEEP,
   YONG:YONG, GI:GI, EL:EL,
   EL_KO:EL_KO, EL_EMO:EL_EMO,
-  yongOf:yongOf, godTally:godTally, jaeCount:jaeCount,
-  rel2:rel2, relKo:relKo, stemRel:stemRel,
+  yongOf:yongOf, godTally:godTally, jaeCount:jaeCount, grpOf:grpOf,
+  rel2:rel2, relWeight:relWeight, relKo:relKo, stemRel:stemRel,
+  yearInfo:yearInfo, monthInfo:monthInfo, monthPillarOf:monthPillarOf,
+  salsOf:salsOf, salOf:salOf, salPosKo:salPosKo,
+  gongmangBranches:gongmangBranches,
   iljuKo:iljuKo, iljuFull:iljuFull,
   jEun:jEun, jI:jI, jEul:jEul, jGwa:jGwa
 };

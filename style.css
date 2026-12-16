@@ -1461,3 +1461,46 @@ p,li,td,th,.li-s,.li-lb,.hook-l,.sl,.st-d,.st-t,.card-note,.pz-note,.body-p,.sum
 .sgn-k{flex:0 0 66px;font-size:11px}
 /* 무료 일지의 두 칸 카드는 390px에서 한 단으로 (글씨 눌림 방지) */
 .log .two{grid-template-columns:1fr}
+
+/* =====================================================================
+   v87 — 글씨 키우기 · 찰떡/상극 동물 성질+이유 · 한 방 · 연한 테두리 마감
+   ===================================================================== */
+.quote{font-size:17px;line-height:1.62;letter-spacing:-.025em}
+.tk-watch{font-size:14px}
+.sec-sub{font-size:13px;line-height:1.65}
+.card-note,.pz-note{font-size:15px;line-height:1.78}
+.temper-q li{font-size:15px;line-height:1.72;letter-spacing:-.02em;margin-bottom:9px}
+.ul li{font-size:15.5px;line-height:1.75}
+.pz-lb{font-size:11px}
+.pz-god{font-size:11.5px}
+.pz-el{font-size:11px}
+.pz-an{font-size:10.5px}
+.bar-lb{font-size:13px}
+.bar-v{font-size:12px}
+.hook-t .hook-l{font-size:18px;line-height:1.5}
+.hook-lb{font-size:11.5px}
+.pair-i{padding:13px}
+.pair-an b{font-size:16.5px;line-height:1.35}
+.pair-an .pa-tag{display:inline-block;margin-top:5px;font-size:12px;font-weight:900;letter-spacing:-.01em;color:#B0437B;background:#FFE8F3;border-radius:999px;padding:3px 9px;line-height:1.35}
+.pa-k{display:block;margin:0 0 4px;font-size:11.5px;font-weight:900;letter-spacing:-.01em;color:#B0437B}
+.pa-temper{margin:0 0 9px !important;padding:9px 11px;border-radius:12px;background:var(--gray-50);font-size:15px !important;line-height:1.68;font-weight:600;color:var(--gray-700);letter-spacing:-.02em}
+.pa-temper b{display:inline !important;font-size:15px !important;font-weight:900 !important;color:var(--ink) !important;margin:0 !important;line-height:1.68}
+.pa-scene{margin:0 !important;font-size:15px !important;line-height:1.72;font-weight:600;color:var(--gray-700);letter-spacing:-.02em}
+.pair-sep{margin:14px 0}
+.blk .lead-p{font-size:17.5px}
+.blk p{font-size:16.5px;line-height:1.8}
+.st-d,.st-d p{font-size:15px;line-height:1.74}
+.blk-list li,.blk-warn li{font-size:16px;line-height:1.8}
+.li-s{font-size:16px;line-height:1.74}
+.li-lb{font-size:15.5px}
+.sum-line .sl{font-size:16.5px}
+/* 표 글씨 — 390px에서 겹치지 않는 선까지만 */
+.blk-table td{font-size:14.5px;line-height:1.5}
+.blk-table th{font-size:11.5px}
+/* 남아 있던 진한 테두리 정리 (연회색·연핑크 1px) */
+.sum-chip{border:1px solid #E5E7EB !important;box-shadow:none !important}
+.sum-tag{border:1px solid #E5E7EB !important;box-shadow:none !important}
+.blk-list li::before,.blk-warn li::before{border:0 !important}
+.hook,.hook-lime,.hook-sky{border:1px solid #F3D4E2 !important;box-shadow:0 3px 12px rgba(255,46,147,.07) !important}
+.hook-lime{border-color:#D3F58F !important}
+.hook-sky{border-color:#BEDCFF !important}
